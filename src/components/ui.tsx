@@ -1,5 +1,5 @@
-import { Component, useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { Component, useEffect, useId, useRef, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { Lang } from '../types'
 import { tr } from '../i18n'
 
@@ -37,9 +37,37 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
     building: <><path d="M4 21V7l8-4 8 4v14ZM8 10h2m4 0h2m-8 4h2m4 0h2m-5 7v-4h2v4" /></>,
     civil: <><path d="m2 18 6-9 5 6 4-4 5 7M2 21h20M6 5l2-2 2 2" /></>,
     access: <><path d="m8 2-4 20m12-20 4 20M12 3v4m0 3v4m0 3v4" /></>,
+    rotateLeft: <><path d="M4.5 13a7.5 7.5 0 1 0 2.2-6.3L4 9.5" /><path d="M4 4v5.5h5.5" /></>,
+    rotateRight: <><path d="M19.5 13a7.5 7.5 0 1 1-2.2-6.3L20 9.5" /><path d="M20 4v5.5h-5.5" /></>,
+    tiltUp: <><path d="M3 19h18" /><path d="m7 15 5-9 5 9" /></>,
+    tiltDown: <><path d="M3 19h18" /><path d="M5 15.5 19 11" /></>,
+    resetView: <><circle cx="12" cy="12" r="8" /><path d="m12 7 2.5 5H9.5Z" fill="currentColor" /><path d="M12 12v5" /></>,
+    autoRotate: <><path d="M20 12a8 8 0 1 1-3-6.2" /><path d="M17 2v4h4" /><path d="m10 9 5 3-5 3Z" fill="currentColor" /></>,
     all: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
   }
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] ?? paths.info}</svg>
+}
+
+/** Secondary explanation revealed on hover or keyboard focus; the text stays in the DOM for assistive tech. */
+export function Tip({ label, children, className = '', placement = '' }: { label: string; children: ReactNode; className?: string; placement?: '' | 'end' | 'up' | 'up end' }) {
+  const id = useId()
+  const host = useRef<HTMLSpanElement>(null)
+  const [position, setPosition] = useState<CSSProperties | null>(null)
+  // Fixed positioning keeps the bubble clear of the scrolling sidebar and result panel.
+  const open = () => {
+    const rect = host.current?.getBoundingClientRect()
+    if (!rect) return
+    const up = placement.includes('up') || rect.bottom > innerHeight * .62
+    const horizontal = placement.includes('end')
+      ? { right: Math.max(8, innerWidth - rect.right - 4), maxWidth: Math.min(264, rect.right - 4) }
+      : { left: Math.max(8, rect.left - 4), maxWidth: Math.min(264, innerWidth - rect.left - 4) }
+    setPosition({ ...horizontal, ...(up ? { bottom: innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }) })
+  }
+  const close = () => setPosition(null)
+  return <span ref={host} className="tip" onMouseEnter={open} onMouseLeave={close} onFocus={open} onBlur={close}>
+    <button type="button" className="tip-trigger" aria-label={label} aria-describedby={id} onKeyDown={event => { if (event.key === 'Escape') close() }}><Icon name="info" size={14} /></button>
+    <span id={id} role="tooltip" className={`tip-bubble ${className}`} data-open={!!position} style={position ?? undefined}>{children}</span>
+  </span>
 }
 
 export function Modal({ title, children, onClose, lang, className = '', initialFocus }: { title: string; children: ReactNode; onClose?: () => void; lang: Lang; className?: string; initialFocus?: string }) {

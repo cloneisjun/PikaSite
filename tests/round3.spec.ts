@@ -372,6 +372,6 @@ test('cartographic zoom is capped, depth palettes are grouped and missing aerial
   await expect(page.locator('.depth-legends')).toContainText('≥3m reject')
   await page.locator('.cartographic-note').click()
   await expect(page.getByRole('button', { name: 'Zoom in', exact: true })).toBeEnabled()
-  await expect(page.locator('.sidebar-hint')).toContainText(['Coarse ancestors are never stretched'])
+  await expect(page.locator('.basemap-note')).toContainText('Coarse ancestors are never stretched')
   expect(errors).toEqual([])
 })

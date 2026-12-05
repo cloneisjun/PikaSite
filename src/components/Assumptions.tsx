@@ -18,7 +18,7 @@ function NumberField({ field, value, onChange, lang }: { field: typeof ASSUMPTIO
       if (isValid) onChange(event.currentTarget.valueAsNumber)
     }} /><span>{field.unit}</span></div>
     {!valid && <span className="field-error" role="alert">{tr('notApplied', lang)}{field.min}–{field.max} ({tr('step', lang)} {field.step})</span>}
-    <span className="field-basis">{field.basis[lang]}</span><span className="default-value">{tr('defaultValue', lang)}: <span className="mono">{DEFAULTS[field.key]} {field.unit}</span></span>
+    <span className="field-basis" title={field.basis[lang]}>{field.basis[lang]}</span><span className="default-value">{tr('defaultValue', lang)}: <span className="mono">{DEFAULTS[field.key]} {field.unit}</span></span>
   </label>
 }
 
