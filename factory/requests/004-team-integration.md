@@ -2,7 +2,7 @@
 
 ## Decisions
 - The user prioritizes teammates' behavior and intent over conflicting earlier Minchan UI choices, especially Asano Yu and Hyeongjun Jang.
-- Include main through 6ad498d (Yu PR #2/#6, Hyeongjun API PR #4 and team README updates through PR #10) and Hyeongjun's declutter contribution (PR #3, 2327ef2) in feature-minchan. The requested review target was 18:00 KST; main merge follows review, not the clock. Daiske's Ocean demo was shared, but no matching PR/branch was found in repository checks through main 6ad498d; the user said to omit it when none exists.
+- Include main through 1879504 (Yu PR #2/#6/#12, Hyeongjun API PR #4 and team README/factory documentation through PR #11), Hyeongjun's declutter contribution (PR #3, 2327ef2), and Daisuke134's ocean-mode PR #13 (70eb156). The user explicitly authorized merging all integrated work to main after validation.
 - Yu's bundled-data request parser, evaluation engine, animated four-agent graph, candidate results, draft inquiries and map handoff are the default experience. They must not be hidden behind an API-key requirement.
 - Keep Minchan's Pika identity, one-sentence first screen, minimal composer, stable JA/EN sizes and accessible online research route. Keep Hyeongjun's tooltips, result hierarchy, compact controls and bilingual docs.
 - Use a bright neutral background, dark heading and charcoal composer, per the latest user correction; retain the team’s animated survey-field geometry and workflow. It is decorative geometry, not real geographic evidence. Desktop and narrow desktop panels are the target.
@@ -17,8 +17,9 @@
 - Map layers, camera/orbit, layout editing, facility types, evidence, saved candidates, reports, inquiry packets and recorded replies remain accessible. In layout editing, the summary stays in the bottom dock so it cannot cover building drag targets on narrow desktop views.
 - Cancellation and failed collection stop cleanly; unseen map controls are not active behind the agent screen.
 - Verify first-screen/composer geometry in English and Japanese at desktop and 1000px panel sizes; inspect normal motion and reduced-motion behavior.
-- Lint, unit tests, local server tests, build and the agent/conversation/map/inquiry/round6/round7 browser suites pass. Transport fixtures are labeled; no actual institution outreach is performed.
-- Render the local result at the existing review URL, preserve review evidence, and push only feature-minchan after validation.
+- Lint, unit tests, local server tests, build and the agent/conversation/map/inquiry/ocean/round6/round7 browser suites pass. Transport fixtures are labeled; no actual institution outreach is performed.
+- Verify the new call-answer map updates and Daisuke's ocean sample, depth/pressure figures, 3D seabed controls and saved-site recovery. Preserve unknown marine constraints.
+- Render the local result at the existing review URL, preserve review evidence, push feature-minchan and merge PR #1 to main after validation as requested.
 
 ## Design direction
 Operate mode. A small Pika, one useful sentence and one composer form the entry. Yu's motion makes the evaluation legible after submission. A subdued perspective field gives the background depth while keeping the center quiet. Preserve the graph's flow, pulse and step choreography and pause decorative motion for reduced-motion users or hidden tabs.

@@ -61,6 +61,7 @@ export function tileManifest() {
 const tileBuffers = new Map<string, Promise<{ record: TileRecord; buffer?: ArrayBuffer }>>()
 let externalServices = true
 export function setExternalServices(enabled: boolean) { externalServices = enabled }
+export const externalServicesEnabled = () => externalServices
 
 export function waitFor<T>(request: Promise<T>, signal: AbortSignal): Promise<T> {
   if (signal.aborted) return Promise.reject(signal.reason)

@@ -27,6 +27,7 @@ type Props = {
   discipline: Discipline; setDiscipline: (value: Discipline) => void; onAerial: () => void
   onClick: (point: Position) => void; onMoveVertex: (index: number, position: Position) => void
   onCancel: () => void; onError: (message: 'tileError' | 'mapError') => void
+  onSeabed?: () => void
 }
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 let installed = false
@@ -127,6 +128,7 @@ function campus(result: Evaluation, assumptions: Assumptions): FeatureCollection
 
 function moduleText(p: LayoutProperties, result: Evaluation, lang: Lang, compact = false, discipline: Discipline = 'all', a?: Assumptions) {
   const halls = result.fit.features.features.filter(f => f.properties.role === 'hall')
+  if (result.ocean && p.role === 'hall') return `${lang === 'ja' ? 'ポッド' : 'Pod'} ${halls.findIndex(f => f.properties.id === p.id) + 1}`
   const f = result.fit.features.features.find(f => f.properties.id === p.id)
   const peers = result.fit.features.features.filter(f => f.properties.role === p.role)
   const index = peers.findIndex(f => f.properties.id === p.id)
@@ -192,7 +194,7 @@ async function reportCapture(source: GLMap, props: Props): Promise<string | null
     context.drawImage(map.getCanvas(), 0, 0, 1200, 280)
     const codes: Record<LayoutProperties['role'], string> = { hall: 'H', substation: 'R', generator: 'G', cooling: 'C', admin: 'A', road: '—', battery: 'B', fuel: 'F' }
     context.font = 'bold 20px sans-serif'
-    for (const feature of props.evaluation.fit.features.features.filter(f => f.properties.role !== 'road')) {
+    for (const feature of props.evaluation.fit.features.features.filter(f => f.properties.role !== 'road' && !props.evaluation?.ocean)) {
       const position = map.project(centroid(feature).geometry.coordinates as [number, number])
       const peers = props.evaluation.fit.features.features.filter(f => f.properties.role === feature.properties.role)
       const label = `${codes[feature.properties.role]}${peers.length > 1 ? peers.indexOf(feature) + 1 : ''}`
@@ -207,7 +209,7 @@ async function reportCapture(source: GLMap, props: Props): Promise<string | null
       const feature = props.evaluation.fit.features.features.find(f => f.properties.role === role)
       if (!feature) continue
       context.fillStyle = feature.properties.color; context.fillRect(legendX, 293, 15, 15)
-      const label = `${codes[role]}: ${ROLE_LABELS[role][props.lang]}`
+      const label = props.evaluation.ocean && role === 'hall' ? (props.lang === 'ja' ? `ポッド ${props.evaluation.ocean.pods}基（海底）` : `${props.evaluation.ocean.pods} pods (seabed)`) : `${codes[role]}: ${ROLE_LABELS[role][props.lang]}`
       context.fillStyle = '#20383f'; context.fillText(label, legendX + 22, 308)
       legendX += 44 + context.measureText(label).width
     }
@@ -551,7 +553,8 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     setData(map, 'separation', !drawing && props.evaluation ? separationBands(props.evaluation.fit.features, props.assumptions, props.site?.polygon) : EMPTY)
     const nearest = !drawing ? props.evaluation?.nearestSupply : null
     const yard = props.evaluation?.fit.features.features.find(f => f.properties.role === 'substation')
-    setData(map, 'connection', nearest && props.site ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [yard ? centroid(yard).geometry.coordinates : centroid(props.site.polygon).geometry.coordinates, nearest.coordinates] } } : EMPTY)
+    const landing = props.evaluation?.ocean?.landing?.coordinates
+    setData(map, 'connection', nearest && props.site ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [yard ? centroid(yard).geometry.coordinates : centroid(props.site.polygon).geometry.coordinates, ...(landing ? [landing] : []), nearest.coordinates] } } : EMPTY)
     setData(map, 'connection-endpoints', nearest && props.site ? { type: 'FeatureCollection', features: [centroid(props.site.polygon), { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: nearest.coordinates } }] } : EMPTY)
     const waterHeight = !drawing ? props.flood?.maxLower ?? 0 : 0
     setData(map, 'water', props.site && waterHeight > 0 ? { ...props.site.polygon, properties: { height: waterHeight } } : EMPTY)
@@ -585,7 +588,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       markers.push(new maplibregl.Marker({ element, anchor: 'top', offset: [0, 12] }).setLngLat([nearest.coordinates[0], nearest.coordinates[1]]).addTo(map))
     }
     const labels: { element: HTMLButtonElement; priority: number; polygon: Position[] }[] = []
-    if (props.evaluation && props.mode === 'none') for (const f of props.evaluation.fit.features.features.filter(f => f.properties.role !== 'road')) {
+    if (props.evaluation && props.mode === 'none') for (const f of props.evaluation.fit.features.features.filter(f => f.properties.role !== 'road' && !(props.evaluation?.ocean && !['pod-1'].includes(f.properties.id)))) {
       const element = document.createElement('button')
       element.className = `module-label ${props.discipline !== 'all' && props.discipline !== f.properties.discipline ? 'dimmed' : ''}`
       element.textContent = moduleText(f.properties, props.evaluation, props.lang, props.discipline !== 'building' && props.discipline !== 'cooling', props.discipline, props.assumptions)
@@ -725,7 +728,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     return () => observer.disconnect()
   }, [ready, props.discipline, hasEvaluation, props.lang, props.editingLayout])
   const editingSummary = props.editingLayout && props.discipline === 'all'
-  const disciplineCard = props.mode === 'none' && props.evaluation && <div className={`discipline-card ${editingSummary ? 'layout-editing-card' : ''}`} data-testid={`discipline-card-${props.discipline}`}><strong>{DISCIPLINES[props.discipline][props.lang]}</strong>{disciplineFigures(props.discipline, props.evaluation, props.assumptions, props.terrain, props.lang).map(([label, value]) => <div key={label}><span>{label}</span><b>{value}</b></div>)}</div>
+  const disciplineCard = props.mode === 'none' && props.evaluation && !props.evaluation.ocean && <div className={`discipline-card ${editingSummary ? 'layout-editing-card' : ''}`} data-testid={`discipline-card-${props.discipline}`}><strong>{DISCIPLINES[props.discipline][props.lang]}</strong>{disciplineFigures(props.discipline, props.evaluation, props.assumptions, props.terrain, props.lang).map(([label, value]) => <div key={label}><span>{label}</span><b>{value}</b></div>)}</div>
   return <section className={`map-stage ${showInquiry ? 'has-inquiry-update' : ''}`} aria-label={tr('mapLabel', props.lang)}>
     <div ref={container} className={`map-canvas ${overview ? 'overview' : ''} ${tilted ? '' : 'flat'}`} data-testid="map" />
     {mapFailed && <div className="map-failed"><Icon name="hazards" size={32} /><p>{tr('mapError', props.lang)}</p></div>}
@@ -740,9 +743,10 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     <div className="map-layer-notes">
       {props.basemap !== 'seamlessphoto' && props.site && <button className="cartographic-note" aria-label={tr(detailLimit ? 'maxDetailReached' : 'cartographicZoom', props.lang)} onClick={props.onAerial}><Icon name="layers" size={14} />{tr(detailLimit ? 'maxDetailShort' : 'cartographicShort', props.lang)}<span className="tip-bubble" aria-hidden="true">{tr(detailLimit ? 'maxDetailReached' : 'cartographicZoom', props.lang)}</span></button>}
       {(props.layers.flood || props.layers.surge || props.layers.tsunami || props.layers.landslide) && <div className="overlay-coverage-note"><span>{tr('overlayCoverageShort', props.lang)}</span><Tip label={tr('aboutHazards', props.lang)} placement="up">{tr('overlayCoverage', props.lang)}</Tip></div>}
-      {props.mode === 'none' && props.evaluation && props.evaluation.fit.features.features.length > 0 && <div className="map-layout-key"><i className="hall-key" />{ROLE_LABELS.hall[props.lang]}<i className="power-key" />{DISCIPLINES.power[props.lang]}<i className="cooling-key" />{DISCIPLINES.cooling[props.lang]}<span>┄ {tr('setback', props.lang)}</span><span>┄ {props.lang === 'ja' ? '消防離隔（仮定）' : 'Fire separation (assumed)'}</span>{props.evaluation.fit.features.features.some(f => f.properties.id === 'provisional-access') && <span><i className="gate-key" /> {tr('provisionalGate', props.lang)}</span>}{(props.flood?.maxLower ?? 0) > 0 && <label><input type="checkbox" checked={waterVisible} onChange={event => setWaterVisible(event.target.checked)} />{tr('conceptWater', props.lang)}</label>}</div>}
+      {props.mode === 'none' && props.evaluation && !props.evaluation.ocean && props.evaluation.fit.features.features.length > 0 && <div className="map-layout-key"><i className="hall-key" />{ROLE_LABELS.hall[props.lang]}<i className="power-key" />{DISCIPLINES.power[props.lang]}<i className="cooling-key" />{DISCIPLINES.cooling[props.lang]}<span>┄ {tr('setback', props.lang)}</span><span>┄ {props.lang === 'ja' ? '消防離隔（仮定）' : 'Fire separation (assumed)'}</span>{props.evaluation.fit.features.features.some(f => f.properties.id === 'provisional-access') && <span><i className="gate-key" /> {tr('provisionalGate', props.lang)}</span>}{(props.flood?.maxLower ?? 0) > 0 && <label><input type="checkbox" checked={waterVisible} onChange={event => setWaterVisible(event.target.checked)} />{tr('conceptWater', props.lang)}</label>}</div>}
+      {props.mode === 'none' && props.evaluation?.ocean && <div className="map-layout-key ocean-key"><i className="pod-key" />{props.lang === 'ja' ? 'ポッド（海底に設置）' : 'Pods (seabed)'}<i className="cable-key" />{props.lang === 'ja' ? '海底ケーブル → 陸揚げ → 変電所' : 'Subsea cable → landing → substation'}<span>┄ {tr('setback', props.lang)}</span></div>}
     </div>
-    {props.mode === 'none' && props.evaluation && <>
+    {props.mode === 'none' && props.evaluation && !props.evaluation.ocean && <>
       {props.evaluation.fit.features.features.length > 0 ? <div className="discipline-dock">
         <div className="discipline-buttons">{(Object.keys(DISCIPLINES) as Discipline[]).map(key => <button key={key} className={props.discipline === key ? 'selected' : ''} aria-pressed={props.discipline === key} onClick={() => props.setDiscipline(key)}><Icon name={key} size={17} />{DISCIPLINES[key][props.lang]}</button>)}</div>
         <div className={`discipline-legend legend-${props.discipline}`} data-testid={`discipline-legend-${props.discipline}`}><span>{tr(`${props.discipline}Scene`, props.lang)}</span>{props.discipline === 'power' && <span className="voltage-key">≥154kV <i style={{ background: '#9b5b98' }} /> ≥66kV <i style={{ background: '#ac7121' }} /> {tr('voltageUnknown', props.lang)} <i style={{ background: '#718a8d' }} /></span>}{props.discipline === 'civil' && <span>{tr('unusedCorners', props.lang)}</span>}
@@ -750,6 +754,14 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       </div> : <div className="discipline-dock no-layout" role="status">{tr('noLayout', props.lang)}</div>}
     </>}
     </div>
+    {props.mode === 'none' && props.evaluation?.ocean && <div className="discipline-card ocean-card-figures" data-testid="ocean-card"><strong>{props.lang === 'ja' ? '海底データセンター（概念配置）' : 'Underwater DC (concept)'}</strong>{([
+      [props.lang === 'ja' ? 'ポッド数' : 'Pods', `${props.evaluation.ocean.pods} ${props.lang === 'ja' ? '基' : ''}`],
+      [props.lang === 'ja' ? '1基あたり' : 'Per pod', `${props.evaluation.ocean.podRacks} ${props.lang === 'ja' ? 'ラック' : 'racks'} · ${props.evaluation.ocean.podKw} kW`],
+      [props.lang === 'ja' ? 'IT容量' : 'IT capacity', `${props.evaluation.fit.itMw.toFixed(1)} MW`],
+      [props.lang === 'ja' ? '水深' : 'Depth', `${props.evaluation.ocean.assumedDepthM} m${props.evaluation.ocean.depthMeasured ? (props.lang === 'ja' ? '（推定）' : ' (est.)') : (props.lang === 'ja' ? '（仮定）' : ' (assumed)')}`],
+      [props.lang === 'ja' ? '水圧' : 'Pressure', `≈ ${(1 + props.evaluation.ocean.pressureMpa / 0.101325).toFixed(1)} ${props.lang === 'ja' ? '気圧' : 'atm'}`],
+      [props.lang === 'ja' ? 'ケーブル長' : 'Cable length', props.evaluation.ocean.cableKm === null ? '—' : `≈ ${props.evaluation.ocean.cableKm.toFixed(1)} km`],
+    ] as [string, string][]).map(([label, value]) => <div key={label}><span>{label}</span><b>{value}</b></div>)}<button className="button primary seabed-open" data-testid="open-seabed" onClick={props.onSeabed}>{props.lang === 'ja' ? '海底を3Dで見る' : 'View seabed in 3D'} →</button></div>}
     {props.mode === 'none' && props.evaluation && <>
       {!editingSummary && disciplineCard}
       {props.evaluation.fit.features.features.length > 0 && <div className="orbit-controls" aria-label={tr('resetView', props.lang)}>

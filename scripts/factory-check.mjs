@@ -23,7 +23,7 @@ const report = {
   trackedDiffSha256: hash(execFileSync('git', ['diff', 'HEAD', '--binary'], { cwd: root })),
   untracked: untracked.map(path => ({ path, sha256: hash(readFileSync(path)) })),
   startedAt: new Date().toISOString(), status: 'running', steps: [],
-  scope: 'Lint, unit and local agent suites, production build, agent, map-first, conversation, inquiry, Round 6 and Round 7 acceptance suites; no automatic code generation, merge or deployment in this command.',
+  scope: 'Lint, unit and local agent suites, production build, agent, map-first, conversation, inquiry, ocean, Round 6 and Round 7 acceptance suites; no automatic code generation, merge or deployment in this command.',
 }
 const save = () => writeFileSync(resolve(directory, 'result.json'), JSON.stringify(report, null, 2) + '\n')
 save()
@@ -33,7 +33,7 @@ const commands = [
   ['unit', 'npm', ['test']],
   ['agent', 'npm', ['run', 'test:agent']],
   ['build', 'npm', ['run', 'build']],
-  ['browser', 'npm', ['run', 'test:e2e', '--', 'tests/agent.spec.ts', 'tests/map-first.spec.ts', 'tests/conversation.spec.ts', 'tests/inquiry-workflow.spec.ts', 'tests/round6.spec.ts', 'tests/round7.spec.ts']],
+  ['browser', 'npm', ['run', 'test:e2e', '--', 'tests/agent.spec.ts', 'tests/map-first.spec.ts', 'tests/conversation.spec.ts', 'tests/inquiry-workflow.spec.ts', 'tests/ocean.spec.ts', 'tests/round6.spec.ts', 'tests/round7.spec.ts']],
 ]
 for (const [name, command, args] of commands) {
   const step = { name, command: [command, ...args], startedAt: new Date().toISOString(), status: 'running', log: `${name}.log` }

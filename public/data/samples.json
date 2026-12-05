@@ -1602,5 +1602,68 @@
     ],
     "boundaryBasis": "Illustrative block traced from GSI seamlessphoto z17 field / road / grounds edges; refined around actual OSM corridors and buildings. Not cadastral, vacant-land or ownership evidence; redevelopment / access rights unverified.",
     "roadCrossing": false
+  },
+  {
+    "id": "hibikinada-offshore",
+    "region": "kitakyushu",
+    "kind": "ocean",
+    "center": [
+      130.780987,
+      33.949733
+    ],
+    "width": 330,
+    "height": 380,
+    "ja": "響灘 沖合 海底データセンター構想のサンプル区画",
+    "en": "Hibikinada offshore · underwater DC concept",
+    "locationJa": "福岡県北九州市 響灘 沖合（海域）",
+    "locationEn": "Off Hibikinada, Kitakyushu (sea)",
+    "rings": [
+      [
+        [
+          130.779018,
+          33.951228
+        ],
+        [
+          130.78258,
+          33.951441
+        ],
+        [
+          130.782924,
+          33.948273
+        ],
+        [
+          130.779405,
+          33.947988
+        ],
+        [
+          130.779018,
+          33.951228
+        ]
+      ]
+    ],
+    "coordinates": [
+      [
+        130.779018,
+        33.951228
+      ],
+      [
+        130.78258,
+        33.951441
+      ],
+      [
+        130.782924,
+        33.948273
+      ],
+      [
+        130.779405,
+        33.947988
+      ],
+      [
+        130.779018,
+        33.951228
+      ]
+    ],
+    "boundaryBasis": "Illustrative sea-area polygon traced on GSI seamlessphoto z16 open water west of the Hibikinada breakwater. Not a permitted, surveyed or fishing-rights-cleared area.",
+    "roadCrossing": false
   }
 ]
