@@ -45,7 +45,7 @@ export function Report({ site, result, evidence, assumptions, onChange, snapshot
     </div>
     <div className={tab === 'report' ? 'report-document' : 'report-document print-only'}>
       <article className="report-page">
-        <div className="report-brand"><strong>SiteCheck<span> / {tr('summary', lang)}</span></strong><span className="mono">{jstDate(result.evaluatedAt, lang)} JST · 01 / 02</span></div>
+        <div className="report-brand"><strong>PikaSite<span> / {tr('summary', lang)}</span></strong><span className="mono">{jstDate(result.evaluatedAt, lang)} JST · 01 / 02</span></div>
         <p className="report-kicker">{tr('reportTitle', lang)}</p><h1>{site.name[lang]}</h1><p className="report-location">{site.location[lang]} · {coordinates(centroid(site.polygon).geometry.coordinates, lang)} · {(result.areaM2 / 10000).toFixed(2)} ha</p>
         {site.boundaryBasis && <p className="report-small">{site.boundaryBasis[lang]}</p>}
         <div className="report-summary"><div><span className={`badge ${result.verdict}`}>{VERDICTS[result.verdict][lang]}</span><strong className="report-score mono">{result.score}<small>/100</small></strong></div><div><span>{tr(result.knockouts.length ? 'blockedCapacity' : 'capacity', lang)}</span><strong className="mono">{fit.itMw.toFixed(1)} MW</strong></div><div><span>{tr('receiving', lang)}</span><strong className="mono">{fit.mva.toFixed(1)} MVA</strong></div><div><span>{tr('completeness', lang)}</span><strong className="mono">{result.completeness}%</strong></div></div>
@@ -57,7 +57,7 @@ export function Report({ site, result, evidence, assumptions, onChange, snapshot
         <p className="report-small scoring-note">{tr('reportScoring', lang)} {tr('gridWarning', lang)}</p>
       </article>
       <article className="report-page">
-        <div className="report-brand"><strong>SiteCheck<span> / {tr('method', lang)}</span></strong><span className="mono">02 / 02</span></div>
+        <div className="report-brand"><strong>PikaSite<span> / {tr('method', lang)}</span></strong><span className="mono">02 / 02</span></div>
         <h2>{tr('layout', lang)} · {tr(fit.edited ? 'editedLayout' : 'generatedLayout', lang)}</h2>
         <div className="report-fit-grid">{[
           [tr('hallFloorArea', lang), `${fit.floorAreaM2.toFixed(0)} m²`],

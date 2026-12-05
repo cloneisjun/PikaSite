@@ -67,7 +67,7 @@ export class WorkspaceBoundary extends Component<{ children: ReactNode }, { fail
   static getDerivedStateFromError() { return { failed: true } }
   render() {
     return this.state.failed
-      ? <main className="workspace-recovery" role="alert"><h1>SiteCheck</h1><p>{tr('workspaceError', 'ja')}</p><p>{tr('workspaceError', 'en')}</p><button className="button primary" onClick={() => this.setState(state => ({ failed: false, attempt: state.attempt + 1 }))}>{tr('retry', 'ja')} / {tr('retry', 'en')}</button></main>
+      ? <main className="workspace-recovery" role="alert"><h1>PikaSite</h1><p>{tr('workspaceError', 'ja')}</p><p>{tr('workspaceError', 'en')}</p><button className="button primary" onClick={() => this.setState(state => ({ failed: false, attempt: state.attempt + 1 }))}>{tr('retry', 'ja')} / {tr('retry', 'en')}</button></main>
       : <div key={this.state.attempt}>{this.props.children}</div>
   }
 }

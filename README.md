@@ -10,7 +10,7 @@
   <img src="docs/images/pikasite-banner.webp" alt="Pikachu overlooks an illustrated data center campus in rural Japan, with the candidate parcel outlined in amber." width="100%" />
 </p>
 
-<h2 align="center">Pick a site. See if it can fit a data center.</h2>
+<h2 align="center">Pick a site. See if it can fit a <mark>data center</mark>.</h2>
 
 <p align="center">
   <strong>Map-based data center site screening for Japan.</strong>

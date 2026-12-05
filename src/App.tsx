@@ -78,7 +78,7 @@ export default function App() {
   const drawnArea = drawingPolygon ? area(drawingPolygon) / 10000 : null
   useEffect(() => {
     document.documentElement.lang = lang
-    document.title = `SiteCheck — ${tr('appTitle', lang)}`
+    document.title = `PikaSite — ${tr('appTitle', lang)}`
   }, [lang])
   useEffect(() => {
     let active = true
@@ -294,7 +294,7 @@ export default function App() {
     { href: HAZARD_CATALOG, label: 'ledgerCatalog' },
   ] satisfies { href: string; label: UiKey }[]
   return <main className="app-shell">
-    <header className="app-header"><a className="brand" href="#" onClick={event => event.preventDefault()} aria-label="SiteCheck"><span className="brand-symbol"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13Z" stroke="currentColor" strokeWidth="1.5" /><path d="m9 12 7-4 7 4v8l-7 4-7-4Z" fill="currentColor" opacity=".8" /><path d="m10 16 4 4 8-8" stroke="#17343b" strokeWidth="2" /></svg></span><strong>SiteCheck<span> /</span></strong></a><nav className="workspace-nav" aria-label={tr('workspace', lang)}><button data-testid="open-sites" aria-expanded={drawerOpen && leftTab === 'sites'} onClick={() => { setLeftTab('sites'); setDrawerOpen(true) }}><Icon name="pin" size={17} />{tr('sites', lang)}</button><button data-testid="open-layers" aria-expanded={drawerOpen && leftTab === 'layers'} onClick={() => { setLeftTab('layers'); setDrawerOpen(true) }}><Icon name="layers" size={17} />{tr('layers', lang)}</button></nav><div className="header-actions"><button className="language-toggle" aria-label={lang === 'ja' ? 'Switch to English' : '日本語に切り替え'} onClick={() => {
+    <header className="app-header"><a className="brand" href="#" onClick={event => event.preventDefault()} aria-label="PikaSite"><span className="brand-symbol"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13Z" stroke="currentColor" strokeWidth="1.5" /><path d="m9 12 7-4 7 4v8l-7 4-7-4Z" fill="currentColor" opacity=".8" /><path d="m10 16 4 4 8-8" stroke="var(--header)" strokeWidth="2" /></svg></span><strong>PikaSite<span> /</span></strong></a><nav className="workspace-nav" aria-label={tr('workspace', lang)}><button data-testid="open-sites" aria-expanded={drawerOpen && leftTab === 'sites'} onClick={() => { setLeftTab('sites'); setDrawerOpen(true) }}><Icon name="pin" size={17} />{tr('sites', lang)}</button><button data-testid="open-layers" aria-expanded={drawerOpen && leftTab === 'layers'} onClick={() => { setLeftTab('layers'); setDrawerOpen(true) }}><Icon name="layers" size={17} />{tr('layers', lang)}</button></nav><div className="header-actions"><button className="language-toggle" aria-label={lang === 'ja' ? 'Switch to English' : '日本語に切り替え'} onClick={() => {
       const next = lang === 'ja' ? 'en' : 'ja'
       setLang(next)
       try { writeLanguage(next) } catch { setNotice('languageSaveFailed') }
