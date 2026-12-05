@@ -11,6 +11,7 @@ export type FacilityType = 'campus' | 'small' | 'container'
 export type ModuleSpec = { id: string; name: Text; lengthM: number; widthM: number; itKw: number; clearanceM: number; cooling: 'air' | 'water' }
 export type Sample = { id: string; region: string; center: number[]; width: number; height: number; ja: string; en: string; locationJa: string; locationEn: string; coordinates?: Position[]; rings?: Position[][]; boundaryBasis?: string; roadCrossing?: boolean; kind?: string }
 export type Assumptions = {
+  scoringPriority?: 'standard' | 'power' | 'hazards'
   facilityType: FacilityType
   modules: ModuleSpec[]
   moduleId: string
@@ -158,6 +159,8 @@ export type ExistingFeatures = {
   reason?: Text
 }
 export type Evaluation = {
+  gridEstimate?: import('./engine/roadRoute').GridEstimate
+  residentialOverlap?: boolean
   farmland?: { state: 'detected' | 'unknown'; areaM2: number }
   earthworkLikely?: boolean
   mountainous?: boolean
@@ -186,7 +189,7 @@ export type AgentAnswer = { questionId: string; question: string; answer: string
 export type InquiryQuestion = { id: string; text: string; prediction: string | null }
 export type CallTranscriptEntry = { speaker: 'agent' | 'office'; text: string; t: number }
 export type InquiryCall = { id: string; date: string; completedAt?: string; summary: string; nextSteps: string[]; transcript: CallTranscriptEntry[]; answers: AgentAnswer[]; error: string | null; questions?: InquiryQuestion[] }
-export type InquiryRecord = { status: InquiryStatus; date: string; who: string; answer: string; gap: string; capacityKva: string; energizationDate: string; contributionYen: string; comparison?: AnswerComparison; agentCalls?: InquiryCall[] }
+export type InquiryRecord = { reason?: string; lots?: string; owners?: string; status: InquiryStatus; date: string; who: string; answer: string; gap: string; capacityKva: string; energizationDate: string; contributionYen: string; comparison?: AnswerComparison; agentCalls?: InquiryCall[] }
 export type InquiryRecords = Record<string, InquiryRecord>
 export type RegulatorySource = { url: string; title: string; section: string; quotes: string[]; retrievedAt: string }
 export type MunicipalRule = { id: string; topic: string; excerpt: Text; sources: RegulatorySource[] }

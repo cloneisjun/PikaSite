@@ -1,8 +1,10 @@
+import { checklist } from './checklist'
+import { gridEstimate } from './roadRoute'
 import { describe, expect, it } from 'vitest'
-import { area, booleanIntersects, booleanWithin, buffer, featureCollection, intersect, point, polygon, transformRotate } from '@turf/turf'
+import { area, booleanIntersects, booleanWithin, buffer, featureCollection, intersect, lineString, point, polygon, transformRotate } from '@turf/turf'
 import type { Feature, Polygon } from 'geojson'
-import { DEFAULTS, SCREENING, WEIGHTS } from '../config'
-import type { Evidence, PixelSample, RasterStats, UtilityArea } from '../types'
+import { DEFAULTS, PRIORITIES, scoringWeights, SCREENING, WEIGHTS } from '../config'
+import type { Assets, Evidence, PixelSample, RasterStats, UtilityArea } from '../types'
 import { capCategoryScore, evaluate, HAZARD_CAVEAT, intersectZoning, nearestAsset, parseVoltage, parseVoltages, reportMetrics } from './evaluate'
 import { consultationDraft } from './draft'
 import { coordinates, jstDate, planSummary } from '../format'
@@ -356,7 +358,8 @@ describe('evidence-led evaluation', () => {
     }
     expect(result.completeness).toBeLessThan(100)
     expect(Object.values(WEIGHTS).reduce((a, b) => a + b)).toBe(100)
-    expect(metrics.every(m => m.sourceUrl && m.formula.en && m.formula.ja && m.detail.en && m.detail.ja)).toBe(true)
+    expect(metrics.find(m => m.id === 'lots')?.sourceUrl).toBe('')
+    expect(metrics.every(m => (m.id === 'lots' || m.sourceUrl) && m.formula.en && m.formula.ja && m.detail.en && m.detail.ja)).toBe(true)
   })
   it('selects by actual voltage and computes distance to the nearest point of a line', () => {
     expect(parseVoltage('66000;154000')).toBe(154000)
@@ -751,5 +754,59 @@ describe('contained, disjoint test-fit', () => {
     expect(polygonFromVertices([[0, 0], [1, 1], [1, 0], [0, 1]])).toBeNull()
     expect(polygonFromVertices([[140, 35], [140.001, 35]])).toBeNull()
     expect(polygonFromVertices(site.geometry.coordinates[0].slice(0, -1))).not.toBeNull()
+  })
+})
+
+describe('practitioner screening', () => {
+  it('produces eleven checklist decisions, retaining partial and missing evidence', () => {
+    const data = evidence()
+    data.hazards.flood = summarizeRaster([{ status: 'ok', rgba: [255,183,183,255] }, { status: 'error' }], true)
+    data.hazards.steep = summarizeRaster([{ status: 'error' }])
+    const result = evaluate(site, DEFAULTS, data)
+    const rows = checklist(result, data, DEFAULTS, 'en')
+    expect(rows).toHaveLength(11)
+    expect(rows.find(row => row.label.startsWith('Flood'))).toMatchObject({ mark: 'yes' })
+    expect(rows.find(row => row.label.startsWith('Landslide'))).toMatchObject({ mark: 'unknown' })
+    expect(rows.find(row => row.label === 'Storm surge')).toMatchObject({ mark: 'no', remarks: '' })
+    expect(rows.find(row => row.label === 'Lots and landowners')).toMatchObject({ mark: 'unknown' })
+    expect(rows.every(row => Boolean(row.remarks) === (row.mark !== 'no'))).toBe(true)
+    data.hazards.flood = raster([248, 225, 166, 255])
+    expect(checklist(result, data, DEFAULTS, 'ja')[0].mark).toBe('no')
+    data.hazards.flood = summarizeRaster([{status:'outside'},{status:'error'}], true)
+    expect(checklist(result, data, DEFAULTS, 'ja')[0].mark).toBe('unknown')
+  })
+
+  it('follows the shortest connected road segments and counts distinct crossing locations', () => {
+    const road = (points: number[][]) => lineString(points, { highway: 'residential' })
+    const start = [140,35], junction = [140,35.01], end = [140.01,35.01]
+    const river = lineString([[140.004,35],[140.004,35.02]], { waterway: 'river' })
+    const roads: Assets = { type: 'FeatureCollection', features: [
+      road([start, junction]), road([junction, end]), road([junction, [140.005, 35.03], end]), river, river,
+    ] }
+    const route = gridEstimate(start,end,roads)
+    expect(route.road).toContainEqual(junction)
+    expect(route.road).not.toContainEqual([140.005,35.03])
+    expect(route.roadKm).toBeGreaterThan(route.km)
+    expect(route.crossings).toBe(1)
+    expect(gridEstimate(start,end,featureCollection([road([start,junction]),road([end,[140.02,35.02]])])).road).toBeNull()
+    const mid = gridEstimate([140,35.002], [140,35.008],featureCollection([road([start,junction])]))
+    expect(mid.roadKm).toBeCloseTo(mid.km, 5)
+    expect(mid.crossings).toBeNull()
+  })
+
+  it('keeps weights at 100 and physical knockouts unchanged across scoring presets', () => {
+    const data = evidence()
+    data.hazards.flood = raster([255, 183, 183, 255])
+    const baseline = evaluate(site, DEFAULTS, data)
+    const scores = new Set<number>()
+    for (const priority of Object.keys(PRIORITIES) as (keyof typeof PRIORITIES)[]) {
+      const weights = scoringWeights(priority)
+      expect(Object.values(weights).reduce((sum,n) => sum+n,0)).toBe(100)
+      const result = evaluate(site,{ ...DEFAULTS, scoringPriority: priority }, data)
+      expect(result.categories.map(c => c.weight)).toEqual(result.categories.map(c => weights[c.id]))
+      expect(result.knockouts).toEqual(baseline.knockouts)
+      scores.add(result.score)
+    }
+    expect(scores.size).toBeGreaterThan(1)
   })
 })

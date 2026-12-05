@@ -13,7 +13,7 @@ export function MetricRow({ metric, lang }: { metric: Metric; lang: Lang }) {
     <div className="metric-detail">
       <span className={`badge ${metric.verdict}`}>{METRIC_VERDICTS[metric.verdict][lang]}</span>
       <p>{metric.detail[lang]}</p>
-      <dl><dt>{tr('method', lang)}</dt><dd>{metric.formula[lang]}</dd><dt>{tr('source', lang)}</dt><dd><a href={metric.sourceUrl} target="_blank" rel="noreferrer">{metric.source[lang]} ↗</a></dd><dt>{tr('retrieved', lang)}</dt><dd className="mono">{jstDate(metric.retrievedAt, lang)} JST</dd><dt>{tr('confidence', lang)}</dt><dd>{CONFIDENCE[metric.confidence][lang]}</dd></dl>
+      <dl><dt>{tr('method', lang)}</dt><dd>{metric.formula[lang]}</dd><dt>{tr('source', lang)}</dt><dd>{metric.sourceUrl ? <a href={metric.sourceUrl} target="_blank" rel="noreferrer">{metric.source[lang]} ↗</a> : metric.source[lang]}</dd><dt>{tr('retrieved', lang)}</dt><dd className="mono">{jstDate(metric.retrievedAt, lang)} JST</dd><dt>{tr('confidence', lang)}</dt><dd>{CONFIDENCE[metric.confidence][lang]}</dd></dl>
     </div>
   </details>
 }
@@ -62,6 +62,7 @@ export function FitDetails({ result, assumptions, lang }: { result: Evaluation; 
 
 type Props = {
   inquiries: (target: { id: string } | null) => React.ReactNode
+  needsLotCounts: boolean
   pending: string[]
   inquiryProgress?: string
   layoutTools?: React.ReactNode
@@ -70,7 +71,7 @@ type Props = {
   onRename: (name: string) => void
   onEvaluate: () => void; onSample: () => void; onSave: () => void; onReport: () => void; onDraft: () => void; onFlood: () => void; onAssumptions: () => void
 }
-export function EvaluationPanel({ pending, inquiries, inquiryProgress, layoutTools, site, result, assumptions, lang, loading, stages, boundaryEdited, capturing, drawing, onRename, onEvaluate, onSample, onSave, onReport, onDraft, onFlood, onAssumptions }: Props) {
+export function EvaluationPanel({ pending, needsLotCounts, inquiries, inquiryProgress, layoutTools, site, result, assumptions, lang, loading, stages, boundaryEdited, capturing, drawing, onRename, onEvaluate, onSample, onSave, onReport, onDraft, onFlood, onAssumptions }: Props) {
   const [tab, setTab] = useState<'evidence' | 'fit' | 'inquiries'>('evidence')
   const [target, setTarget] = useState<{ id: string } | null>(null)
   const openInquiry = (id?: string) => {
@@ -78,6 +79,7 @@ export function EvaluationPanel({ pending, inquiries, inquiryProgress, layoutToo
     setTab('inquiries')
   }
   const cards = {
+    lots: [lang === 'ja' ? '筆数・地権者を登記で確認' : 'Check lots and landowners in the registry', 'inquiryCalls', 'regulation', () => openInquiry('lots')],
     draft: [tr('nextPower', lang), 'makeDraft', 'power', onDraft],
     planning: [tr('nextPlanning', lang), 'openPlanning', 'regulation', () => openInquiry('planning')],
     contact: [`${tr('contactOffices', lang)} · ${inquiryProgress}`, 'aiContact', 'phone', () => openInquiry(pending[0])],
@@ -118,7 +120,7 @@ export function EvaluationPanel({ pending, inquiries, inquiryProgress, layoutToo
         </div>
         <section className="next-actions">
           <h2>{tr('nextActions', lang)}</h2>
-          <ol>{nextActions(result, pending).map((action, index) => {
+          <ol>{nextActions(result, pending, needsLotCounts).map((action, index) => {
             const [label, button, icon, click] = cards[action]
             return <li key={action}>
               <span className="action-number">{index + 1}</span>

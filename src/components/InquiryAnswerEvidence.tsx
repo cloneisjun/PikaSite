@@ -34,6 +34,7 @@ export function InquiryAnswerEvidence({ record, lang, report = false }: { record
       {!agent && !record.comparison && <> · {text('過去の記録：比較タグなし', 'Legacy reply: no comparison tag')[lang]}</>}
       {agent && <> · {text('デモ参加者の回答（実際の窓口回答ではありません）', 'Demo participant answer (not a real office reply)')[lang]}</>}
     </p>}
+    {answered && record.reason && <p><strong>{text('理由・根拠', 'Reason given')[lang]}</strong> · {record.reason}</p>}
     {calls[0] && <CallEvidence call={calls[0]} lang={lang} report={report} />}
     {calls.length > 1 && <details className="inquiry-update-history" open={report}>
       <summary>{text(`以前の通話 ${calls.length - 1}件`, `${calls.length - 1} earlier call${calls.length > 2 ? 's' : ''}`)[lang]}</summary>

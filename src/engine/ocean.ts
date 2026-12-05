@@ -1,6 +1,6 @@
 import { area, booleanContains, buffer, centroid, distance, polygon } from '@turf/turf'
 import type { Feature, Polygon } from 'geojson'
-import { GSI_DEM_DOC, ZONING_CATALOG } from '../config'
+import { GSI_DEM_DOC, scoringWeights, ZONING_CATALOG } from '../config'
 import type { Assumptions, Category, CategoryKey, Evaluation, Evidence, Finding, LayoutProperties, Metric, Nearest, Text, Verdict } from '../types'
 import { text } from '../types'
 import { orientedBounds } from './geometry'
@@ -180,11 +180,12 @@ export function evaluateOcean(site: Feature<Polygon>, a: Assumptions, evidence: 
         text('海しる（海上保安庁）', 'MSIL (Japan Coast Guard)'), MSIL, text('航路・AIS密度との重なり', 'Overlap with lanes / AIS density'), 'unknown'),
     ],
   }
+  const weights = scoringWeights(a.scoringPriority, OCEAN_WEIGHTS)
   const categories: Category[] = (Object.keys(OCEAN_WEIGHTS) as CategoryKey[]).map(id => {
     const list = metrics[id]
     const mean = list.reduce((s, x) => s + score[x.verdict], 0) / list.length
     const verdict: Verdict = list.some(x => x.verdict === 'fail') ? 'fail' : list.every(x => x.verdict === 'unknown') ? 'unknown' : list.some(x => x.verdict !== 'pass') ? 'caution' : 'pass'
-    return { id, label: OCEAN_CATEGORY_LABELS[id], weight: OCEAN_WEIGHTS[id], score: Math.round(mean * OCEAN_WEIGHTS[id] * 10) / 10, verdict, metrics: list }
+    return { id, label: OCEAN_CATEGORY_LABELS[id], weight: weights[id], score: Math.round(mean * weights[id] * 10) / 10, verdict, metrics: list }
   })
   const flat = categories.flatMap(c => c.metrics)
   const knockouts: Finding[] = flat.filter(x => x.decisive && x.verdict === 'fail').map(x => ({ ...text(`${x.label.ja}：${x.value.ja}`, `${x.label.en}: ${x.value.en}`), metricId: x.id }))

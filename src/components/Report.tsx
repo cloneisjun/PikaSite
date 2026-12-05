@@ -1,7 +1,9 @@
+import { routeNote } from '../engine/roadRoute'
+import { checklist, marks } from '../engine/checklist'
 import { useEffect, useState } from 'react'
 import { centroid } from '@turf/turf'
 import type { Assumptions, Evaluation, Evidence, InquiryRecords, Lang, MunicipalData, Site } from '../types'
-import { ASSUMPTION_FIELDS, GSI_DEM_DOC, HAZARD_CATALOG, ZONING_CATALOG } from '../config'
+import { ASSUMPTION_FIELDS, PRIORITIES, priorityLabel, GSI_DEM_DOC, HAZARD_CATALOG, ZONING_CATALOG } from '../config'
 import { CATEGORY_LABELS, METRIC_VERDICTS, tr, VERDICTS } from '../i18n'
 import { consultationDraft } from '../engine/draft'
 import { reportMetrics } from '../engine/evaluate'
@@ -59,6 +61,8 @@ export function Report({ inquiries, municipal, site, result, evidence, assumptio
         {site.boundaryBasis && <p className="report-small">{site.boundaryBasis[lang]}</p>}
         <div className="report-summary"><div><span className={`badge ${result.verdict}`}>{VERDICTS[result.verdict][lang]}</span><strong className="report-score mono">{result.score}<small>/100</small></strong></div><div><span>{tr(result.knockouts.length ? 'blockedCapacity' : 'capacity', lang)}</span><strong className="mono">{fit.itMw.toFixed(1)} MW</strong></div><div><span>{tr('receiving', lang)}</span><strong className="mono">{fit.mva.toFixed(1)} MVA</strong></div><div><span>{tr('completeness', lang)}</span><strong className="mono">{result.completeness}%</strong></div></div>
         {result.knockouts.length > 0 && <div className="report-hero-blocker">{result.knockouts.map((reason, i) => <p key={i}>{(reason.summary ?? reason)[lang]}</p>)}<b>{tr('scoreOverridden', lang)}</b></div>}
+        {!result.ocean && <section className="major-checklist"><h2>{lang === 'ja' ? '重大ハザード・制約チェックリスト' : 'Major hazard and constraint checklist'}</h2>
+          <table><thead><tr>{(lang === 'ja' ? ['項目','判定','備考'] : ['Item','Mark','Remarks']).map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{checklist(result, evidence, assumptions, lang, inquiries.lots).map(row => <tr key={row.label}><th>{row.label}</th><td>{marks[row.mark][lang]}</td><td>{row.remarks}</td></tr>)}</tbody></table></section>}
         <div className="report-warning-summary">{result.evidenceWarnings.map((reason, i) => <p className="report-evidence-warning" key={i}>{(reason.summary ?? reason)[lang]}</p>)}</div>
         {snapshot ? <figure className="report-map" data-site-id={site.id}><img src={snapshot} alt={tr('reportMap', lang)} /><figcaption>{tr('gsiSource', lang)} · {tr('hazardSource', lang)} · © OpenStreetMap contributors</figcaption></figure> : <div className="notice warning">{tr('mapSnapshotError', lang)}</div>}
         <h2>{tr('results', lang)}</h2>
@@ -85,11 +89,12 @@ export function Report({ inquiries, municipal, site, result, evidence, assumptio
           const module = assumptions.modules.find(m => m.id === assumptions.moduleId)!
           return lang === 'ja' ? `汎用モジュール${fit.moduleCount ?? 0}台 × ${module.itKw}kW = ${fit.itMw.toFixed(2)}MW（設備一式の収容で制限）。外形${module.lengthM}×${module.widthM}m、周囲離隔${module.clearanceM}m、${module.cooling === 'water' ? '水冷' : '空冷'}。1階・高さ3mの概念仮定。ラック/階数の標準値でモジュール容量は計算しません。` : `${fit.moduleCount ?? 0} generic modules × ${module.itKw}kW = ${fit.itMw.toFixed(2)}MW, limited by full-plant accommodation. Footprint ${module.lengthM}×${module.widthM}m, clearance ${module.clearanceM}m, ${module.cooling} cooling. One storey / 3m concept height assumed; rack / floor defaults do not size modules.`
         })() : tr('reportFitMethod', lang)}</p>
+        {!result.ocean && <p className="report-small">{routeNote[lang]}</p>}
         <p className="report-small">{tr('emergencyUnknown', lang)}</p>
         <p className="report-small">{tr('coolingUnknown', lang)}</p>
         <p className="report-small">{fit.accessWarning?.[lang] ?? tr('accessHint', lang)}</p>
-        <h2>{tr('assumptions', lang)}</h2>
-        <div className="report-assumptions">{ASSUMPTION_FIELDS.map(field => <div key={field.key}><span>{field.label[lang]}</span><strong className="mono">{assumptions.facilityType === 'container' && field.key === 'floors' ? 1 : assumptions.facilityType === 'container' && field.key === 'floorHeightM' ? 3 : assumptions[field.key]} {field.unit}</strong></div>)}</div>
+        <h2>{tr('assumptions', lang)} · {priorityLabel[lang]} — {PRIORITIES[assumptions.scoringPriority ?? 'standard'][lang]}</h2>
+        <div className="report-assumptions">{ASSUMPTION_FIELDS.filter(field => field.key !== 'routeFactor' || result.ocean).map(field => <div key={field.key}><span>{field.label[lang]}</span><strong className="mono">{assumptions.facilityType === 'container' && field.key === 'floors' ? 1 : assumptions.facilityType === 'container' && field.key === 'floorHeightM' ? 3 : assumptions[field.key]} {field.unit}</strong></div>)}</div>
         <p className="report-small report-plan">{tr('supplyDate', lang)}: {assumptions.supplyDate || tr('unspecified', lang)} · {tr('phasing', lang)}: {plan.summary || tr('unspecified', lang)}</p>
         {plan.shortened && <p className="report-small report-plan-appendix">{tr('fullPlanInDraft', lang)}</p>}
         <h2>{tr('unknowns', lang)}</h2><p className="report-small">{unknownMetrics.map(m => m.label[lang]).join(' / ')}.</p>

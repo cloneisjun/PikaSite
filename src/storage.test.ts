@@ -53,12 +53,14 @@ describe('persisted shortlist boundary', () => {
     const saved = valid()
     saved.site.municipality = text('テスト自治体', 'Test municipality')
     saved.site.utilityArea = 'chubu'
-    saved.inquiries = { utility: { ...emptyRecord(), status: 'answered', date: '2026-12-05', who: 'power application', answer: 'Synthetic test reply; not utility evidence', gap: 'Published generation map is not the receiving reply', capacityKva: '2500', energizationDate: '2028-04-01', contributionYen: '1000000' } }
+    saved.assumptions.scoringPriority = 'power'
+    saved.inquiries = { lots: { ...emptyRecord(), lots: '3', owners: '2' }, utility: { ...emptyRecord(), reason: 'Test office rationale', status: 'answered', date: '2026-12-05', who: 'power application', answer: 'Synthetic test reply; not utility evidence', gap: 'Published generation map is not the receiving reply', capacityKva: '2500', energizationDate: '2028-04-01', contributionYen: '1000000' } }
     const store = new Map<string, string>()
     vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) })
     writeSaved([saved])
     const restored = readSaved()
     expect(restored.error).toBe(false)
+    expect(restored.sites[0].assumptions.scoringPriority).toBe('power')
     expect(restored.sites[0].inquiries).toEqual(saved.inquiries)
     expect(answerLog(restored.sites)[0]).toMatchObject({ officeKey: 'Chubu Electric Power Grid', record: saved.inquiries.utility })
     restored.sites[0].inquiries!.utility.answer = ''

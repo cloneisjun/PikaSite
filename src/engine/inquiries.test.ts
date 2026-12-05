@@ -7,7 +7,7 @@ import { text } from '../types'
 import { createTestFit, editLayout, separationBands, validateLayout } from './layout'
 import { rectangle } from './geometry'
 import { nextActions } from './nextActions'
-import { emptyRecord, generateInquiries, inquiryDraft, inquiryProgress } from './inquiries'
+import { emptyRecord, generateInquiries, inquiryCallRequest, inquiryDraft, inquiryProgress } from './inquiries'
 import { hasRecordedAnswer, updateReply } from './inquiryAnswers'
 import { stakeholderPacket, stakeholderPacketText } from './stakeholderPacket'
 
@@ -65,6 +65,31 @@ describe('site-specific inquiry work list', () => {
     const generic = generateInquiries({ ...site, id: 'parcel-test', location: text('所在地未確認', 'Location unknown') }, evaluation, DEFAULTS, municipal)
     expect(generic.every(i => !i.official && i.rules.length === 0)).toBe(true)
     expect(inquiryProgress(items, { fire: { ...emptyRecord(), status: 'answered', answer: 'Demo answer.', comparison: 'new_info' }, fuel: { ...emptyRecord(), status: 'asked' } }, 'en')).toBe(`1 of ${items.length} answered`)
+  })
+  it('keeps each office call short and uses the same spoken questions for the agent', () => {
+    const evaluation = { ...result(), earthworkLikely: true }
+    const located = { ...site, reverseLocality: '鹿黒南 (12231)' }
+    const items = generateInquiries(located, evaluation, DEFAULTS, municipal)
+    expect(items).toHaveLength(10)
+    for (const item of items) {
+      for (const lang of ['ja', 'en'] as const) {
+        const phone = inquiryDraft(item, located, evaluation, DEFAULTS, lang, true)
+        const request = inquiryCallRequest(item, located, evaluation, lang)
+        const questions = request.questions.map(q => q.text)
+        const [greeting, ...rest] = phone.split('\n')
+        expect(greeting).not.toContain('AI')
+        expect(request.site.greeting).toContain('AI')
+        expect(rest).toEqual([request.site.purpose, ...questions, request.site.closing])
+        expect(request.site.purpose).toContain(lang === 'ja' ? '鹿黒南' : 'Kaguro-minami')
+        expect(questions.length).toBeLessThanOrEqual(3)
+        for (const question of questions) {
+          expect(lang === 'ja' ? question.length : question.split(/\s+/).length).toBeLessThanOrEqual(lang === 'ja' ? 35 : 12)
+        }
+        expect(phone).not.toMatch(/12231|kVA|kWh|[()/（）／]/i)
+        const agentScript = [request.site.greeting, ...rest].join('\n')
+        expect(lang === 'ja' ? agentScript.length : agentScript.split(/\s+/).length).toBeLessThanOrEqual(lang === 'ja' ? 220 : 90)
+      }
+    }
   })
   it('generates water, grading and agricultural inquiries from actual flags / cooling rather than site ID', () => {
     const evaluation = result()

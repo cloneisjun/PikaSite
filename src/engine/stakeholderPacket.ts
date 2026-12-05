@@ -15,7 +15,7 @@ export function stakeholderPacket(item: Inquiry, site: Site, result: Evaluation,
   add('所在地', 'Location', `${site.reverseLocality ?? site.location[lang]} · ${boundaryBasis[lang]}`)
   const showLayout = item.id === 'fire' || item.id === 'fuel'
   const asset = (candidate: Nearest | null) => candidate
-    ? `${candidate.name} · ${candidate.km.toFixed(2)} km${candidate.voltage === null ? '' : ` · ${candidate.voltage} kV`}`
+    ? `${candidate.name} · ${text('直線距離（経路ではありません）', 'Straight-line distance (not a route)')[lang]} ${candidate.km.toFixed(2)} km${candidate.voltage === null ? '' : ` · ${candidate.voltage / 1000} kV`}`
     : text('利用可能な地図データに候補なし。現地・電力会社に要確認。', 'No candidate in the available map data; confirm with the utility.')[lang]
   if (item.id === 'utility') {
     add('希望受電', 'Requested receiving capacity', `${Math.round(result.fit.mva * 1000)} kVA`)

@@ -1,9 +1,10 @@
+import { lotCounts, lotsLabel } from '../engine/checklist'
 import { useState } from 'react'
 import type { Lang, SavedSite } from '../types'
 import { CATEGORY_LABELS, tr, VERDICTS } from '../i18n'
 import { Icon, Modal } from './ui'
 import { jstDate } from '../format'
-import { ASSUMPTION_FIELDS } from '../config'
+import { ASSUMPTION_FIELDS, PRIORITIES, priorityLabel } from '../config'
 import { generateInquiries, inquiryProgress } from '../engine/inquiries'
 import { hasRecordedUtilityValues } from '../engine/inquiryAnswers'
 import { FACILITY_LABELS } from './FacilityEditor'
@@ -11,8 +12,11 @@ import { FACILITY_LABELS } from './FacilityEditor'
 export function Comparison({ saved, onOpen, onRemove, onClose, lang }: { saved: SavedSite[]; onOpen: (site: SavedSite) => void; onRemove: (id: string) => void; onClose: () => void; lang: Lang }) {
   const [sort, setSort] = useState('score')
   const ordered = [...saved].sort((a, b) => sort === 'score' ? b.evaluation.score - a.evaluation.score : sort === 'capacity' ? b.evaluation.fit.itMw - a.evaluation.fit.itMw : b.savedAt.localeCompare(a.savedAt))
-  const different = saved.some(s => ASSUMPTION_FIELDS.some(field => s.assumptions[field.key] !== saved[0].assumptions[field.key]))
+  const different = saved.some(s => (s.assumptions.scoringPriority ?? 'standard') !== (saved[0].assumptions.scoringPriority ?? 'standard')
+    || ASSUMPTION_FIELDS.some(field => s.assumptions[field.key] !== saved[0].assumptions[field.key]))
   const rows = [
+    { label: priorityLabel[lang], render: (s: SavedSite) => PRIORITIES[s.assumptions.scoringPriority ?? 'standard'][lang] },
+    { label: lotsLabel[lang], render: (s: SavedSite) => lotCounts(s.inquiries?.lots, lang) },
     { label: lang === 'ja' ? '照会進捗' : 'Inquiry progress', render: (s: SavedSite) => inquiryProgress(generateInquiries(s.site, s.evaluation, s.assumptions), s.inquiries, lang) },
     { label: lang === 'ja' ? '施設タイプ' : 'Facility type', render: (s: SavedSite) => `${FACILITY_LABELS[s.assumptions.facilityType][lang]}${s.evaluation.fit.moduleCount !== undefined ? ` · ${s.evaluation.fit.moduleCount}` : ''}` },
     { label: lang === 'ja' ? '電力会社回答：容量/受電時期/負担金' : 'Utility reply: capacity / energization / charge', render: (s: SavedSite) => {

@@ -1,3 +1,4 @@
+import { routeSummary, straightLabel } from '../engine/roadRoute'
 import { area, buffer, centroid, difference, featureCollection, lineString, point, polygon } from '@turf/turf'
 import type { Feature, FeatureCollection, LineString, MultiPolygon, Polygon } from 'geojson'
 import type { Assumptions, Assets, Discipline, Evaluation, Lang, PowerData, Site, TerrainStats } from '../types'
@@ -99,7 +100,8 @@ export function disciplineFigures(d: Discipline, r: Evaluation, a: Assumptions, 
     [tr('transformers', lang), `${h.transformers} × ${a.transformerMva} MVA · N+1`],
     [tr('generators', lang), `${h.generators} × ${a.generatorMw} MW · N+1`],
     [tr('voltage', lang), `${h.voltage} · ${lang === 'ja' ? '目安' : 'indicative'}`],
-    [lang === 'ja' ? '引込 / 空き容量' : 'Service route / capacity', `${r.nearestSupply ? `${(r.nearestSupply.km * a.routeFactor).toFixed(2)}km · ${lang === 'ja' ? '直線×' : 'assumed straight ×'}${a.routeFactor}` : unknown} · ${lang === 'ja' ? '容量不明 — 電力会社に事前相談' : 'capacity unknown — utility pre-consultation'}`],
+    [straightLabel[lang], routeSummary(r.gridEstimate, lang)],
+    [lang === 'ja' ? '受電余力' : 'Receiving capacity available', lang === 'ja' ? '不明・電力会社に事前相談' : 'Unknown · confirm with the utility'],
   ]
   if (d === 'cooling') return [
     [tr('heatRejection', lang), `${(h.itMw * a.pue).toFixed(1)} MW · IT×PUE`],

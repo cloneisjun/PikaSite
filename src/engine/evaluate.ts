@@ -1,6 +1,8 @@
+import { lotsLabel, registryCheck } from './checklist'
+import { gridEstimate, routeNote, routeSummary, straightLabel } from './roadRoute'
 import { area, bbox, booleanIntersects, centroid, distance, featureCollection, intersect, nearestPointOnLine, pointOnFeature, union } from '@turf/turf'
 import type { Feature, Geometry, MultiPolygon, Polygon } from 'geojson'
-import { GSI_DEM_DOC, HAZARD_CATALOG, SCORE_CAP_EXPLANATION, SCREENING, WEIGHTS, WORST_METRIC_CAP, ZONING_CATALOG, ZONING_POLICY } from '../config'
+import { GSI_DEM_DOC, HAZARD_CATALOG, SCORE_CAP_EXPLANATION, SCREENING, scoringWeights, WEIGHTS, WORST_METRIC_CAP, ZONING_CATALOG, ZONING_POLICY } from '../config'
 import type { Assets, Assumptions, Category, CategoryKey, Evaluation, Evidence, Finding, LayoutInput, Metric, Nearest, RasterStats, Text, Verdict, ZoningData } from '../types'
 import { text } from '../types'
 import { createTestFit, receivingVoltages } from './layout'
@@ -106,11 +108,11 @@ export const HAZARD_CAVEAT = text(
 )
 const scoreValues: Record<Verdict, number> = { pass: 1, caution: .6, fail: 0, unknown: .5 }
 
-export function capCategoryScore(id: CategoryKey, score: number, metrics: Metric[]): number {
+export function capCategoryScore(id: CategoryKey, score: number, metrics: Metric[], weight = WEIGHTS[id]): number {
   const cap = WORST_METRIC_CAP.categories.some(category => category === id)
     && metrics.some(metric => metric.decisive && metric.verdict === 'fail')
     ? WORST_METRIC_CAP.failedFraction : 1
-  return Math.round(Math.min(score, WEIGHTS[id] * cap) * 10) / 10
+  return Math.round(Math.min(score, weight * cap) * 10) / 10
 }
 
 export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evidence: Evidence, layout?: LayoutInput): Evaluation {
@@ -141,6 +143,12 @@ export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evide
   const receiving = receivingVoltages(fit.supplyKw, power.region?.utilityArea)
   const nearestLine = nearestAsset(origin, lines, receiving)
   const nearestSupply = nearestAsset(origin, substations, receiving)
+  const yard = fit.features.features.find(f => f.properties.role === 'substation')
+  const yardPoint = yard && centroid(yard)
+  const candidate = yardPoint && nearestAsset(yardPoint, [...substations, ...lines], receiving)
+  const connection = candidate && yardPoint ? {
+    ...gridEstimate(candidate.coordinates, yardPoint.geometry.coordinates, power.assets), candidateName: candidate.name || candidate.id,
+  } : undefined
   fit.voltage = nearestSupply?.voltage && !nearestSupply.outsideGuide ? `${nearestSupply.voltage / 1000} kV` : receiving.length ? `${receiving.map(v => v / 1000).join(' / ')} kV` : '—'
   const nearestSpecialHv = nearestAsset(origin, [...substations, ...lines].filter(f => (parseVoltage(f.properties.voltage) ?? 0) > 7000))
   const knockouts: Finding[] = []
@@ -162,12 +170,12 @@ export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evide
     retrievedAt: power.retrievedAt, confidence: verdict === 'unknown' ? 'unknown' : 'estimated', ...overrides,
   })
   const add = (id: CategoryKey, metrics: Metric[]) => {
-    const weight = WEIGHTS[id]
+    const weight = scoringWeights(a.scoringPriority)[id]
     const scored = metrics.filter(item => item.scored !== false)
     const meanScore = scored.reduce((sum, item) => sum + (item.knownVerdict !== undefined
       ? (item.knownFraction ?? 0) * scoreValues[item.knownVerdict] + (1 - (item.knownFraction ?? 0)) * scoreValues.unknown
       : scoreValues[item.verdict]), 0) / scored.length * weight
-    const score = capCategoryScore(id, meanScore, metrics)
+    const score = capCategoryScore(id, meanScore, metrics, weight)
     const verdict: Verdict = metrics.some(m => m.verdict === 'fail') ? 'fail' : metrics.every(m => m.verdict === 'unknown') ? 'unknown' : metrics.some(m => m.verdict === 'caution' || m.verdict === 'unknown') ? 'caution' : 'pass'
     categories.push({ id, metrics, weight, score, verdict })
   }
@@ -207,9 +215,14 @@ export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evide
     metric('substationCount', text('半径5km内の変電所', 'Substations within 5km'), power.state === 'unavailable' ? UNKNOWN : text(`${count5km} 件`, `${count5km} mapped`), power.state === 'unavailable' ? 'unknown' : count5km > 0 ? 'pass' : 'caution',
       text('電圧タグ不明の設備も含みます。収録範囲内のみの件数。', 'Includes unknown-voltage assets; counts only the available extract.'),
       text('重心から設備代表点までの距離≤5kmを集計。', 'Count representative points within 5km of site centroid.'), { confidence: power.state === 'unavailable' ? 'unknown' : 'measured' }),
-    metric('route', text('引込距離の概算', 'Indicative connection route'), nearestSupply ? text(`${fmt(nearestSupply.km * a.routeFactor, 2)} km`, `${fmt(nearestSupply.km * a.routeFactor, 2)} km`) : UNKNOWN, !nearestSupply ? 'unknown' : nearestSupply.km <= 5 && !nearestSupply.outsideGuide ? 'pass' : 'caution',
+    metric('route', text('敷地重心→最寄り変電所：' + straightLabel.ja, 'Centroid to nearest substation: ' + straightLabel.en),
+      nearestSupply ? text(`${fmt(nearestSupply.km, 2)} km`, `${fmt(nearestSupply.km, 2)} km`) : UNKNOWN, !nearestSupply ? 'unknown' : nearestSupply.km <= 5 && !nearestSupply.outsideGuide ? 'pass' : 'caution',
       text(`経路・用地・接続点は未検討。候補：${nearestSupply?.name || nearestSupply?.id || '不明'} · ${nearestSupply?.voltage ? `${nearestSupply.voltage / 1000}kV` : '電圧不明'}。${nearestSupply?.outsideGuide ? '需要電圧目安外の候補も保持。電圧・接続条件を電力会社に確認。' : ''}`, `Route, land rights and connection point are unverified. Candidate: ${nearestSupply?.name || nearestSupply?.id || 'Unknown'} · ${nearestSupply?.voltage ? `${nearestSupply.voltage / 1000}kV` : 'voltage unknown'}.${nearestSupply?.outsideGuide ? ' Candidate outside the indicative demand-voltage guide retained; confirm voltage and connection conditions with the utility.' : ''}`),
-      text(`全電圧の最寄り変電所直線距離×${a.routeFactor}。需要${fmt(fit.supplyKw, 0)}kWの目安${fit.voltage}は選好のみ、候補の除外条件ではありません。距離は直線5km以下を目安。上位系統から直接受電できるとは限りません。`, `Nearest substation across all voltage classes × ${a.routeFactor}. Guide for ${fmt(fit.supplyKw, 0)}kW: ${fit.voltage}, a preference, not eligibility. Geographic threshold: straight-line ≤5km. Higher-voltage transmission is not assumed to be a direct connection.`)),
+      text('重心から最寄り変電所まで5 km以内、需要電圧目安内で良好。', 'Pass if the nearest substation is within 5 km of the centroid and matches the indicative receiving voltage.')),
+    metric('yardConnection', text('候補設備→受電設備：' + straightLabel.ja, 'Candidate to receiving yard: ' + straightLabel.en),
+      text(routeSummary(connection, 'ja'), routeSummary(connection, 'en')), 'unknown', routeNote,
+      text('OSM道路グラフの最短距離。両端の道路までの直線接続（各250 m以内）を含む。正式経路は未確定・採点対象外。', 'Shortest path on the mapped OSM road graph, including endpoint links of up to 250 m each. The utility route is unconfirmed and unscored.'),
+      { scored: false }),
     metric('gridCapacity', text('需要側の空き容量・受電時期', 'Available grid capacity / timing'), UNKNOWN, 'unknown',
       text('公開されていません。電力会社への事前相談が必要です。近い設備があっても受電を保証しません。', 'Not publicly available. Utility pre-consultation is required; proximity does not guarantee supply.'),
       text('採点対象外。公開値なし。距離から容量・時期を推定しません。', 'Outside the points. No public value. Never infer capacity or timing from distance.'), { scored: false }),
@@ -359,6 +372,9 @@ export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evide
     text('盛土規制法の適用は造成計画・区域で確認。DEM高低差を切土/盛土の高さとみなしません。', 'Confirm embankment-law applicability from works plan and regulated area. DEM relief is not cut / fill height.'),
     text(`スクリーニング仮定：傾斜>${SCREENING.terrainCautionSlope}°または高低差>${SCREENING.terrainCautionReliefM}m。法定閾値ではない。採点対象外。`, `Screening assumption: slope >${SCREENING.terrainCautionSlope}° or relief >${SCREENING.terrainCautionReliefM}m, not a statutory threshold; unscored.`),
     { source: text('GSI地形 / スクリーニング仮定', 'GSI terrain / screening assumptions'), sourceUrl: GSI_DEM_DOC, retrievedAt: terrain.retrievedAt, scored: false }))
+  categories.find(c => c.id === 'regulation')!.metrics.push(metric('lots', lotsLabel, UNKNOWN, 'unknown',
+    registryCheck, text('筆数・所有者数は用地取得の交渉先の把握に必要。地籍データ未収録。', 'Lot and owner counts determine the scope of land acquisition negotiations. No cadastral data loaded.'),
+    { source: text('登記未確認', 'Registry unverified'), sourceUrl: '', retrievedAt: '', scored: false }))
   const score = Math.round(categories.reduce((sum, c) => sum + c.score, 0))
   const metrics = categories.flatMap(c => c.metrics)
   const completeness = Math.round(metrics.reduce((sum, m) => sum + (m.knownFraction ?? (m.verdict !== 'unknown' ? 1 : 0)), 0) / metrics.length * 100)
@@ -371,7 +387,7 @@ export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evide
     `Insufficient hazard evidence: any of the six layers is unassessed or ≥${SCREENING.criticalHazardUnknownFraction * 100}% unknown. This could hide material overlap; Conditional, never offset by averaging other layers.`,
   ), summary: text(`災害の根拠不足：各層の未評価・不明≥${SCREENING.criticalHazardUnknownFraction * 100}%は条件つき。他層の平均で相殺しません。`, `Insufficient hazard evidence: any layer unassessed / ≥${SCREENING.criticalHazardUnknownFraction * 100}% unknown is Conditional; no cross-layer offset.`), code: 'hazards-insufficient', category: 'hazards', metricId: 'flood' })
   const verdict: Verdict = knockouts.length || score < 50 ? 'fail' : score >= 70 && adverseCount < 3 && !categories.some(c => c.verdict === 'fail') && completeness >= 50 && !insufficientHazards && !gridUnconfirmed && !landUnverified && !platformAdverse && !inundationConstraint && !residentialReview && fit.itMw > 0 && !evidence.pending?.length ? 'pass' : 'caution'
-  return { score, verdict, completeness, hazardCompleteness, evidenceWarnings, knockouts, categories, fit, nearest66, nearest154, nearestLine, nearestSupply, nearestDc, nearestRoad: power.roadsUnknown ? null : nearestRoad, existing, areaM2, evaluatedAt: evidence.sampledAt, farmland, earthworkLikely: platformAdverse, mountainous }
+  return { gridEstimate: connection, residentialOverlap: zoning.codes.some(code => code <= 7 || code === 13), score, verdict, completeness, hazardCompleteness, evidenceWarnings, knockouts, categories, fit, nearest66, nearest154, nearestLine, nearestSupply, nearestDc, nearestRoad: power.roadsUnknown ? null : nearestRoad, existing, areaM2, evaluatedAt: evidence.sampledAt, farmland, earthworkLikely: platformAdverse, mountainous }
 }
 
 export const SCORING_EXPLANATION = text(

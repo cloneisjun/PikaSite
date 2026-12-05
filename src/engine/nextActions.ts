@@ -1,8 +1,8 @@
 import type { Evaluation } from '../types'
 
-type Action = 'blocker' | 'planning' | 'draft' | 'contact' | 'done' | 'report'
+type Action = 'lots' | 'blocker' | 'planning' | 'draft' | 'contact' | 'done' | 'report'
 
-export function nextActions(result: Evaluation, pending: string[]): Action[] {
+export function nextActions(result: Evaluation, pending: string[], needsLotCounts = pending.includes('lots')): Action[] {
   const actions: Action[] = []
   const blocker = result.knockouts[0]
   const zoning = result.categories.flatMap(category => category.metrics).find(metric => metric.id === 'zoning')
@@ -10,8 +10,9 @@ export function nextActions(result: Evaluation, pending: string[]): Action[] {
   if (blocker) actions.push(blocker.code === 'residential' && planning ? 'planning' : 'blocker')
   if (result.fit.itMw > 0 && pending.includes('utility')) actions.push('draft')
   if (!actions.includes('planning') && planning && (zoning?.knownFraction ?? (zoning?.verdict === 'unknown' ? 0 : 1)) < 0.5) actions.push('planning')
+  if (needsLotCounts) actions.push('lots')
   if (pending.length) actions.push('contact')
   if (!actions.includes('blocker')) actions.push('report')
-  if (!pending.length) actions.push('done')
+  if (!pending.length && !needsLotCounts) actions.push('done')
   return actions
 }

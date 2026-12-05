@@ -2,13 +2,20 @@ import type { Assumptions, CategoryKey, Text } from './types'
 import { text } from './types'
 
 export const WEIGHTS: Record<CategoryKey, number> = { power: 35, hazards: 25, site: 15, regulation: 10, surroundings: 10, connectivity: 5 }
+export const PRIORITIES = { standard: text('標準','Standard'), power: text('電力重視','Power-first'), hazards: text('災害重視','Hazard-first') }
+export const priorityLabel = text('評価の重み','Scoring priorities')
+export function scoringWeights(priority: Assumptions['scoringPriority'], base = WEIGHTS): Record<CategoryKey, number> {
+  if (priority === 'power') return { ...base, power: base.power + 10, hazards: base.hazards - 5, site: base.site - 5 }
+  if (priority === 'hazards') return { ...base, hazards: base.hazards + 10, power: base.power - 5, site: base.site - 5 }
+  return base
+}
 export const WORST_METRIC_CAP = {
   categories: ['hazards', 'power', 'site'] satisfies CategoryKey[],
   failedFraction: .2,
 }
 export const SCORE_CAP_EXPLANATION = text(
-  `災害・電力・敷地は物理的に決定的な懸念項目のみ配点の${WORST_METRIC_CAP.failedFraction * 100}%を上限とします。要確認・不明による分野上限はありません。不明は平均内で中立0.5、安全の根拠ではありません。空き容量・受電時期は採点対象外で、電力アクセス35点は距離・電圧帯・設備数で比較します。`,
-  `Only physically decisive failed metrics cap hazards, power or site at ${WORST_METRIC_CAP.failedFraction * 100}% of the category weight. Review / unknown metrics do not impose a cap. Unknown scores neutral .5, not evidence of safety. Grid capacity / timing are outside the points; all 35 power-access points compare distance, voltage-band suitability and asset counts.`,
+  `災害・電力・敷地は物理的に決定的な懸念項目のみ配点の${WORST_METRIC_CAP.failedFraction * 100}%を上限とします。要確認・不明による分野上限はありません。不明は平均内で中立0.5、安全の根拠ではありません。空き容量・受電時期は採点対象外で、電力アクセスの配点は距離・電圧帯・設備数で比較します。`,
+  `Only physically decisive failed metrics cap hazards, power or site at ${WORST_METRIC_CAP.failedFraction * 100}% of the category weight. Review / unknown metrics do not impose a cap. Unknown scores neutral .5, not evidence of safety. Grid capacity / timing are outside the points; power-access points compare distance, voltage-band suitability and asset counts.`,
 )
 export const SCREENING = {
   zoningMinClipM2: 1,
@@ -63,7 +70,7 @@ export const ASSUMPTION_FIELDS: { key: NumericAssumption; label: Text; unit: str
   { key: 'powerFactor', label: text('力率', 'Power factor'), unit: '', min: .5, max: 1, step: .01, basis: text('設計仮定。受電MVA＝IT×PUE÷力率。', 'Design assumption; receiving MVA = IT × PUE ÷ power factor.') },
   { key: 'generatorMw', label: text('発電機1台の容量', 'Generator unit rating'), unit: 'MW', min: .5, max: 10, step: .5, basis: text('仮定した定常負荷の台数：ceil(IT×PUE÷単機容量)+1。燃料・UPS・過渡性能・消防法許認可は未確認。', 'Steady-load component count: ceil(IT × PUE ÷ unit rating) + 1. Fuel, UPS, transients and hazardous-material approvals unresolved.') },
   { key: 'transformerMva', label: text('変圧器1台の容量', 'Transformer unit rating'), unit: 'MVA', min: 5, max: 150, step: 5, basis: text('設計仮定。ceil(受電MVA÷単機容量)+1。', 'Design assumption; ceil(receiving MVA ÷ unit rating) + 1 (N+1).') },
-  { key: 'routeFactor', label: text('引込ルート係数', 'Connection route factor'), unit: '×', min: 1, max: 3, step: .1, basis: text('直線距離×1.3。道路・権利関係は未確認。', 'Straight-line distance × 1.3; route and rights unverified.') },
+  { key: 'routeFactor', label: text('海底モードの陸上区間係数', 'Onshore factor in seabed mode'), unit: '×', min: 1, max: 3, step: .1, basis: text('海底モードで陸揚点からの直線距離に乗じる仮定。', 'Multiplier for straight-line distance from the landing point in seabed mode.') },
   { key: 'minAreaHa', label: text('最小敷地面積', 'Minimum site area'), unit: 'ha', min: .05, max: 20, step: .05, basis: text('一次ふるい分け仮定。キャンパス0.5 / 小規模0.1 / コンテナ0.05ha。', 'Screening assumption: campus 0.5 / small 0.1 / container 0.05ha.') },
   { key: 'maxPowerKm', label: text('電力アクセス上限', 'Maximum grid distance'), unit: 'km', min: 1, max: 30, step: 1, basis: text('特別高圧は交流7kV超。受電需要に適した電圧帯を確認。OSM未収録は不存在の証明ではありません。', 'Special high voltage is AC >7kV. Check the receiving-demand voltage band; missing OSM records do not prove absence.') },
   { key: 'floorHeightM', label: text('階高', 'Floor-to-floor height'), unit: 'm', min: 4, max: 10, step: .5, basis: text('3D表示用の設計仮定。既定7m。', '3D massing assumption; default 7m per floor.') },

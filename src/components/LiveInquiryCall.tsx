@@ -126,7 +126,7 @@ export function LiveInquiryCall({ session, script, questions, lang, onFinish, on
         {!result?.transcript.length && <p>{text('発言を待っています。', 'Waiting for speech.')[lang]}</p>}
         <div className="live-inquiry-transcript" data-testid="voice-transcript">{result?.transcript.map((entry, index) => <p key={`${entry.t}-${index}`}><strong>{entry.speaker === 'agent' ? text('エージェント', 'Agent')[lang] : text('窓口役', 'Office participant')[lang]}:</strong> {entry.text}</p>)}</div>
       </section>
-      <details><summary>{text('電話台本', 'Phone script')[lang]}</summary><pre className="inquiry-readable-text">{script}</pre></details>
+      <details open><summary>{text('電話台本', 'Phone script')[lang]}</summary><pre className="inquiry-readable-text">{script}</pre></details>
     </div>
     <details className="call-answer-details"><summary>{text('回答と変更の詳細', 'Answer details & changes')[lang]} · {answered.size} / {questions.length}</summary>
       <InquiryUpdateVisual rows={updates} lang={lang} state={status !== 'ended' ? 'listening' : saved ? 'saved' : 'unsaved'} />

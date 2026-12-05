@@ -358,6 +358,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
       <div className="agent-top-actions">
         {phase !== 'idle' && <button className="agent-ghost" onClick={reset}>{ja ? '＋ 新しい調査' : '+ New search'}</button>}
         <button className="agent-ghost" data-testid="agent-theme" aria-pressed={theme === 'dark'} onClick={toggleTheme}>{theme === 'dark' ? (ja ? 'ライト' : 'Light') : (ja ? 'ダーク' : 'Dark')}</button>
+        <button className="agent-ghost agent-open-map" data-testid="agent-open-map" onClick={onSkip}>{ja ? '地図を開く →' : 'Open map →'}</button>
         <button className="agent-ghost" onClick={onLang}>{ja ? 'English' : '日本語'}</button>
       </div>
     </header>

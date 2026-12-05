@@ -1,8 +1,9 @@
+import { OCEAN_WEIGHTS, OCEAN_CATEGORY_LABELS } from '../engine/ocean'
 import { useEffect, useState } from 'react'
-import { ASSUMPTION_FIELDS, DEFAULTS } from '../config'
+import { ASSUMPTION_FIELDS, DEFAULTS, PRIORITIES, priorityLabel, scoringWeights } from '../config'
 import type { NumericAssumption } from '../config'
 import type { Assumptions, Evaluation, Lang } from '../types'
-import { tr } from '../i18n'
+import { CATEGORY_LABELS, tr } from '../i18n'
 import { Icon, Modal } from './ui'
 
 function NumberField({ field, value, onChange, lang }: { field: typeof ASSUMPTION_FIELDS[number]; value: number; onChange: (value: number) => void; lang: Lang }) {
@@ -39,6 +40,9 @@ export function AssumptionsEditor({ values, result, onChange, onClose, lang }: {
   ]
   return <Modal title={tr('assumptions', lang)} lang={lang} onClose={onClose} className="assumptions-dialog">
     <div className="dialog-content"><p className="assumptions-intro">{tr('assumptionsHint', lang)}</p>
+      <section className="assumptions-group"><label>{priorityLabel[lang]} <select value={values.scoringPriority ?? 'standard'} onChange={event => onChange({ ...values, scoringPriority: event.target.value as keyof typeof PRIORITIES })}>{Object.entries(PRIORITIES).map(([key,label]) => <option key={key} value={key}>{label[lang]}</option>)}</select></label>
+        <p>{Object.entries(scoringWeights(values.scoringPriority, result?.ocean ? OCEAN_WEIGHTS : undefined)).map(([key,weight]) => (result?.ocean ? OCEAN_CATEGORY_LABELS : CATEGORY_LABELS)[key as keyof typeof CATEGORY_LABELS][lang]+' '+weight+'%').join(' · ')}</p>
+        <small>{lang === 'ja' ? '重みは開発事業者とエンドユーザーの優先順位によります。' : 'Weights depend on the priorities of the developer and end user.'}</small></section>
       {result && <section className="density-demo" data-testid="density-demo"><h3>{tr('scenarioDemo', lang)}</h3>
         <p>{tr('densityStart', lang)}</p>
         <div className="scenario-values"><strong className="mono" data-testid="scenario-mw">{tr('liveCapacity', lang)}: {previous === null ? '' : `${previous.itMw.toFixed(1)} → `}{result.fit.itMw.toFixed(1)} MW</strong>
@@ -49,7 +53,7 @@ export function AssumptionsEditor({ values, result, onChange, onClose, lang }: {
       </section>}
       {result && result.fit.itMw < result.fit.rackPotentialMw - .01 && <p className="capacity-bottleneck" data-testid="density-no-change">{tr('densityNoChange', lang)}</p>}
       <div className="rack-presets"><span>{tr('rackScenario', lang)}</span>{[10, 30, 60].map(kw => <button key={kw} className={`button small-button ${values.rackKw === kw ? 'primary' : 'secondary'}`} onClick={() => update('rackKw', kw)}>{kw === 10 ? tr('standardRack', lang) : 'AI'} · {kw} kW</button>)}</div>
-      {groups.map(group => <section className="assumptions-group" key={group.title}><h3>{tr(group.title, lang)}</h3><div className="assumptions-grid">{group.keys.map(key => {
+      {groups.map(group => <section className="assumptions-group" key={group.title}><h3>{tr(group.title, lang)}</h3><div className="assumptions-grid">{group.keys.filter(key => key !== 'routeFactor' || result?.ocean).map(key => {
         const field = ASSUMPTION_FIELDS.find(field => field.key === key)!
         return <NumberField key={`${key}-${resetRevision}`} field={field} value={values[key]} onChange={value => update(key, value)} lang={lang} />
       })}</div></section>)}

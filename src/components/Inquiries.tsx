@@ -42,27 +42,34 @@ export function Inquiries({ target, site, result, assumptions, records, saved, l
     {feedback && <p role="status">{feedback}</p>}
     {items.map(item => {
       const record = records[item.id] ?? emptyRecord()
+      const script = inquiryDraft(item, site, result, assumptions, lang, true)
+      const email = inquiryDraft(item, site, result, assumptions, lang)
       const update = (patch: Partial<InquiryRecord>) => onChange(item.id, { ...record, ...patch })
       const updateAnswer = (patch: Partial<InquiryRecord>) => onChange(item.id, updateReply(record, patch, jstDate(new Date().toISOString())))
       return <details className="inquiry-card" key={item.id} id={`inquiry-${item.id}`} data-testid={`inquiry-${item.id}`} open={item.id === 'fire'}>
         <summary><strong>{item.topic[lang]}</strong><span>{STATUS_LABELS[record.status][lang]}</span></summary>
         <p className="office-name">{item.office[lang]}</p>
-        <InquiryContact onMapUpdate={onMapUpdate} item={item} record={record} voiceService={voiceService} request={inquiryCallRequest(item, site, result, assumptions, lang)} script={inquiryDraft(item, site, result, assumptions, lang, true)} packet={stakeholderPacket(item, site, result, assumptions, lang)} site={site} result={result} requestedDate={assumptions.supplyDate} onRequestedDate={item.id === 'utility' ? onSupplyDate : undefined} lang={lang} onChange={next => onChange(item.id, next)} />
+        <InquiryContact onMapUpdate={onMapUpdate} item={item} record={record} voiceService={voiceService} request={inquiryCallRequest(item, site, result, lang)} script={script} packet={stakeholderPacket(item, site, result, assumptions, lang)} site={site} result={result} requestedDate={assumptions.supplyDate} onRequestedDate={item.id === 'utility' ? onSupplyDate : undefined} lang={lang} onChange={next => onChange(item.id, next)} />
+        <details open><summary>{text('電話台本', 'Phone script')[lang]}</summary><button className="button secondary small-button" onClick={() => copy(script)}>{text('コピー', 'Copy')[lang]}</button><pre className="inquiry-readable-text">{script}</pre></details>
         {item.official && <OfficeContact office={item.official} lang={lang} />}
         {!!item.relatedOffices?.length && <details><summary>{text('相談先候補（担当は要確認）', 'Possible consultation contacts — confirm responsibility')[lang]}</summary>{item.relatedOffices.map(office => <section key={office.id}><strong>{office.name} {office.division}</strong><OfficeContact office={office} lang={lang} /></section>)}</details>}
         {!isInzai(site) && <p className="small">{text('この自治体の連絡先は未収録です。', 'Contact not loaded for this municipality.')[lang]}</p>}
         <InquiryAnswerEvidence record={record} lang={lang} />
         {record.status === 'asked' && <p className="notice info">{text('照会後は下の回答欄に内容を記録してください。', 'Record the office’s answer below after contacting them.')[lang]}</p>}
+        <details><summary>{text('参考情報', 'Details for reference')[lang]}</summary>
         <p><strong>{PUBLIC_PREDICTIONS[lang]}</strong></p>
         <p>{item.why[lang]}</p><p className="small">{item.law[lang]} · {text('適用・未収録基準は窓口確認', 'Confirm applicability and unrecorded rules with the office')[lang]}</p>
         <SiteRuleChecks item={item} lang={lang} />
         {item.questions.map((question, index) => <p key={index}>{question[lang]}</p>)}
         <p className="small">{text('通常の参考資料：', 'Typical reference documents: ')[lang]}{item.documents.map(d => d[lang]).join(' / ')}</p>
+        </details>
         <div className="inquiry-fields">
           <label>{text('状況', 'Status')[lang]}<select data-testid={`inquiry-status-${item.id}`} value={record.status} onChange={event => update({ status: event.target.value as InquiryRecord['status'], date: record.date || jstDate(new Date().toISOString()) })}>{Object.entries(STATUS_LABELS).map(([key, label]) => <option key={key} value={key} disabled={key === 'answered' && record.status !== 'answered' && !hasRecordedAnswer(record)}>{label[lang]}</option>)}</select></label>
           <label>{text('回答/照会日', 'Answer / inquiry date')[lang]}<input type="date" value={record.date} onChange={event => update({ date: event.target.value })} /></label>
           <label>{text('担当（役割・識別子）', 'Owner (role / identifier)')[lang]}<input value={record.who} onChange={event => update({ who: event.target.value })} /></label>
         </div>
+        {item.id === 'lots' && <div className="inquiry-fields">{(['lots','owners'] as const).map(key => <label key={key}>{(key === 'lots' ? text('確認した筆数','Verified lot count') : text('確認した地権者数','Verified owner count'))[lang]}<input type="number" min="0" step="1" value={record[key] ?? ''} onChange={event => { if (event.currentTarget.validity.valid && /^\d*$/.test(event.target.value)) update({ [key]: event.target.value }) }} /></label>)}</div>}
+        <label>{text('理由・根拠','Reason given')[lang]}<textarea rows={2} value={record.reason ?? ''} onChange={event => update({ reason: event.target.value })} /><small>{text('類似案件で回答を再利用するため、窓口がその結論に至った理由を記録してください。','Record why the office reached its conclusion so colleagues can reuse the answer in similar cases.')[lang]}</small></label>
         <label>{text('回答記録', 'Recorded answer')[lang]}<textarea data-testid={`inquiry-answer-${item.id}`} rows={3} value={record.answer} onChange={event => updateAnswer({ answer: event.target.value })} /></label>
         <label>{text('公開データの予測との比較', 'Comparison with the public-data prediction')[lang]}<select value={record.comparison ?? ''} onChange={event => {
           const choice = event.target.value
@@ -80,8 +87,8 @@ export function Inquiries({ target, site, result, assumptions, records, saved, l
           if (!event.currentTarget.validity.valid) { setFeedback(text('回答値は0以上の有効な数値・日付を入力してください。', 'Enter a valid nonnegative reply value / date.')[lang]); return }
           setFeedback(''); updateAnswer({ [key]: event.target.value })
         }} /></label>)}</div>}
-        {previous.filter(entry => entry.item.id === item.id && !entry.record.agentCalls?.length).map(entry => <p className="previous-answer" key={entry.candidate.site.id}>{text('過去の窓口回答（担当・適用は再確認）', 'Previous office answer — reconfirm responsibility / applicability')[lang]} · {entry.item.office[lang]} · {entry.record.date || '—'} · {entry.candidate.site.name[lang]}: {entry.record.answer} {entry.item.id === 'utility' && `${entry.record.capacityKva || '—'} kVA / ${entry.record.energizationDate || '—'} / ${entry.record.contributionYen || '—'} JPY`} {entry.record.gap}</p>)}
-        {(['email', 'phone'] as const).map(kind => <details key={kind}><summary>{text(kind === 'email' ? '送信用メール下書き' : '電話台本', kind === 'email' ? 'Ready-to-send email draft' : 'Phone script')[lang]}</summary><button className="button secondary small-button" onClick={() => copy(inquiryDraft(item, site, result, assumptions, lang, kind === 'phone'))}>{text('コピー', 'Copy')[lang]}</button><textarea readOnly rows={12} aria-label={`${item.topic[lang]} ${kind}`} value={inquiryDraft(item, site, result, assumptions, lang, kind === 'phone')} /></details>)}
+        {previous.filter(entry => entry.item.id === item.id && !entry.record.agentCalls?.length).map(entry => <p className="previous-answer" key={entry.candidate.site.id}>{text('過去の窓口回答（担当・適用は再確認）', 'Previous office answer — reconfirm responsibility / applicability')[lang]} · {entry.item.office[lang]} · {entry.record.date || '—'} · {entry.candidate.site.name[lang]}: {entry.record.answer} {entry.item.id === 'utility' && `${entry.record.capacityKva || '—'} kVA / ${entry.record.energizationDate || '—'} / ${entry.record.contributionYen || '—'} JPY`} {entry.record.reason} {entry.record.gap}</p>)}
+        <details><summary>{text('送信用メール下書き', 'Ready-to-send email draft')[lang]}</summary><button className="button secondary small-button" onClick={() => copy(email)}>{text('コピー', 'Copy')[lang]}</button><textarea readOnly rows={12} aria-label={`${item.topic[lang]} email`} value={email} /></details>
       </details>
     })}
     <RegulatorySources data={data} lang={lang} />

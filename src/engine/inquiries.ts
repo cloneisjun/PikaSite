@@ -1,3 +1,5 @@
+import { phoneInquiry, type PhoneOffice } from './phoneInquiry'
+import { lotsLabel, registryCheck } from './checklist'
 import type { Assumptions, Evaluation, InquiryRecord, Lang, MunicipalData, MunicipalOffice, MunicipalRule, SavedSite, Site, Text } from '../types'
 import { text } from '../types'
 import { SCREENING } from '../config'
@@ -19,7 +21,7 @@ export const STATUS_LABELS = {
   answered: text('回答済み', 'Answered'), blocked: text('保留', 'Blocked'),
 }
 export const emptyRecord = (): InquiryRecord => ({ status: 'not-asked', date: '', who: '', answer: '', gap: '', capacityKva: '', energizationDate: '', contributionYen: '' })
-export type Inquiry = { id: string; topic: Text; office: Text; official?: MunicipalOffice; relatedOffices?: MunicipalOffice[]; why: Text; questions: Text[]; documents: Text[]; law: Text; rules: MunicipalRule[] }
+export type Inquiry = { id: PhoneOffice; topic: Text; office: Text; official?: MunicipalOffice; relatedOffices?: MunicipalOffice[]; why: Text; questions: Text[]; documents: Text[]; law: Text; rules: MunicipalRule[] }
 export const conceptGrossFloorArea = (result: Evaluation) => result.fit.floorAreaM2 + result.fit.features.features.filter(f => f.properties.role === 'admin').reduce((sum, f) => sum + area(f), 0)
 export function generateInquiries(site: Site, result: Evaluation, a: Assumptions, data?: MunicipalData | null): Inquiry[] {
   const city = municipality(site)
@@ -29,7 +31,7 @@ export function generateInquiries(site: Site, result: Evaluation, a: Assumptions
   const items: Inquiry[] = []
   const flags = inquiryFlags(result, a)
   const grossFloor = conceptGrossFloorArea(result)
-  const add = (id: string, topic: Text, division: Text, why: Text, questions: Text[], law: Text, officeId: string | null, ruleIds: string[]) => {
+  const add = (id: PhoneOffice, topic: Text, division: Text, why: Text, questions: Text[], law: Text, officeId: string | null, ruleIds: string[]) => {
     const official = local?.offices.find(o => o.id === officeId)
     items.push({ id, topic, office: official ? text(`${official.name} ${official.division}`, `${official.name} ${official.division}`) : id === 'utility' ? utility(site) : text(`${city.ja} ${division.ja}`, `${city.en} ${division.en}`), official, why, questions, law, documents: [sheet, drawing], rules: local?.rules.filter(r => ruleIds.includes(r.id)) ?? [] })
   }
@@ -76,32 +78,37 @@ export function generateInquiries(site: Site, result: Evaluation, a: Assumptions
     const related: Record<string, string[]> = { building: ['development-O04', 'development-O05'], earthwork: ['development-O01', 'development-O06', 'development-O07'], water: ['utilities-O03', 'utilities-O08'] }
     for (const item of items) item.relatedOffices = local.offices.filter(o => related[item.id]?.includes(o.id) && o.id !== item.official?.id)
   }
+  if (!result.ocean) items.push({ id: 'lots', topic: lotsLabel, office: text('管轄の法務局', 'Competent Legal Affairs Bureau'),
+    why: text('筆数・地権者数は用地取得の交渉先の数を左右します。地籍データ未収録のため不明。', 'Lot and owner counts determine how many parties must agree to land assembly. Cadastral data is unavailable.'),
+    questions: [registryCheck], law: text('不動産登記', 'Real property registration'), documents: [drawing], rules: [] })
   return items
 }
 export function inquiryDraft(item: Inquiry, site: Site, result: Evaluation, a: Assumptions, lang: Lang, phone = false) {
+  if (phone) return phoneInquiry(item.id, site, lang).script
   const values = lang === 'ja'
     ? `所在地：${site.reverseLocality ?? site.location.ja}（${site.localityVerified ? 'GSI逆ジオコーディング。地番は要確認' : 'サンプル地域 / 所在地要確認'}）\n敷地：${result.areaM2.toFixed(0)}m² / IT：${result.fit.itMw.toFixed(2)}MW / 希望受電：${Math.round(result.fit.mva * 1000)}kVA（${Math.round(result.fit.supplyKw)}kW）、${result.fit.voltage}\n設備：${result.fit.moduleCount ?? 0}コンテナ、発電機${result.fit.generators}台、変圧器${result.fit.transformers}台、蓄電池${a.batteryKwh ?? '未入力'}kWh、燃料${a.fuelLitres ?? '未入力'}L\n希望受電時期：${a.supplyDate || '未定'} / 増設：${a.phasing || '未定'}`
     : `Location: ${site.reverseLocality ?? site.location.en} (${site.localityVerified ? 'GSI reverse locality; lot unverified' : 'sample locality / location unverified'})\nParcel: ${result.areaM2.toFixed(0)}m² / IT: ${result.fit.itMw.toFixed(2)}MW / receiving: ${Math.round(result.fit.mva * 1000)}kVA (${Math.round(result.fit.supplyKw)}kW), ${result.fit.voltage}\nEquipment: ${result.fit.moduleCount ?? 0} containers, ${result.fit.generators} generators, ${result.fit.transformers} transformers, battery ${a.batteryKwh ?? 'not entered'}kWh, fuel ${a.fuelLitres ?? 'not entered'}L\nRequested energization: ${a.supplyDate || 'not specified'} / phasing: ${a.phasing || 'not specified'}`
   const questions = item.questions.map(q => `- ${q[lang]}`).join('\n')
   const warning = result.knockouts.length ? text('候補は難しい判定。以下は仮想テストフィットで、設計・供給承諾ではありません。', 'Candidate is Challenging; figures below are hypothetical test fit, not design or supply approval.')[lang] : text('一次検討の概念・仮定値です。確定仕様・許可済みではありません。', 'Preliminary concept / assumptions, not final specifications or approvals.')[lang]
   return lang === 'ja'
-    ? `${phone ? 'お電話失礼します。候補地の事前相談について、担当窓口でよろしいでしょうか。' : `件名：${municipality(site).ja} データセンター候補地 ${item.topic.ja}の事前相談\n${item.office.ja} 御中\n候補地の事前相談をお願いいたします。`}\n${warning}\n${values}\n該当理由：${item.why.ja}\n確認事項：\n${questions}\n参考資料（提出要否を確認し別途添付）：${item.documents.map(d => d.ja).join('、')}\n${phone ? '回答内容・担当部署・回答日を社内記録してよいでしょうか。必要な資料と次の手順を教えてください。' : '必要資料と手続、上記への回答をお願いいたします。送信者情報は送信前に記入してください。'}`
-    : `${phone ? 'Hello, may I speak to the office responsible for preliminary site consultation?' : `Subject: ${municipality(site).en} data center site — ${item.topic.en}\nTo ${item.office.en}\nPlease advise on preliminary site consultation.`}\n${warning}\n${values}\nReason: ${item.why.en}\nQuestions:\n${questions}\nReference documents (confirm requirements; attach separately): ${item.documents.map(d => d.en).join(', ')}\n${phone ? 'May we record the answer, division and date in our internal log? Please advise on documents and next steps.' : 'Please reply with the requirements and answers above. Fill sender details before sending.'}`
+    ? `件名：${municipality(site).ja} データセンター候補地 ${item.topic.ja}の事前相談\n${item.office.ja} 御中\n候補地の事前相談をお願いいたします。\n${warning}\n${values}\n該当理由：${item.why.ja}\n確認事項：\n${questions}\n参考資料（提出要否を確認し別途添付）：${item.documents.map(d => d.ja).join('、')}\n必要資料と手続、上記への回答をお願いいたします。送信者情報は送信前に記入してください。`
+    : `Subject: ${municipality(site).en} data center site — ${item.topic.en}\nTo ${item.office.en}\nPlease advise on preliminary site consultation.\n${warning}\n${values}\nReason: ${item.why.en}\nQuestions:\n${questions}\nReference documents (confirm requirements; attach separately): ${item.documents.map(d => d.en).join(', ')}\nPlease reply with the requirements and answers above. Fill sender details before sending.`
 }
 
-export function inquiryCallRequest(item: Inquiry, site: Site, result: Evaluation, a: Assumptions, lang: Lang): VoiceRequest {
-  const unknown = text('未入力', 'Not entered')[lang]
-  const relevant: VoiceRequest['site'] = item.id === 'fire' || item.id === 'fuel'
-    ? { generator_count: result.fit.generators, battery_kWh: a.batteryKwh ?? unknown, fuel_litres: a.fuelLitres ?? unknown, battery_building_m: a.batteryBuildingM, battery_boundary_m: a.batteryBoundaryM, fuel_building_m: a.fuelBuildingM, fuel_boundary_m: a.fuelBoundaryM }
-    : item.id === 'utility' ? { requested_kVA: Math.round(result.fit.mva * 1000), indicative_voltage: result.fit.voltage, requested_energization: a.supplyDate || unknown, phasing: a.phasing || unknown }
-      : {}
-  const contextualRules: Record<string, string[]> = { fire: ['fire-2', 'fire-3'], fuel: ['fire-15', 'fire-16', 'fire-17'], development: ['development-R02', 'development-R03', 'development-R07'] }
-  const prediction = item.rules.filter(rule => contextualRules[item.id]?.includes(rule.id)).map(rule => rule.excerpt[lang]).join(' ')
+export function inquiryCallRequest(item: Inquiry, site: Site, result: Evaluation, lang: Lang): VoiceRequest {
+  const call = phoneInquiry(item.id, site, lang, true)
+  const reference = {
+    fire: ['fire-3', text('蓄電池の容量によっては届出が必要です。', 'Larger battery systems may need to be reported.')],
+    fuel: ['fire-15', text('燃料の種類によって対象となる量が変わります。', 'The amount allowed depends on the type of fuel.')],
+    development: ['development-R02', text('開発する広さによっては許可が必要です。', 'A permit may be needed depending on the area developed.')],
+  } as const
+  const rule = item.id === 'fire' || item.id === 'fuel' || item.id === 'development' ? reference[item.id] : undefined
+  const prediction = rule && item.rules.some(entry => entry.id === rule[0]) ? rule[1][lang] : null
   return {
-    office: item.official?.name ?? item.office[lang], division: item.official?.division ?? '', topic: item.topic[lang], language: lang,
-    site: { name: site.name[lang], municipality: municipality(site)[lang], location: site.reverseLocality ?? site.location[lang], parcel_area_m2: Math.round(result.areaM2), proposed_use: text('データセンター', 'Data center')[lang], screening_context: item.why[lang], ...relevant },
-    questions: item.questions.map((question, index) => ({ id: `${item.id}-${index + 1}`, text: question[lang], prediction: index === 0 && prediction ? `${text('引用上の一般則（敷地への適用は要確認）：', 'Quoted general rules (confirm for this site): ')[lang]}${prediction}` : null })),
-    documents: item.documents.map(document => document[lang]),
+    office: item.official?.name ?? item.office[lang], division: item.official?.division ?? '', topic: call.topic, language: lang,
+    site: { greeting: call.greeting, purpose: call.purpose, closing: call.closing, parcel_area_m2: Math.round(result.areaM2) },
+    questions: call.questions.map((question, index) => ({ id: `${item.id}-${index + 1}`, text: question, prediction: index === 0 ? prediction : null })),
+    documents: [],
   }
 }
 

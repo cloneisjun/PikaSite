@@ -103,6 +103,7 @@ export function isSaved(value: unknown): value is SavedSite {
       && finite(value.layout.rotation) && typeof value.layout.edited === 'boolean'
       && (value.layout.features === undefined || isLayoutFeatures(value.layout.features)))
     && ASSUMPTION_FIELDS.every(field => { const n = assumptions[field.key]; return finite(n) && n >= field.min && n <= field.max })
+    && (assumptions.scoringPriority === undefined || ['standard','power','hazards'].includes(String(assumptions.scoringPriority)))
     && typeof assumptions.supplyDate === 'string' && typeof assumptions.phasing === 'string'
     && ['campus', 'small', 'container'].includes(String(assumptions.facilityType))
     && ['air', 'water'].includes(String(assumptions.coolingType))
@@ -113,6 +114,8 @@ export function isSaved(value: unknown): value is SavedSite {
     && ['batteryKwh', 'fuelLitres', 'cutHeightM', 'fillHeightM'].every(key => assumptions[key] === undefined || finite(assumptions[key]) && assumptions[key] >= 0)
     && (value.inquiries === undefined || isRecord(value.inquiries) && Object.values(value.inquiries).every(record =>
       isRecord(record) && ['not-asked', 'asked', 'answered', 'blocked'].includes(String(record.status))
+      && (record.reason === undefined || typeof record.reason === 'string')
+      && ['lots','owners'].every(key => record[key] === undefined || typeof record[key] === 'string' && /^\d*$/.test(record[key]))
       && ['date', 'who', 'answer', 'gap', 'capacityKva', 'energizationDate', 'contributionYen'].every(key => typeof record[key] === 'string')
       && (record.comparison === undefined || isComparison(record.comparison))
       && (record.agentCalls === undefined || Array.isArray(record.agentCalls) && record.agentCalls.every(isCallRecord))))
@@ -131,7 +134,7 @@ export function readSaved(): { sites: SavedSite[]; error: boolean } {
       if (isSaved(migrated)) {
         const evaluation = migrated.evaluation
         const categories = evaluation.categories.map(category => ({
-          ...category, score: capCategoryScore(category.id, category.score, category.metrics),
+          ...category, score: capCategoryScore(category.id, category.score, category.metrics, category.weight),
         }))
         const score = Math.min(evaluation.score, Math.round(categories.reduce((sum, category) => sum + category.score, 0)))
         const verdict = score < 50 ? 'fail' : evaluation.verdict === 'pass' && (score < 70 || categories.some(c => c.verdict === 'fail')) ? 'caution' : evaluation.verdict

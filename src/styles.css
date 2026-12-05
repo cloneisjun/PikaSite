@@ -938,3 +938,21 @@ select { padding: 9px 28px 9px 9px; border: 1px solid #d1ddd6; border-radius: 4p
 .seabed-info dt { font-size: 11px; color: #5d7076 }
 .seabed-info dd { margin: 0; font-size: 15px }
 .seabed-open { margin-top: 8px; width: 100% }
+
+.major-checklist table { width: 100%; border-collapse: collapse; text-align: left; }
+.major-checklist th, .major-checklist td { padding: 2px 5px; border-bottom: 1px solid #d9e4da; vertical-align: top; }
+.major-checklist td:nth-child(2) { white-space: nowrap; font-weight: 600; }
+.along-road-key::before { content: ''; display: inline-block; width: 16px; margin-right: 4px; vertical-align: middle; border-top: 3px solid #007b71; }
+@media print {
+  .report-page:has(.major-checklist) { zoom: .88; }
+  .major-checklist table { font-size: 8pt; line-height: 1.12; }
+  .major-checklist th, .major-checklist td { padding: 1px 4px; }
+  .report-page:has(.major-checklist) .report-map img { height: 16mm; }
+  .report-page:has(.major-checklist) .report-table td, .report-page:has(.major-checklist) .report-table th { font-size: 8pt; line-height: 1.1; }
+  .report-page:has(.major-checklist) .report-metric { display: inline; }
+  .report-page:has(.major-checklist) .report-metric br { display: none; }
+  .report-page:has(.major-checklist) .report-metric:not(:last-child)::after { content: ' · '; }
+}
+
+.agent-open-map { background: #1f1f1f; color: #fff; border-color: #1f1f1f; font-weight: 600; }
+.agent-open-map:hover { background: #000; }

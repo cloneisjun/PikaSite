@@ -41,6 +41,7 @@ export function InquiryContact({ item, record, voiceService, request, script, pa
   const phone = printedContact(item.official, 'phone')?.value
   const address = printedContact(item.official, 'email')?.value
   const email = action === 'email' ? inquiryEmail(packet, lang) : null
+  const callScript = action === 'demo' ? [request.site.greeting, request.site.purpose, ...request.questions.map(q => q.text), request.site.closing].join('\n') : script
   const close = () => { setAction(null); setSession(null); setFailed(null) }
   const markAsked = () => onChange({ ...record, status: 'asked', date: jstDate(new Date().toISOString()) })
   const finish = useCallback((result: VoiceResult) => session
@@ -55,7 +56,7 @@ export function InquiryContact({ item, record, voiceService, request, script, pa
       const code = codeField.current?.value
       if (voiceService.accessCodeRequired && code !== undefined) sessionStorage.setItem(codeStorageKey(voiceService), code)
       const invitation = await startVoiceCall(voiceService, request, code)
-      setSession({ invitation, request, script })
+      setSession({ invitation, request, script: callScript })
       if (record.status !== 'answered') markAsked()
     } catch (error) {
       setFailed(error instanceof IncorrectAccessCode ? 'code' : 'service')
@@ -89,10 +90,10 @@ export function InquiryContact({ item, record, voiceService, request, script, pa
           </> : <p className="notice info">{email
             ? text('お使いのメールアプリで資料本文入りの下書きを開きます。PikaSiteは送信しません。PDFが必要なら資料を印刷・保存して手動で添付してください。', 'This opens an unsent draft with the packet text in your mail app. PikaSite sends nothing. If a PDF is needed, print or save the packet and attach it manually.')[lang]
             : text('音声サービスに接続できません。デモでは実際の窓口に発信しません。台本と資料は引き続き確認できます。', 'The voice service is unavailable. This demo never dials the real office. You can still review the script and packet.')[lang]}</p>}
-          <details><summary>{email ? text('メール全文', 'Full email')[lang] : text('電話台本', 'Phone script')[lang]}</summary>
-          <pre className="inquiry-readable-text">{email ? `${text('件名：', 'Subject: ')[lang]}${email.subject}\n\n${email.body}` : script}</pre></details>
+          <details open={!email}><summary>{email ? text('メール全文', 'Full email')[lang] : text('電話台本', 'Phone script')[lang]}</summary>
+          <pre className="inquiry-readable-text">{email ? `${text('件名：', 'Subject: ')[lang]}${email.subject}\n\n${email.body}` : callScript}</pre></details>
           <details className="inquiry-contact-packet">
-            <summary>{text('準備済みの窓口別資料（自動添付なし）', 'Prepared stakeholder packet (not automatically attached)')[lang]}</summary>
+            <summary>{text('参考情報', 'Details for reference')[lang]}</summary>
             <PacketContents packet={packet} site={site} result={result} lang={lang} />
           </details>
           {failed === 'code' && <p role="alert">{tr('incorrectAccessCode', lang)}</p>}

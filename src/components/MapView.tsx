@@ -1,3 +1,4 @@
+import { straightLabel, roadLabel, routeNote, routeSummary } from '../engine/roadRoute'
 import { lazy, Suspense, forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import type { GeoJSONSource, Map as GLMap } from 'maplibre-gl'
@@ -301,7 +302,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
         map.addSource(layer, { type: 'raster', tiles: [`sitecheck://${layer}/{z}/{x}/{y}`], tileSize: 256, minzoom: basemap ? 4 : 10, maxzoom: basemap ? BASEMAP_MAX_ZOOM[layer as keyof typeof BASEMAP_MAX_ZOOM] : TILE_LAYERS[layer as HazardKey].z })
         map.addLayer({ id: layer, type: 'raster', source: layer, layout: { visibility: layer === 'pale' ? 'visible' : 'none' }, paint: { 'raster-opacity': basemap ? 1 : .6, 'raster-fade-duration': 0 } })
       }
-      for (const id of ['assets', 'asset-points', 'site', 'setback', 'draft', 'connection', 'connection-endpoints', 'layout', 'separation', 'water', 'water-edge', 'samples', 'discipline-objects', 'discipline-lines', 'context-assets', 'unused']) map.addSource(id, { type: 'geojson', data: EMPTY })
+      for (const id of ['assets', 'asset-points', 'site', 'setback', 'draft', 'along-road', 'connection', 'connection-endpoints', 'layout', 'separation', 'water', 'water-edge', 'samples', 'discipline-objects', 'discipline-lines', 'context-assets', 'unused']) map.addSource(id, { type: 'geojson', data: EMPTY })
       map.addLayer({ id: 'sample-fill', type: 'fill', source: 'samples', paint: { 'fill-color': '#246f64', 'fill-opacity': .3 } })
       map.addLayer({ id: 'sample-outline', type: 'line', source: 'samples', paint: { 'line-color': '#19584f', 'line-width': 2 } })
       map.addLayer({ id: 'substation-area', type: 'fill', source: 'assets', filter: ['all', ['==', ['get', 'power'], 'substation'], ['==', ['geometry-type'], 'Polygon']], paint: { 'fill-color': '#c08e3c', 'fill-opacity': .23 } })
@@ -317,6 +318,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       map.addLayer({ id: 'discipline-objects', type: 'fill-extrusion', source: 'discipline-objects', paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-opacity': .92 } })
       map.addLayer({ id: 'draft-line', type: 'line', source: 'draft', paint: { 'line-color': '#186b61', 'line-width': 2.5, 'line-dasharray': [2, 1] } })
       map.addLayer({ id: 'connection-casing', type: 'line', source: 'connection', paint: { 'line-color': '#fffdf5', 'line-width': 6, 'line-opacity': .9 } })
+      map.addLayer({ id: 'along-road', type: 'line', source: 'along-road', paint: { 'line-color': '#007b71', 'line-width': 3 } })
       map.addLayer({ id: 'connection-line', type: 'line', source: 'connection', paint: { 'line-color': '#855015', 'line-width': 3, 'line-dasharray': [3, 2] } })
       map.addLayer({ id: 'connection-endpoints', type: 'circle', source: 'connection-endpoints', paint: { 'circle-radius': 7, 'circle-color': '#855015', 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } })
       for (const id of ['layout-muted', 'layout']) map.addLayer({ id, type: 'fill-extrusion', source: 'layout', paint: { 'fill-extrusion-color': id === 'layout' ? ['get', 'color'] : '#c1caca', 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': id === 'layout' ? .98 : .18 } })
@@ -359,10 +361,11 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       const campusPoints = latest.current.evaluation?.fit.features.features.flatMap(f => f.geometry.coordinates[0].map(p => map.project([p[0], p[1]]))) ?? []
       container.current.dataset.campusWidth = String(campusPoints.length ? (Math.max(...campusPoints.map(p => p.x)) - Math.min(...campusPoints.map(p => p.x))) / container.current.clientWidth : 0)
       container.current.dataset.siteId = site.id
-      const nearest = latest.current.evaluation?.nearestSupply
-      container.current.dataset.connectionScreen = JSON.stringify(nearest ? [centroid(site.polygon).geometry.coordinates, nearest.coordinates].map(p => {
+      const evaluation = latest.current.evaluation
+      const coordinates = evaluation?.gridEstimate?.straight ?? (evaluation?.ocean && evaluation.nearestSupply ? [centroid(site.polygon).geometry.coordinates, evaluation.nearestSupply.coordinates] : [])
+      container.current.dataset.connectionScreen = JSON.stringify(coordinates.map(p => {
         const point = map.project([p[0], p[1]]); return [point.x, point.y]
-      }) : [])
+      }))
     })
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && latest.current.mode !== 'none') latest.current.onCancel()
@@ -451,7 +454,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       else if (props.site && latest.current.mode === 'none') {
         const photo = latest.current.basemap === 'seamlessphoto'
         if (photo && props.discipline !== 'all' && props.discipline !== 'power') frameDiscipline(map, props.site, props.discipline)
-        else frame(map, props.site, photo && map.getPitch() > 1, 0, overview ? props.evaluation?.nearestSupply?.coordinates : undefined, photo ? 18.5 : 15)
+        else frame(map, props.site, photo && map.getPitch() > 1, 0, overview ? (props.evaluation?.gridEstimate?.straight[0] ?? props.evaluation?.nearestSupply?.coordinates) : undefined, photo ? 18.5 : 15)
       }
     })
     observer.observe(container.current)
@@ -554,8 +557,10 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     const nearest = !drawing ? props.evaluation?.nearestSupply : null
     const yard = props.evaluation?.fit.features.features.find(f => f.properties.role === 'substation')
     const landing = props.evaluation?.ocean?.landing?.coordinates
-    setData(map, 'connection', nearest && props.site ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [yard ? centroid(yard).geometry.coordinates : centroid(props.site.polygon).geometry.coordinates, ...(landing ? [landing] : []), nearest.coordinates] } } : EMPTY)
-    setData(map, 'connection-endpoints', nearest && props.site ? { type: 'FeatureCollection', features: [centroid(props.site.polygon), { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: nearest.coordinates } }] } : EMPTY)
+    const estimate = !drawing ? props.evaluation?.gridEstimate : undefined
+    setData(map, 'along-road', estimate?.road ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: estimate.road } } : EMPTY)
+    setData(map, 'connection', estimate ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: estimate.straight } } : landing && nearest && props.site ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [yard ? centroid(yard).geometry.coordinates : centroid(props.site.polygon).geometry.coordinates, ...(landing ? [landing] : []), nearest.coordinates] } } : EMPTY)
+    setData(map, 'connection-endpoints', estimate ? { type: 'Feature', properties: {}, geometry: { type: 'MultiPoint', coordinates: estimate.straight } } : landing && nearest && props.site ? { type: 'FeatureCollection', features: [centroid(props.site.polygon), { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: nearest.coordinates } }] } : EMPTY)
     const waterHeight = !drawing ? props.flood?.maxLower ?? 0 : 0
     setData(map, 'water', props.site && waterHeight > 0 ? { ...props.site.polygon, properties: { height: waterHeight } } : EMPTY)
     if (props.site && waterHeight > 0) {
@@ -580,12 +585,13 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       waterMarker = new maplibregl.Marker({ element: waterLabel, anchor: 'bottom-right', offset: [-10, -8] }).setLngLat([anchor[0], anchor[1]]).addTo(map)
       markers.push(waterMarker)
     }
-    if (nearest && overview) {
+    const endpoint = estimate?.straight[0] ?? (landing ? nearest?.coordinates : undefined)
+    if (endpoint && overview) {
       const element = document.createElement('div')
       element.className = 'supply-endpoint'
       element.dataset.testid = 'supply-endpoint'
-      element.textContent = nearest.name || nearest.id
-      markers.push(new maplibregl.Marker({ element, anchor: 'top', offset: [0, 12] }).setLngLat([nearest.coordinates[0], nearest.coordinates[1]]).addTo(map))
+      element.textContent = estimate?.candidateName || nearest?.name || nearest?.id || tr('candidateOnly', props.lang)
+      markers.push(new maplibregl.Marker({ element, anchor: 'top', offset: [0, 12] }).setLngLat([endpoint[0], endpoint[1]]).addTo(map))
     }
     const labels: { element: HTMLButtonElement; priority: number; polygon: Position[] }[] = []
     if (props.evaluation && props.mode === 'none') for (const f of props.evaluation.fit.features.features.filter(f => f.properties.role !== 'road' && !(props.evaluation?.ocean && !['pod-1'].includes(f.properties.id)))) {
@@ -694,7 +700,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     previousDiscipline.current = props.discipline
     if (!ready || !map || !props.site || !props.evaluation || props.mode !== 'none') return
     if (props.discipline === 'power') {
-      frame(map, props.site, true, 1000, props.evaluation.nearestSupply?.coordinates)
+      frame(map, props.site, true, 1000, (props.evaluation.gridEstimate?.straight[0] ?? props.evaluation.nearestSupply?.coordinates))
       setOverview(true)
     } else {
       if (props.discipline === 'all' && changed) frame(map, props.site, true, 1000)
@@ -749,7 +755,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     {props.mode === 'none' && props.evaluation && !props.evaluation.ocean && <>
       {props.evaluation.fit.features.features.length > 0 ? <div className="discipline-dock">
         <div className="discipline-buttons">{(Object.keys(DISCIPLINES) as Discipline[]).map(key => <button key={key} className={props.discipline === key ? 'selected' : ''} aria-pressed={props.discipline === key} onClick={() => props.setDiscipline(key)}><Icon name={key} size={17} />{DISCIPLINES[key][props.lang]}</button>)}</div>
-        <div className={`discipline-legend legend-${props.discipline}`} data-testid={`discipline-legend-${props.discipline}`}><span>{tr(`${props.discipline}Scene`, props.lang)}</span>{props.discipline === 'power' && <span className="voltage-key">≥154kV <i style={{ background: '#9b5b98' }} /> ≥66kV <i style={{ background: '#ac7121' }} /> {tr('voltageUnknown', props.lang)} <i style={{ background: '#718a8d' }} /></span>}{props.discipline === 'civil' && <span>{tr('unusedCorners', props.lang)}</span>}
+        <div className={`discipline-legend legend-${props.discipline}`} data-testid={`discipline-legend-${props.discipline}`}><span>{tr(`${props.discipline}Scene`, props.lang)}</span>{props.discipline === 'power' && <Tip label={straightLabel[props.lang]} placement="up end">{routeNote[props.lang]}</Tip>}{props.discipline === 'power' && props.evaluation.gridEstimate?.road && <span className="along-road-key">{roadLabel[props.lang]}</span>}{props.discipline === 'power' && <span className="voltage-key">≥154kV <i style={{ background: '#9b5b98' }} /> ≥66kV <i style={{ background: '#ac7121' }} /> {tr('voltageUnknown', props.lang)} <i style={{ background: '#718a8d' }} /></span>}{props.discipline === 'civil' && <span>{tr('unusedCorners', props.lang)}</span>}
           {['civil', 'access', 'cooling'].includes(props.discipline) && <Tip label={tr('moreInfo', props.lang)} placement="up end">{props.discipline === 'civil' ? tr('civilHint', props.lang) : props.discipline === 'access' ? props.evaluation.fit.accessWarning?.[props.lang] ?? tr('accessHint', props.lang) : tr('coolingUnknown', props.lang)}</Tip>}</div>
       </div> : <div className="discipline-dock no-layout" role="status">{tr('noLayout', props.lang)}</div>}
     </>}
@@ -775,8 +781,9 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
         <button className="icon-button" title={tr('autoRotate', props.lang)} aria-label={tr('autoRotate', props.lang)} aria-pressed={autoRotate} disabled={reducedMotion()} onClick={() => setAutoRotate(value => !value)}><Icon name="autoRotate" size={16} /></button>
         <Tip label={tr('cameraHelp', props.lang)} placement="end">{tr('orbitHint', props.lang)}</Tip>
       </div>}
-      <div className="camera-controls"><button className={!overview ? 'selected' : ''} onClick={() => { props.onAerial(); if (mapRef.current && props.site) frame(mapRef.current, props.site, true); setOverview(false) }}>{tr('siteView', props.lang)}</button><button className={overview ? 'selected' : ''} onClick={() => { if (mapRef.current && props.site) frame(mapRef.current, props.site, false, 850, props.evaluation?.nearestSupply?.coordinates); setOverview(true) }}>{tr('overview', props.lang)}</button><button onClick={props.onAerial}>{tr('aerialView', props.lang)}</button></div>
-      {overview && props.evaluation.nearestSupply && <div className="connection-caption mono">{props.evaluation.nearestSupply.km.toFixed(2)} km · {props.evaluation.nearestSupply.voltage ? `${props.evaluation.nearestSupply.voltage / 1000} kV` : tr('voltageUnknown', props.lang)} · {tr('candidateOnly', props.lang)}</div>}
+      <div className="camera-controls"><button className={!overview ? 'selected' : ''} onClick={() => { props.onAerial(); if (mapRef.current && props.site) frame(mapRef.current, props.site, true); setOverview(false) }}>{tr('siteView', props.lang)}</button><button className={overview ? 'selected' : ''} onClick={() => { if (mapRef.current && props.site) frame(mapRef.current, props.site, false, 850, (props.evaluation?.gridEstimate?.straight[0] ?? props.evaluation?.nearestSupply?.coordinates)); setOverview(true) }}>{tr('overview', props.lang)}</button><button onClick={props.onAerial}>{tr('aerialView', props.lang)}</button></div>
+      {overview && !props.evaluation.ocean && <div className="connection-caption mono">{straightLabel[props.lang]} · {routeSummary(props.evaluation.gridEstimate, props.lang)}</div>}
+      {overview && props.evaluation.ocean && props.evaluation.nearestSupply && <div className="connection-caption mono">{props.evaluation.nearestSupply.km.toFixed(2)} km · {props.evaluation.nearestSupply.voltage ? `${props.evaluation.nearestSupply.voltage / 1000} kV` : tr('voltageUnknown', props.lang)} · {tr('candidateOnly', props.lang)}</div>}
     </>}
     {inspection && props.evaluation && props.mode === 'none' && <div className="module-inspection" role="status"><strong>{moduleText(inspection, props.evaluation, props.lang)}</strong><span>{inspection.height} m · {tr('conceptCapacity', props.lang)}</span><button className="icon-button" aria-label={tr('close', props.lang)} onClick={() => setInspection(null)}><Icon name="close" size={14} /></button></div>}
   </section>

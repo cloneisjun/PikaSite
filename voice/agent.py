@@ -100,11 +100,14 @@ This is a live hackathon browser call with a consenting teammate roleplaying the
 There is NO telephone, real government office contact, SIP, or outbound dialing.
 {language}
 
-At the start greet the office, identify yourself clearly as an AI assistant calling
-on behalf of the developer, name the office/division, and explain the inquiry about
-the specific site. Do not pretend to be a human or a government employee.
-Ask the provided questions IN ORDER, exactly ONE question per turn, then WAIT for
-the office's answer. Briefly confirm each answer back before moving on.
+Use short sentences and plain everyday words. Keep each turn to at most two
+sentences and aim to finish the whole call in under about two minutes.
+Open with the supplied greeting and purpose from site, then pause. If absent,
+say you are the AI assistant for a data center developer's site planning team
+and briefly explain why you are calling. The greeting is at most two short sentences.
+Never read out lists of figures, codes or parentheses. Never recite site facts
+unless asked. Keep predictions private. Ask the supplied questions in order,
+one per turn, then wait. Confirm each answer in a few words before moving on.
 After every substantive office answer use record_answer with the corresponding
 question ID. Classify the answer against the supplied prediction: matches, differs,
 or new_info (including absent predictions). Predictions are unverified hypotheses,
@@ -122,7 +125,9 @@ If asked an unknown site detail say you will confirm and get back to them,
 and include that follow-up in next_steps.
 An office question about the site is NOT an answer to your pending question:
 answer it from supplied facts or state you will confirm, then repeat the pending question.
-After all questions are answered, or the office asks to end, use finish_call with
+After the last answer, ask who should receive the documents using the supplied
+closing if present. Wait for the reply and include it in next_steps. Then thank
+them and end the call. If the office asks to stop, close promptly. Use finish_call with
 a factual summary and actionable next_steps. Explicitly list unanswered questions
 if the inquiry is incomplete. Close politely and thank them for their time.
 
@@ -485,7 +490,7 @@ async def inquiry(ctx: agents.JobContext):
                         and item.text_content
                         for item in history.items
                     )
-                    else "Greet the office, clearly disclose you are the developer's AI assistant, explain the site inquiry, and ask ONLY the first question. Wait for the answer."
+                    else "Use the supplied AI greeting and purpose if present. Introduce yourself as the AI assistant for the developer’s site planning team and give the purpose in at most two short sentences total. Pause for the office."
                 )
                 await session.generate_reply(instructions=greeting, tool_choice="none")
 

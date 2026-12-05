@@ -24,17 +24,17 @@
       const request = {
         office: japanese ? "印西地区消防組合（デモ）" : "Inzai fire department (demo)",
         division: japanese ? "予防課" : "Fire prevention division",
-        topic: japanese ? "データセンター候補地の消防事前相談" : "Preliminary fire-safety consultation for a proposed data center",
+        topic: japanese ? "設備の火災対策" : "fire safety",
         language,
         site: {
-          name: "Inzai demo candidate A", municipality: "Inzai, Chiba, Japan",
-          proposed_use: "Data center", generators: "Planned; specifications unknown",
-          fuel_quantity: "Not yet finalized", developer: "PikaSite demo developer",
+          greeting: japanese ? "こんにちは、データセンター開発会社の用地企画担当のAIアシスタントです。" : "Hello, I’m an AI assistant for a data center developer’s site planning team.",
+          purpose: japanese ? "印西市でデータセンターを検討しており、先に設備の火災対策について伺いたいです。" : "We’re considering a data center in Inzai and want to check fire safety before we go further.",
+          closing: japanese ? "資料はどなたにお送りすればよいでしょうか。" : "Who should we send our documents to?",
         },
         questions: [
-          { id: "consultation", text: japanese ? "この候補地でデータセンターを計画する場合、設計前に消防の事前相談は必要でしょうか。" : "Is a preliminary fire department consultation needed before designing a data center at this site?", prediction: japanese ? "設計前の事前相談が必要" : "Consultation is needed before design." },
-          { id: "documents", text: japanese ? "初回の事前相談には、どの資料を用意すればよろしいでしょうか。" : "Which documents should we prepare for the initial consultation?", prediction: null },
-          { id: "fuel", text: japanese ? "非常用発電機の燃料について、危険物の確認に必要な情報を教えていただけますでしょうか。" : "What information is needed to assess hazardous-material requirements for backup-generator fuel?", prediction: japanese ? "燃料の種類と最大貯蔵量の確認が必要" : "Fuel type and maximum storage quantity must be confirmed." },
+          { id: "consultation", text: japanese ? "設計を始める前に消防への相談が必要ですか。" : "Should we meet with you before starting design?", prediction: japanese ? "設計前の相談が必要" : "A meeting is needed before design." },
+          { id: "documents", text: japanese ? "最初の相談には何を持参すればよいですか。" : "What should we bring to the first meeting?", prediction: null },
+          { id: "fuel", text: japanese ? "発電機の燃料について何をお伝えすればよいですか。" : "What do you need to know about the generator fuel?", prediction: japanese ? "燃料の種類と量の確認が必要" : "Fuel type and amount must be confirmed." },
         ],
         documents: [{ name: "Preliminary site plan", available: true, contents_provided: false }],
       };
