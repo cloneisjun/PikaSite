@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
+import { agentApi } from './server/agent-api'
 
 const securityHeaders = {
   'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https://cyberjapandata.gsi.go.jp https://disaportaldata.gsi.go.jp https://msearch.gsi.go.jp https://mreversegeocoder.gsi.go.jp https://overpass-api.de https://overpass.kumi.systems http://localhost:8787 http://127.0.0.1:8787 ws://localhost:7880 wss://localhost:7880 wss://*.livekit.cloud; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
@@ -54,7 +55,7 @@ export default defineConfig({
         }
       })
     },
-  }],
+  }, agentApi()],
   preview: { headers: securityHeaders },
   server: { headers: securityHeaders },
   build: {
@@ -67,5 +68,5 @@ export default defineConfig({
       } },
     },
   },
-  test: { include: ['src/**/*.test.ts'] },
+  test: { include: ['src/**/*.test.ts', 'server/**/*.test.ts', 'shared/**/*.test.ts'] },
 })
