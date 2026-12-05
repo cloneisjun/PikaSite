@@ -1,7 +1,9 @@
 <h1 align="center">PikaSite</h1>
 
 <p align="center">
-  <strong><a href="https://cloneisjun.github.io/PikaSite/">Try PikaSite</a></strong>
+  <a href="https://cloneisjun.github.io/PikaSite/">
+    <img src="docs/images/try-pikasite-button.png" alt="Try PikaSite" width="184" height="52" />
+  </a>
 </p>
 
 <p align="center">
