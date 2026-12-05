@@ -6,10 +6,10 @@ export type Text = { ja: string; en: string }
 export const text = (ja: string, en: string): Text => ({ ja, en })
 export type Verdict = 'pass' | 'caution' | 'fail' | 'unknown'
 export type Confidence = 'measured' | 'estimated' | 'unknown'
-export type Site = { id: string; name: Text; location: Text; polygon: Feature<Polygon>; boundaryBasis?: Text; municipality?: Text; municipalityCode?: string; localityVerified?: boolean; reverseLocality?: string; utilityArea?: UtilityArea }
+export type Site = { id: string; name: Text; location: Text; polygon: Feature<Polygon>; boundaryBasis?: Text; municipality?: Text; municipalityCode?: string; localityVerified?: boolean; reverseLocality?: string; utilityArea?: UtilityArea; ocean?: boolean }
 export type FacilityType = 'campus' | 'small' | 'container'
 export type ModuleSpec = { id: string; name: Text; lengthM: number; widthM: number; itKw: number; clearanceM: number; cooling: 'air' | 'water' }
-export type Sample = { id: string; region: string; center: number[]; width: number; height: number; ja: string; en: string; locationJa: string; locationEn: string; coordinates?: Position[]; rings?: Position[][]; boundaryBasis?: string; roadCrossing?: boolean }
+export type Sample = { id: string; region: string; center: number[]; width: number; height: number; ja: string; en: string; locationJa: string; locationEn: string; coordinates?: Position[]; rings?: Position[][]; boundaryBasis?: string; roadCrossing?: boolean; kind?: string }
 export type Assumptions = {
   facilityType: FacilityType
   modules: ModuleSpec[]
@@ -93,7 +93,7 @@ export type TerrainStats = {
 }
 export type HazardKey = keyof typeof tileLayers.hazards
 export type ZoningData = { features: FeatureCollection; retrievedAt: string; vintage: string; source: string; reason?: Text }
-export type Evidence = { power: PowerData; hazards: Record<HazardKey, RasterStats>; terrain: TerrainStats; zoning: ZoningData; sampledAt: string; pending?: string[] }
+export type Evidence = { bathy?: import('./bathymetry').BathyStats; power: PowerData; hazards: Record<HazardKey, RasterStats>; terrain: TerrainStats; zoning: ZoningData; sampledAt: string; pending?: string[] }
 export type Metric = {
   id: string
   label: Text
@@ -113,7 +113,7 @@ export type Metric = {
   reportValue?: Text
 }
 export type CategoryKey = 'power' | 'hazards' | 'site' | 'regulation' | 'surroundings' | 'connectivity'
-export type Category = { id: CategoryKey; score: number; weight: number; verdict: Verdict; metrics: Metric[] }
+export type Category = { id: CategoryKey; label?: Text; score: number; weight: number; verdict: Verdict; metrics: Metric[] }
 export type Nearest = { name: string; id: string; km: number; voltage: number | null; voltages?: number[]; maxVoltage?: number | null; coordinates: Position; operator?: string; outsideGuide?: boolean }
 export type Discipline = 'all' | 'power' | 'cooling' | 'building' | 'civil' | 'access'
 export type LayoutProperties = { id: string; role: 'hall' | 'substation' | 'generator' | 'cooling' | 'admin' | 'road' | 'battery' | 'fuel'; discipline: Discipline; height: number; color: string; units?: number; moduleId?: string; itKw?: number }
@@ -178,6 +178,7 @@ export type Evaluation = {
   evaluatedAt: string
   existing?: ExistingFeatures
   nearestRoad?: Nearest | null
+  ocean?: import('./engine/ocean').OceanInfo
 }
 export type InquiryStatus = 'not-asked' | 'asked' | 'answered' | 'blocked'
 export type AnswerComparison = 'matches' | 'differs' | 'new_info'
