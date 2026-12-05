@@ -26,8 +26,7 @@
 
 <p align="center">
   <a href="#run">Get started</a> &middot;
-  <a href="#use">Features</a> &middot;
-  <a href="#90-second-demo">90-second demo</a>
+  <a href="#use">Features</a>
 </p>
 
 **Live demo:** https://cloneisjun.github.io/PikaSite/
@@ -135,17 +134,6 @@ The pure engine is in `src/engine/`; editable defaults and visible weights are i
 - Target area: bracketed forward test-fits of the same scaled parcel shape, preserving fixed setbacks, roads, plant allowances and current regulatory assumptions. The reported required parcel passes its own forward capacity test; different land needs fresh legal/engineering confirmation.
 - Existing-feature corridor widths are **screening assumptions**, not surveyed rights of way: motorway 30 m, trunk 24 m, primary 20 m, secondary 16 m, tertiary 12 m, residential/unclassified 10 m, service 6 m, track 4 m, paths 3 m, railway 12 m, waterway 10 m (link/fallback classes are disclosed by the engine). Clipped corridors/building footprints reduce and can split buildable land. The packer follows the dominant parcel edge and separately searches split components; it is **not a global optimiser**. Less available area can occasionally select a more efficient arrangement, so MW is not guaranteed monotonic across unrelated regeneration. Shape efficiency is allocated module/road area divided by buildable area; leftover corners are shown, not claimed buildable.
 - Grid availability, usable/diverse fiber, geotechnics, route rights, construction permits, current zoning and land ownership require further investigation.
-
-## 90-second demo
-
-| Time | Action / message |
-| --- | --- |
-| 0–10s | Start on the **Japan map**; switch to EN. Point out five region markers and offline/live coverage, then **Evaluate Inzai sample**: one visible flight to **Promising / 88**. |
-| 10–25s | Rotate the 3D campus; switch **Power → Civil** to show real power candidates, unknown utility capacity, terrain and existing-feature evidence. Zoning is **100% unknown**, neutral **5/10**. |
-| 25–45s | Open Assumptions, choose **1kW rack-limited baseline**; in Test-fit enable **Edit layout**, switch B/C, move a hall and remove it: MW drops. Save the edited candidate, then restore default assumptions. Plant-limited layouts need not respond identically. |
-| 45–60s | Select riverside: **Challenging / 68**, with **99.7% ≥3m mapped flooding**, maximum **3–<5m**. Show Civil flood volume and save. |
-| 60–75s | **Japan / all regions → Ishikari**, evaluate/save, and compare three locations, existing-feature evidence and saved assumptions. |
-| 75–90s | Reopen upland; open the two-page **Report / Utility draft**. Show source dates, explicit unknowns and edited-layout provenance; copy the draft, never send it. |
 
 Production preview serves CSP/referrer headers and negotiates recursively generated gzip GeoJSON/metadata. `index.html` also carries applicable meta policies. Static deployments must configure compression and response-only protections such as `frame-ancestors` themselves. The app needs no backend.
 
