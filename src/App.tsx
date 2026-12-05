@@ -21,6 +21,7 @@ import { CoordinateField, Icon, Modal, RecoveryBoundary } from './components/ui'
 const LayoutEditor = lazy(() => import('./components/LayoutEditor').then(module => ({ default: module.LayoutEditor })))
 import { useMunicipalData } from './components/useMunicipalData'
 import { useVoiceAvailability } from './components/useVoiceAvailability'
+import { AgentHome } from './components/AgentHome'
 import { inquiryIds, inquiryProgress } from './engine/inquiryState'
 const Inquiries = lazy(() => import('./components/Inquiries').then(module => ({ default: module.Inquiries })))
 const AnswerLog = lazy(() => import('./components/Inquiries').then(module => ({ default: module.AnswerLog })))
@@ -34,6 +35,7 @@ const MapView = lazy(() => import('./components/MapView').then(module => ({ defa
 export default function App() {
   const [languagePreference] = useState(readLanguage)
   const [lang, setLang] = useState(languagePreference.lang)
+  const [agent, setAgent] = useState(() => location.hash === '#agent' || (!navigator.webdriver && location.hash !== '#map'))
   const [leftTab, setLeftTab] = useState<'sites' | 'layers'>('sites')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [parcelToolsOpen, setParcelToolsOpen] = useState(false)
@@ -176,7 +178,7 @@ export default function App() {
       if (id === request.current && !abort.signal.aborted) { abort.abort(); setNotice('evaluateError') }
     } finally { fast = true; if (id === request.current) setLoading(false) }
   }
-  const chooseSample = (sample: Sample) => {
+  const chooseSample = (sample: Sample, nextAssumptions?: Assumptions) => {
     setDrawerOpen(false)
     setParcelToolsOpen(false)
     setModal(null)
@@ -187,7 +189,12 @@ export default function App() {
       : sample.id === 'sagamihara' ? text('現況は駐車場。再開発・管理者の権利は未確認。', 'Existing parking ground; redevelopment / administrator rights unverified.') : text('現況利用・取得・所有権は未確認。', 'Current use / acquisition / ownership unverified.')
     const next = { id: sample.id, name: text(sample.ja, sample.en), location: text(sample.locationJa, sample.locationEn), polygon: samplePolygon(sample),
       boundaryBasis: text(`GSI航空写真とOSMの道路・地物に沿った例示ブロック。地籍・空き地の証明ではありません。${currentUse.ja}`, `${sample.boundaryBasis ?? 'Illustrative GSI aerial / OSM block, not cadastral.'} ${currentUse.en}`) }
-    void runEvaluation(next)
+    void runEvaluation(next, nextAssumptions)
+  }
+  const toggleLanguage = () => {
+    const next = lang === 'ja' ? 'en' : 'ja'
+    setLang(next)
+    try { writeLanguage(next) } catch { setNotice('languageSaveFailed') }
   }
   const japan = () => {
     setParcelToolsOpen(false)
@@ -338,12 +345,13 @@ export default function App() {
     { href: HAZARD_CATALOG, label: 'ledgerCatalog' },
   ] satisfies { href: string; label: UiKey }[]
   return <main className="app-shell">
-    <header className="app-header"><a className="brand" href="/" aria-label="PikaSite"><PikaAvatar /><strong>PikaSite</strong></a><nav className="workspace-nav" aria-label={tr('workspace', lang)}><button data-testid="open-sites" aria-expanded={drawerOpen && leftTab === 'sites'} onClick={() => { setLeftTab('sites'); setParcelToolsOpen(false); setDrawerOpen(true) }}><Icon name="pin" size={17} />{tr('sites', lang)}</button><button data-testid="open-layers" aria-expanded={drawerOpen && leftTab === 'layers'} onClick={() => { setLeftTab('layers'); setParcelToolsOpen(false); setDrawerOpen(true) }}><Icon name="layers" size={17} />{tr('layers', lang)}</button></nav><div className="header-actions"><a className="back-to-pika" href="/">{lang === 'ja' ? 'Pikaと話す' : 'Talk to Pika'}</a><button className="language-toggle" aria-label={lang === 'ja' ? 'Switch to English' : '日本語に切り替え'} onClick={() => {
+    {agent && <AgentHome lang={lang} onLang={toggleLanguage} onSkip={() => setAgent(false)} onOpenSite={(sample, next) => { setAgent(false); setAssumptions(next); chooseSample(sample, next) }} />}
+    <header className="app-header" inert={agent || undefined}><a className="brand" href="/" aria-label="PikaSite"><PikaAvatar /><strong>PikaSite</strong></a><nav className="workspace-nav" aria-label={tr('workspace', lang)}><button data-testid="open-sites" aria-expanded={drawerOpen && leftTab === 'sites'} onClick={() => { setLeftTab('sites'); setParcelToolsOpen(false); setDrawerOpen(true) }}><Icon name="pin" size={17} />{tr('sites', lang)}</button><button data-testid="open-layers" aria-expanded={drawerOpen && leftTab === 'layers'} onClick={() => { setLeftTab('layers'); setParcelToolsOpen(false); setDrawerOpen(true) }}><Icon name="layers" size={17} />{tr('layers', lang)}</button></nav><div className="header-actions"><button className="back-to-pika" data-testid="open-agent" onClick={() => setAgent(true)}>{lang === 'ja' ? 'エージェント' : 'Agent'}</button><button className="language-toggle" aria-label={lang === 'ja' ? 'Switch to English' : '日本語に切り替え'} onClick={() => {
       const next = lang === 'ja' ? 'en' : 'ja'
       setLang(next)
       try { writeLanguage(next) } catch { setNotice('languageSaveFailed') }
     }}><Icon name="globe" size={15} /><span className={lang === 'ja' ? 'active' : ''}>JA</span><span className="language-separator">/</span><span className={lang === 'en' ? 'active' : ''}>EN</span></button></div></header>
-    <div className={`workspace-grid ${site ? 'has-site' : 'map-first'}`}>
+    <div className={`workspace-grid ${site ? 'has-site' : 'map-first'}`} inert={agent || undefined}>
       {drawerOpen && <Modal title={tr(leftTab === 'sites' ? 'sites' : 'layers', lang)} lang={lang} onClose={() => setDrawerOpen(false)} className="site-drawer">
       <aside className="sidebar">
 
