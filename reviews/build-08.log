@@ -1,0 +1,26 @@
+
+> sitecheck@0.1.0 prebuild
+> node scripts/prepare-data.mjs
+
+Prepared compact power / zoning data, local road cells and tile index; original source dates retained.
+
+> sitecheck@0.1.0 build
+> tsc -b && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 384 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        1.13 kB │ gzip:   0.57 kB
+dist/assets/index-Bq4qO351.css       125.48 kB │ gzip:  22.97 kB
+dist/assets/MapView-Dg5HKHoA.js       45.51 kB │ gzip:  14.47 kB
+dist/assets/index-CgPBYR-7.js        262.03 kB │ gzip:  80.83 kB
+dist/assets/workspace-XnbPuUm5.js    625.59 kB │ gzip: 178.30 kB
+dist/assets/maplibre-CGu5AKAj.js   1,051.46 kB │ gzip: 275.51 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 10.63s

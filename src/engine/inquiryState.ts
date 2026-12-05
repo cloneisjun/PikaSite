@@ -1,5 +1,6 @@
 import type { Assumptions, Evaluation, InquiryRecords, Lang, Site, Text } from '../types'
 import { text } from '../types'
+import { hasRecordedAnswer } from './inquiryAnswers'
 
 const UTILITIES: Record<string, Text> = {
   inzai: text('東京電力パワーグリッド株式会社', 'TEPCO Power Grid'),
@@ -35,6 +36,6 @@ export function inquiryIds(result: Evaluation, a: Assumptions) {
   return [...(flags.fire ? ['fire', 'fuel'] : []), ...(flags.water ? ['water'] : []), 'planning', 'building', 'development', ...(flags.earthwork ? ['earthwork'] : []), ...(flags.farmland ? ['farmland'] : []), 'utility']
 }
 export function inquiryProgress(items: { id: string }[], records: InquiryRecords = {}, lang: Lang) {
-  const done = items.filter(i => records[i.id]?.status === 'answered').length
-  return lang === 'ja' ? `${items.length}件中${done}件回答済み` : `${done} of ${items.length} confirmed`
+  const done = items.filter(i => records[i.id]?.status === 'answered' && hasRecordedAnswer(records[i.id])).length
+  return lang === 'ja' ? `${items.length}件中${done}件回答済み` : `${done} of ${items.length} answered`
 }

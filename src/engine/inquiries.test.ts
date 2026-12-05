@@ -7,6 +7,8 @@ import { text } from '../types'
 import { createTestFit, editLayout, separationBands, validateLayout } from './layout'
 import { rectangle } from './geometry'
 import { emptyRecord, generateInquiries, inquiryDraft, inquiryProgress } from './inquiries'
+import { hasRecordedAnswer, updateReply } from './inquiryAnswers'
+import { stakeholderPacket, stakeholderPacketText } from './stakeholderPacket'
 
 const site: Site = { id: 'inzai-upland', name: text('印西高台サンプル', 'Inzai upland sample'), location: text('印西市 鹿黒南付近', 'Near Kaguro-minami, Inzai'), polygon: rectangle([140.12, 35.8], 600, 400) }
 const municipal: MunicipalData = JSON.parse(readFileSync(new URL('../../public/data/municipal/inzai.json', import.meta.url), 'utf8'))
@@ -29,6 +31,10 @@ describe('site-specific inquiry work list', () => {
     expect(fire.official?.division).toBe('予防課 建築設備係')
     expect(fire.official?.phone).toBe('0476-46-9974')
     expect(fire.rules.some(r => r.sources.some(s => s.section.includes('第13条')))).toBe(true)
+    for (const unsupported of ['fire-21', 'development-R28', 'utilities-M03']) {
+      expect(municipal.rules.map(rule => rule.id)).not.toContain(unsupported)
+    }
+    expect(municipal.rules.every(rule => rule.excerpt.en && rule.sources.every(s => s.retrievedAt === '2026-12-05'))).toBe(true)
     for (const lang of ['ja', 'en'] as const) {
       const draft = inquiryDraft(fire, site, evaluation, DEFAULTS, lang)
       expect(draft).toContain(evaluation.areaM2.toFixed(0))
@@ -39,7 +45,7 @@ describe('site-specific inquiry work list', () => {
     }
     const generic = generateInquiries({ ...site, id: 'parcel-test', location: text('所在地未確認', 'Location unknown') }, evaluation, DEFAULTS, municipal)
     expect(generic.every(i => !i.official && i.rules.length === 0)).toBe(true)
-    expect(inquiryProgress(items, { fire: { ...emptyRecord(), status: 'answered' }, fuel: { ...emptyRecord(), status: 'asked' } }, 'en')).toBe(`1 of ${items.length} confirmed`)
+    expect(inquiryProgress(items, { fire: { ...emptyRecord(), status: 'answered', answer: 'Demo answer.', comparison: 'new_info' }, fuel: { ...emptyRecord(), status: 'asked' } }, 'en')).toBe(`1 of ${items.length} answered`)
   })
   it('generates water, grading and agricultural inquiries from actual flags / cooling rather than site ID', () => {
     const evaluation = result()
@@ -53,6 +59,30 @@ describe('site-specific inquiry work list', () => {
     const utility = items.find(i => i.id === 'utility')!
     expect(utility.why.en).toContain('generation-side')
     expect(utility.questions[0].en).toContain('contribution charge')
+  })
+
+  it('keeps an untagged answer as a draft and confirms it only once classified', () => {
+    const date = '2026-12-05'
+    const draft = updateReply({ ...emptyRecord(), status: 'asked' }, { answer: 'Demo reply' }, date)
+    expect(draft.status).toBe('asked')
+    expect(hasRecordedAnswer(draft)).toBe(false)
+    const recorded = updateReply(draft, { comparison: 'differs' }, date)
+    expect(recorded).toMatchObject({ status: 'answered', comparison: 'differs', date })
+    expect(hasRecordedAnswer(recorded)).toBe(true)
+  })
+
+  it('keeps packet facts scoped to the office and distinguishes unknown quantities from measured zero', () => {
+    const evaluation = result()
+    const items = generateInquiries(site, evaluation, DEFAULTS, municipal)
+    const fire = stakeholderPacketText(stakeholderPacket(items.find(item => item.id === 'fire')!, site, evaluation, DEFAULTS, 'en'))
+    expect(fire).toContain('Battery: Not entered — confirm')
+    expect(fire).toContain('Concept layout')
+    expect(fire).not.toContain('Requested receiving capacity')
+    const utility = stakeholderPacketText(stakeholderPacket(items.find(item => item.id === 'utility')!, site, evaluation, { ...DEFAULTS, supplyDate: '2028-04-01' }, 'en'))
+    expect(utility).toContain('Requested energization date: 2028-04-01')
+    expect(utility).toContain('No candidate in the available map data')
+    expect(utility).toContain('OpenStreetMap candidates only')
+    expect(utility).not.toContain('Assumed battery separation')
   })
 })
 describe('generic modular fit and fire separation', () => {

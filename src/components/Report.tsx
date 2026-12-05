@@ -9,7 +9,9 @@ import { reverseAddress } from '../data'
 import { Icon, Modal } from './ui'
 import { coordinates, jstDate, planSummary } from '../format'
 import { generateInquiries, inquiryProgress, INQUIRY_UI, STATUS_LABELS } from '../engine/inquiries'
-import { RegulatorySources, SiteRuleChecks } from './Inquiries'
+import { OfficeContact, RegulatorySources, SiteRuleChecks } from './InquirySources'
+import { InquiryAnswerEvidence } from './InquiryAnswerEvidence'
+import { hasRecordedAnswer, hasRecordedUtilityValues, PUBLIC_PREDICTIONS } from '../engine/inquiryAnswers'
 import { FACILITY_LABELS } from './FacilityEditor'
 
 type Props = { inquiries: InquiryRecords; municipal: MunicipalData | null; site: Site; result: Evaluation; evidence: Evidence | null; assumptions: Assumptions; onChange: (values: Assumptions) => void; snapshot: string | null; lang: Lang; initialTab: 'report' | 'draft'; external: boolean; onClose: () => void }
@@ -53,7 +55,7 @@ export function Report({ inquiries, municipal, site, result, evidence, assumptio
         <div className="report-brand"><strong>PikaSite<span> / {tr('summary', lang)}</span></strong><span className="mono">{jstDate(result.evaluatedAt, lang)} JST · 01 / 02</span></div>
         <p className="report-kicker">{tr('reportTitle', lang)}</p><h1>{site.name[lang]}</h1><p className="report-location">{site.location[lang]} · {coordinates(centroid(site.polygon).geometry.coordinates, lang)} · {(result.areaM2 / 10000).toFixed(2)} ha</p>
         <p className="report-small">{FACILITY_LABELS[assumptions.facilityType][lang]} · {inquiryProgress(items, inquiries, lang)}{fit.moduleCount !== undefined && ` · ${fit.moduleCount} ${lang === 'ja' ? '台' : 'modules'}`}</p>
-        {(inquiries.utility?.capacityKva || inquiries.utility?.energizationDate || inquiries.utility?.contributionYen) && <p className="report-small">{lang === 'ja' ? '電力会社回答' : 'Utility reply'}: {inquiries.utility.capacityKva || '—'} kVA · {inquiries.utility.energizationDate || '—'} · {inquiries.utility.contributionYen || '—'} JPY</p>}
+        {hasRecordedUtilityValues(inquiries.utility) && <p className="report-small">{lang === 'ja' ? '電力会社回答' : 'Utility reply'}: {inquiries.utility.capacityKva || '—'} kVA · {inquiries.utility.energizationDate || '—'} · {inquiries.utility.contributionYen || '—'} JPY</p>}
         {site.boundaryBasis && <p className="report-small">{site.boundaryBasis[lang]}</p>}
         <div className="report-summary"><div><span className={`badge ${result.verdict}`}>{VERDICTS[result.verdict][lang]}</span><strong className="report-score mono">{result.score}<small>/100</small></strong></div><div><span>{tr(result.knockouts.length ? 'blockedCapacity' : 'capacity', lang)}</span><strong className="mono">{fit.itMw.toFixed(1)} MW</strong></div><div><span>{tr('receiving', lang)}</span><strong className="mono">{fit.mva.toFixed(1)} MVA</strong></div><div><span>{tr('completeness', lang)}</span><strong className="mono">{result.completeness}%</strong></div></div>
         {result.knockouts.length > 0 && <div className="report-hero-blocker">{result.knockouts.map((reason, i) => <p key={i}>{(reason.summary ?? reason)[lang]}</p>)}<b>{tr('scoreOverridden', lang)}</b></div>}
@@ -100,7 +102,18 @@ export function Report({ inquiries, municipal, site, result, evidence, assumptio
         <h2>{INQUIRY_UI.title[lang]} · {inquiryProgress(items, inquiries, lang)}</h2><p>{INQUIRY_UI.mock[lang]}</p><p>{INQUIRY_UI.power[lang]}</p>
         {!municipal && <p>{INQUIRY_UI.generic[lang]}</p>}
         <p>{lang === 'ja' ? '離隔は仮定 — 消防協議で確認' : 'Separation assumptions — confirm with fire HQ'}: {lang === 'ja' ? '蓄電池' : 'Battery'} {assumptions.batteryBuildingM}/{assumptions.batteryBoundaryM}m · {lang === 'ja' ? '燃料' : 'Fuel'} {assumptions.fuelBuildingM}/{assumptions.fuelBoundaryM}m ({lang === 'ja' ? '建物/境界' : 'building/boundary'})</p>
-        {items.map(item => <section key={item.id}><h3>{item.topic[lang]} · {item.office[lang]}</h3>{item.official && <a href={item.official.url}>{item.official.url}</a>}<p>{item.why[lang]}</p><p>{STATUS_LABELS[inquiries[item.id]?.status ?? 'not-asked'][lang]} · {inquiries[item.id]?.date || '—'} · {inquiries[item.id]?.who || '—'}</p><p>{inquiries[item.id]?.answer || '—'}</p><p>{inquiries[item.id]?.gap || '—'}</p><SiteRuleChecks item={item} result={result} assumptions={assumptions} lang={lang} expanded={printInquiries} /></section>)}
+        {items.map(item => {
+          const record = inquiries[item.id]
+          return <section key={item.id}>
+            <h3>{item.topic[lang]} · {item.office[lang]}</h3>
+            {item.official && <OfficeContact office={item.official} lang={lang} />}
+            <p><strong>{PUBLIC_PREDICTIONS[lang]}</strong> · {item.why[lang]}</p>
+            <SiteRuleChecks item={item} lang={lang} expanded={printInquiries} />
+            <p>{STATUS_LABELS[record?.status ?? 'not-asked'][lang]} · {record?.date || '—'} · {record?.who || '—'}</p>
+            <InquiryAnswerEvidence record={record} lang={lang} report />
+            {hasRecordedAnswer(record) && <><p>{record?.answer || '—'}</p>{record?.gap && <p>{record.gap}</p>}</>}
+          </section>
+        })}
         <RegulatorySources data={municipal} lang={lang} expanded={printInquiries} />
       </section>
     </div>

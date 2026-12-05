@@ -181,7 +181,7 @@
     {
       "id": "development-O06",
       "name": "千葉県",
-      "division": "県土整備部宅地安全課盛土対策室",
+      "division": "宅地安全課盛土対策室",
       "url": "https://www.pref.chiba.lg.jp/tokei/kaihatsukoui/moridomadoguchi.html",
       "phone": "043-223-4494",
       "sources": [
@@ -220,7 +220,7 @@
     {
       "id": "development-O08",
       "name": "千葉県",
-      "division": "県土整備部宅地安全課開発指導班",
+      "division": "宅地安全課開発指導班",
       "url": "https://www.pref.chiba.lg.jp/takuchi/kaihatukoui/kaisetsu-minashi.html",
       "phone": "043-223-3240",
       "sources": [
@@ -691,71 +691,12 @@
   ],
   "rules": [
     {
-      "id": "fire-0",
-      "topic": "印西市の消防管轄",
-      "threshold": "{\"fire_authority\":\"印西地区消防組合消防本部\",\"parcel_specific_station\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000001.html",
-          "title": "印西地区消防組合規約",
-          "section": "第2・3条",
-          "quotes": [
-            "組合は、印西市及び白井市"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000016.html",
-          "title": "印西地区消防組合消防本部及び消防署の設置等に関する条例",
-          "section": "第2条第1号、第3条",
-          "quotes": [
-            "名称　印西地区消防組合消防本部"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-1",
-      "topic": "火気設備条例の国の根拠",
-      "threshold": "{\"basis\":\"消防法第9条、消防法施行令第5条・第5条の4、対象火気省令\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/323AC1000000186?asof=2026-12-05",
-          "title": "消防法（昭和二十三年法律第百八十六号）",
-          "section": "第9条",
-          "quotes": [
-            "政令で定める基準に従い市町村条例でこれを定める。"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/336CO0000000037?asof=2026-12-05",
-          "title": "消防法施行令（昭和三十六年政令第三十七号）",
-          "section": "第5条第1項",
-          "quotes": [
-            "法第九条の規定に基づく条例の制定に関する基準"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/414M60000008024?asof=2026-12-05",
-          "title": "対象火気設備等の位置、構造及び管理並びに対象火気器具等の取扱いに関する条例の制定に関する基準を定める省令（平成十四年総務省令第二十四号）",
-          "section": "現行第3条第18号",
-          "quotes": [
-            "蓄電池容量が十キロワット時以下のもの"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
       "id": "fire-2",
       "topic": "蓄電池の設備基準適用",
-      "threshold": "{\"unit\":\"kWh\",\"excluded_unconditionally_lte\":10,\"excluded_with_notice_section_2_protection\":{\"gt\":10,\"lte\":20},\"subject_without_protection\":{\"gt\":10,\"lte\":20},\"subject_gt\":20}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
+      "excerpt": {
+        "ja": "第13条の設備基準は10 kWh以下を除外。10 kWh超〜20 kWh以下の除外は所定の出火防止措置が条件。延焼防止の条件とは別。",
+        "en": "Article 13 equipment standards exclude up to 10 kWh; above 10 through 20 kWh, exclusion depends on specified fire-prevention measures, distinct from propagation prevention."
+      },
       "sources": [
         {
           "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
@@ -771,8 +712,10 @@
     {
       "id": "fire-3",
       "topic": "蓄電池の設置届出",
-      "threshold": "{\"unit\":\"kWh\",\"notification_gt\":20,\"recipient\":\"消防署長\",\"form\":\"別記第4号様式\",\"days_before_work_start\":7}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
+      "excerpt": {
+        "ja": "第44条の設置届の境界は20 kWh超。設備基準とは別で、設備単位と提出先は要確認。",
+        "en": "Article 44 equipment notification threshold is over 20 kWh, separate from equipment standards. Confirm equipment grouping and submission office."
+      },
       "sources": [
         {
           "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
@@ -782,40 +725,16 @@
             "蓄電池容量が20キロワット時以下のものを除く。"
           ],
           "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000073.html",
-          "title": "印西地区消防組合火災予防条例施行規則",
-          "section": "第5条第1項第2号",
-          "quotes": [
-            "工事開始の7日前"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-4",
-      "topic": "蓄電池の耐震・屋内設置",
-      "threshold": "{\"requirements\":[\"転倒・亀裂・破損防止\",\"開放形鉛蓄電池の耐酸性床又は台\",\"原則不燃区画・防火戸・換気\",\"キュービクル等の条件付き例外\"]}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
-          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
-          "section": "第13条第1・2項、第11条第1項第1・3・4号",
-          "quotes": [
-            "地震等により容易に転倒し、亀裂し、又は破損しない構造"
-          ],
-          "retrievedAt": "2026-12-05"
         }
       ]
     },
     {
       "id": "fire-5",
       "topic": "蓄電池の屋外建築物離隔・雨水",
-      "threshold": "{\"default_min_m\":3,\"conditional_exceptions\":[\"告示第3の延焼防止適合\",\"消防署長が認めるキュービクル式\",\"柱上・道路上の電気事業者用\",\"開口部のない不燃外壁に面する場合\"],\"rain_protection\":\"筐体の雨水等浸入防止措置\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
+      "excerpt": {
+        "ja": "屋外蓄電池と建築物の離隔は、敷地境界までの距離や消防用非常電源の基準とは別。適用距離・例外・測定点は窓口確認。",
+        "en": "Outdoor battery-to-building separation is distinct from boundary distance and fire-service emergency-power standards. Ask the office about distance, measurement points and exceptions."
+      },
       "sources": [
         {
           "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
@@ -825,223 +744,17 @@
             "建築物から3メートル以上の距離を保たなければならない。"
           ],
           "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/414M60000008024?asof=2026-12-05",
-          "title": "対象火気設備等の位置、構造及び管理並びに対象火気器具等の取扱いに関する条例の制定に関する基準を定める省令（平成十四年総務省令第二十四号）",
-          "section": "第14条第5号、第16条第4号",
-          "quotes": [
-            "その筐体は雨水等の浸入防止の措置が講じられたものとすること。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-6",
-      "topic": "一般UPSの換気・保守離隔",
-      "threshold": "{\"requirement\":\"換気、点検及び整備に支障のない距離\",\"universal_numeric_clearance_m\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
-          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
-          "section": "第11条第1項第3号の2、第13条第2・4項",
-          "quotes": [
-            "換気、点検及び整備に支障のない距離"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-7",
-      "topic": "消防用非常電源の非キュービクル蓄電池離隔",
-      "threshold": "{\"scope\":\"消防法施行規則第12条第1項第4号に該当又は準用される場合\",\"wall_min_m\":0.1,\"equipment_mutual_min_m\":0.6,\"mutual_min_m_if_height_gt_1_6_m\":1,\"charger_box_front_min_m\":1,\"general_IT_UPS_application\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/336M50000008006?asof=2026-12-05",
-          "title": "消防法施行規則（昭和三十六年自治省令第六号）",
-          "section": "第12条第1項第4号ハ(ハ)(1)・(2)・(5)",
-          "quotes": [
-            "〇・六メートル（架台等を設けることによりそれらの高さが一・六メートルを超える場合にあつては、一・〇メートル）以上"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-8",
-      "topic": "蓄電池の規格・最近の改正",
-      "threshold": "{\"kWh_revision_effective_date\":\"2024-01-01\",\"outfire_notice_section_2\":[\"JIS C 8715-2\",\"JIS C 63115-2\",\"同等以上\"],\"fire_spread_notice_section_3_requires_section_2\":true,\"fire_spread_notice_section_3\":[\"JIS C 4411-1\",\"JIS C 4412\",\"JIS C 4441\",\"同等以上\"],\"examples_added_2025_12_23\":{\"outfire\":\"UL1973\",\"fire_spread\":\"UL9540\"},\"product_acceptance_in_inzai\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://www.fdma.go.jp/laws/tutatsu/items/230531_yobou_306.pdf",
-          "title": "消防法施行規則及び対象火気設備等の位置、構造及び管理並びに対象火気器具等の取扱いに関する条例の制定に関する基準を定める省令の一部を改正する省令等の公布等について（消防予第306号）",
-          "section": "第五1、第六1・2",
-          "quotes": [
-            "令和６年１月１日から施行"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.fdma.go.jp/pressrelease/houdou/items/230531_yobou.pdf",
-          "title": "蓄電池設備の出火防止措置及び延焼防止措置に関する基準（令和5年消防庁告示第7号、公布資料別紙4）",
-          "section": "第2・第3（PDF p.24～25）",
-          "quotes": [
-            "第二に定めるもので、かつ"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.fdma.go.jp/laws/tutatsu/items/251223_yobou_1.pdf",
-          "title": "蓄電池設備の出火防止措置及び延焼防止措置に関する基準における標準規格の例の追加について（通知）（消防予第558号）",
-          "section": "記1・2",
-          "quotes": [
-            "ＵＬ1973"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.fdma.go.jp/laws/tutatsu/items/251223_yobou_1.pdf",
-          "title": "蓄電池設備の出火防止措置及び延焼防止措置に関する基準における標準規格の例の追加について（通知）（消防予第558号）",
-          "section": "記2",
-          "quotes": [
-            "ＵＬ9540"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-9",
-      "topic": "国のモデル条例",
-      "threshold": "{\"model_version\":\"2026-01-01\",\"battery_notification_gt_kWh\":20,\"outdoor_default_min_m\":3,\"direct_local_law\":false}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://www.fdma.go.jp/laws/laws/items/20260101_joureirei.pdf",
-          "title": "火災予防条例（例）（2026年1月1日版）",
-          "section": "第13条第3項、第44条第13号",
-          "quotes": [
-            "蓄電池容量が20キロワット時以下のものを除く。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-10",
-      "topic": "複数台蓄電池のkWh判定・経過措置",
-      "threshold": "{\"conditional_grouping\":\"告示第3に適合し、電池及び機器を一箱に収納する場合の箱ごとの判定\",\"project_grouping\":\"not confirmed\",\"local_revision\":\"令和5年条例第11号附則第2～4項の対象条項限定経過措置\",\"blanket_new_build_exemption\":false}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://www.fdma.go.jp/laws/tutatsu/items/3d9170d6f53881e638afae8b22f52dd70746c9fe.pdf",
-          "title": "改正火災予防条例（例）の運用等について（通知）（消防予第332号）",
-          "section": "記3(2)、別紙3・参考",
-          "quotes": [
-            "当該箱ごとに"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
-          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
-          "section": "附則（令和5年条例第11号）第2～4項",
-          "quotes": [
-            "新たに該当することとなるもの"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-11",
-      "topic": "固定式内燃機関発電設備の届出",
-      "threshold": "{\"required_for\":\"固定して用いる内燃機関発電設備\",\"exception\":\"条例第12条第4項の条件を満たす気体燃料・小出力等の設備\",\"diesel_output_lower_threshold\":\"条文に出力下限の記載なし\",\"days_before_work_start\":7}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
-          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
-          "section": "第44条第12号、第12条第4項",
-          "quotes": [
-            "内燃機関を原動力とする発電設備のうち、固定して用いるもの"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000073.html",
-          "title": "印西地区消防組合火災予防条例施行規則",
-          "section": "第5条第1項第2号",
-          "quotes": [
-            "工事開始の7日前"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-12",
-      "topic": "発電機・燃料タンクの配置",
-      "threshold": "{\"outdoor_building_default_min_m\":3,\"tank_engine_default_horizontal_min_m\":2,\"tank_engine_alternative\":\"防火上有効な遮へい\",\"individual_proviso_acceptance\":\"not confirmed\",\"structure\":[\"点検可能位置\",\"防振\",\"防火上有効な排気筒\",\"発電機・燃料タンク等の固定\"]}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
-          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
-          "section": "第12条第1～3項、第11条第2項",
-          "quotes": [
-            "建築物から3メートル以上の距離"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
-          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
-          "section": "第12条第2・3項、第3条第1項第17号ウ",
-          "quotes": [
-            "2メートル以上の水平距離を保つか、又は防火上有効な"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-13",
-      "topic": "消防用非常電源の非キュービクル発電設備離隔",
-      "threshold": "{\"scope\":\"消防法施行規則第12条第1項第4号ロ(ハ)\",\"device_surround_min_m\":0.6,\"tank_engine_preheating_min_m\":2,\"tank_engine_other_min_m\":0.6,\"control_box_front_min_m\":1,\"alternative\":\"不燃材料の防火上有効な遮へい物\",\"automatic_replacement_of_local_2_m_rule\":false}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/336M50000008006?asof=2026-12-05",
-          "title": "消防法施行規則（昭和三十六年自治省令第六号）",
-          "section": "第12条第1項第4号ロ(ハ)(1)～(3)",
-          "quotes": [
-            "予熱する方式の原動機にあつては二メートル以上、その他の方式の原動機にあつては〇・六メートル以上"
-          ],
-          "retrievedAt": "2026-12-05"
         }
       ]
     },
     {
       "id": "fire-14",
       "topic": "変電設備の基準及び届出",
-      "threshold": "{\"equipment_scope_gt_kW\":20,\"notification\":{\"voltage_category\":[\"高圧\",\"特別高圧\"],\"total_output_gt_kW\":50},\"outdoor_default_min_m\":3,\"days_before_work_start\":7,\"kVA_conversion\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
+      "excerpt": {
+        "ja": "高圧・特別高圧の変電設備の届出は全出力50 kW超が引用上の境界。発電機・UPS・銘板kVAには流用不可。",
+        "en": "The quoted notification threshold for high-/extra-high-voltage transformer equipment is total output over 50 kW. Do not reuse for generators, UPS or nameplate kVA."
+      },
       "sources": [
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
-          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
-          "section": "第11条第1・2項",
-          "quotes": [
-            "全出力20キロワット以下のもの及び"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
         {
           "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
           "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
@@ -1050,57 +763,23 @@
             "全出力50キロワット以下のものを除く。"
           ],
           "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000073.html",
-          "title": "印西地区消防組合火災予防条例施行規則",
-          "section": "第5条第1項第2号",
-          "quotes": [
-            "工事開始の7日前"
-          ],
-          "retrievedAt": "2026-12-05"
         }
       ]
     },
     {
       "id": "fire-15",
       "topic": "軽油・灯油・重油の指定数量",
-      "threshold": "{\"conditional_on\":\"記載の非水溶性液体の法分類に該当すること\",\"diesel\":{\"class\":\"第4類第2石油類・非水溶性液体\",\"designated_quantity_L\":1000,\"small_quantity_gte_L\":200,\"small_quantity_lt_L\":1000},\"kerosene\":{\"class\":\"第4類第2石油類・非水溶性液体\",\"designated_quantity_L\":1000,\"small_quantity_gte_L\":200,\"small_quantity_lt_L\":1000},\"heavy_oil\":{\"class\":\"第4類第3石油類・非水溶性液体\",\"designated_quantity_L\":2000,\"small_quantity_gte_L\":400,\"small_quantity_lt_L\":2000},\"individual_product_classification\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
+      "excerpt": {
+        "ja": "非水溶性の第二／第三石油類の指定数量は1,000／2,000 L。単独・非住宅の指定数量の1/5は200／400 L。製品の分類は要確認。",
+        "en": "Designated quantities for non-water-soluble petroleum classes II/III are 1,000/2,000 L. For a single material at non-residential premises, one fifth is 200/400 L. Confirm the actual product class."
+      },
       "sources": [
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/323AC1000000186?asof=2026-12-05",
-          "title": "消防法（昭和二十三年法律第百八十六号）",
-          "section": "別表第1備考第14・15号",
-          "quotes": [
-            "第二石油類とは、灯油、軽油"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/323AC1000000186?asof=2026-12-05",
-          "title": "消防法（昭和二十三年法律第百八十六号）",
-          "section": "別表第1備考第15号",
-          "quotes": [
-            "第三石油類とは、重油"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
         {
           "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
           "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
           "section": "第1条の11・別表第3、第4類第2・3石油類非水溶性液体欄",
           "quotes": [
             "一、〇〇〇"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
-          "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
-          "section": "別表第3、第4類第3石油類非水溶性液体欄",
-          "quotes": [
-            "二、〇〇〇"
           ],
           "retrievedAt": "2026-12-05"
         },
@@ -1118,18 +797,11 @@
     {
       "id": "fire-16",
       "topic": "少量危険物基準と手続",
-      "threshold": "{\"general_rules\":\"指定数量未満全般に条例第30条\",\"small_quantity_ratio_gte\":0.2,\"small_quantity_ratio_lt\":1,\"days_before_storage_or_handling_start\":7,\"days_after_discontinuation_lte\":7,\"form_start\":\"別記第13号様式\",\"form_discontinuation\":\"別記第14号様式\",\"residential_exception_applies_to_data_center\":false}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
+      "excerpt": {
+        "ja": "少量危険物の範囲は指定数量の倍数0.2以上1未満。用途・施設区分・適用は要確認。",
+        "en": "The small-quantity range is a designated-quantity ratio of 0.2 to less than 1. Confirm use, facility type and applicability."
+      },
       "sources": [
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/323AC1000000186?asof=2026-12-05",
-          "title": "消防法（昭和二十三年法律第百八十六号）",
-          "section": "第9条の4",
-          "quotes": [
-            "市町村条例でこれを定める。"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
         {
           "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
           "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
@@ -1138,32 +810,16 @@
             "指定数量の5分の1以上"
           ],
           "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000073.html",
-          "title": "印西地区消防組合火災予防条例施行規則",
-          "section": "第8条第1・2項",
-          "quotes": [
-            "貯蔵し、又は取り扱おうとする日の7日前まで"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000073.html",
-          "title": "印西地区消防組合火災予防条例施行規則",
-          "section": "第8条第2項",
-          "quotes": [
-            "廃止の日から7日以内"
-          ],
-          "retrievedAt": "2026-12-05"
         }
       ]
     },
     {
       "id": "fire-17",
       "topic": "指定数量以上の許可及び複数危険物の合算",
-      "threshold": "{\"ratio\":\"R = sum(quantity_i / designated_quantity_i)\",\"national_permit_regime_gte_R\":1,\"local_small_quantity_regime_gte_R\":0.2,\"requirements\":[\"設置・変更許可\",\"完成検査後に使用\"],\"same_place_boundary_and_project_quantity\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
+      "excerpt": {
+        "ja": "複数品名は同一場所で品名ごとの数量÷指定数量を合算。単純なリットル合計ではない。同一場所・電解液の扱いは要確認。",
+        "en": "For multiple materials in the same place, sum each quantity divided by its designated quantity, not raw litres. Confirm grouping and electrolyte treatment."
+      },
       "sources": [
         {
           "url": "https://laws.e-gov.go.jp/api/2/law_file/html/323AC1000000186?asof=2026-12-05",
@@ -1186,365 +842,12 @@
       ]
     },
     {
-      "id": "fire-18",
-      "topic": "少量危険物の屋外空地",
-      "threshold": "{\"tank_or_metal_container\":{\"ratio_gte\":0.5,\"ratio_lt\":1,\"min_m\":1},\"other_container_low\":{\"ratio_gte\":0.2,\"ratio_lt\":0.5,\"min_m\":1},\"other_container_high\":{\"ratio_gte\":0.5,\"ratio_lt\":1,\"min_m\":2},\"alternatives\":[\"防火上有効な塀\",\"開口部のない防火構造又は不燃材料の壁に面する場合\"],\"tank_or_metal_container_ratio_0_2_to_0_5_uniform_numeric_rule\":\"not confirmed\",\"individual_alternative_acceptance\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
-          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
-          "section": "第31条の3第2項第1号・表・ただし書",
-          "quotes": [
-            "空地を保有するか、又は防火上有効な塀を設けること。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-19",
-      "topic": "少量タンクの構造・検査",
-      "threshold": "{\"requirements\":[\"耐震固定\",\"直近開閉弁\",\"配管損傷防止\",\"流出防止措置\"],\"tank_test\":\"条例第47条・施行規則第9条により確認\",\"universal_indoor_small_tank_spacing_m\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
-          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
-          "section": "第31条の4第2項第2・8～10号、第47条",
-          "quotes": [
-            "その流出を防止するための有効な措置"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000073.html",
-          "title": "印西地区消防組合火災予防条例施行規則",
-          "section": "第9条",
-          "quotes": [
-            "水張検査又は水圧検査の申請等"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-20",
-      "topic": "許可対象屋外タンク貯蔵所の保有空地",
-      "threshold": "{\"scope\":\"危険物政令第11条第1項第2号の標準値\",\"bands\":[{\"R_lte\":500,\"min_m\":3},{\"R_gt\":500,\"R_lte\":1000,\"min_m\":5},{\"R_gt\":1000,\"R_lte\":2000,\"min_m\":9},{\"R_gt\":2000,\"R_lte\":3000,\"min_m\":12},{\"R_gt\":3000,\"R_lte\":4000,\"min_m\":15},{\"R_gt\":4000,\"min_m_formula\":\"max(d, h, 15)\"}],\"d_definition\":\"最大直径、横型は横の長さ（m）\",\"h_definition\":\"タンク高さ（m）\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
-          "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
-          "section": "第11条第1項第2号・表",
-          "quotes": [
-            "指定数量の倍数が五百以下の屋外タンク貯蔵所"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
-          "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
-          "section": "第11条第1項第2号・表",
-          "quotes": [
-            "十五メートル未満であつてはならない。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-21",
-      "topic": "屋外タンクの敷地境界距離",
-      "threshold": "{\"scope\":\"危険物政令第11条第1項第1号の2・表第2区分\",\"measured_to\":\"タンク側板\",\"flash_point_bands_C\":[{\"lt\":21,\"min_m_formula\":\"max(1.8*d, h)\"},{\"gte\":21,\"lt\":70,\"min_m_formula\":\"max(1.6*d, h)\"},{\"gte\":70,\"min_m_formula\":\"max(d, h)\"}],\"d_definition\":\"最大直径、横型は横の長さ（m）\",\"h_definition\":\"タンク高さ（m）\",\"project_table_category\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
-          "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
-          "section": "第11条第1項第1号の2・表第2区分",
-          "quotes": [
-            "敷地の境界線から"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
-          "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
-          "section": "同表・21度以上70度未満",
-          "quotes": [
-            "直径等の数値に一・六を乗じて得た数値"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-22",
-      "topic": "屋外タンクの保安距離",
-      "threshold": "{\"offsite_residence_min_m\":10,\"designated_schools_hospitals_etc_min_m\":30,\"designated_cultural_property_buildings_min_m\":50,\"individual_relaxation\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
-          "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
-          "section": "第11条第1項第1号、第9条第1項第1号イ～ハ",
-          "quotes": [
-            "十メートル以上"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
-          "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
-          "section": "第9条第1項第1号ロ・ハ",
-          "quotes": [
-            "三十メートル以上"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
-          "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
-          "section": "第9条第1項第1号ハ",
-          "quotes": [
-            "五十メートル以上"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334M50000002055?asof=2026-12-05",
-          "title": "危険物の規制に関する規則（昭和三十四年総理府令第五十五号）",
-          "section": "第11条",
-          "quotes": [
-            "総務省令で定める学校、病院、劇場その他多数の人を収容する施設"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-23",
-      "topic": "屋外タンク空地の条件付き短縮",
-      "threshold": "{\"same_site_adjacent_class_4_flash_gte_70_C\":{\"minimum_table_fraction\":\"2/3\",\"absolute_min_m\":3},\"wall_cooling_relaxation\":\"耐火塀等・散水設備等・告示要件による条件付き特例\",\"automatic_zero_distance_with_wall\":false}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334M50000002055?asof=2026-12-05",
-          "title": "危険物の規制に関する規則（昭和三十四年総理府令第五十五号）",
-          "section": "第15条第1～3項、第2項第1号",
-          "quotes": [
-            "空地の幅の三分の二を下回らず、かつ、三メートルを下回らないこと。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-24",
-      "topic": "高引火点危険物屋外タンクの特例",
-      "threshold": "{\"required_flash_point_gte_C\":100,\"storage_handling_temperature_lt_C\":100,\"only_high_flash_point_materials\":true,\"all_subsection_3_conditions_required\":true,\"open_space_bands\":[{\"R_lte\":2000,\"min_m\":3},{\"R_gt\":2000,\"R_lte\":4000,\"min_m\":5},{\"R_gt\":4000,\"min_m_formula\":\"max(max(d,h)/3, 5)\"}],\"heavy_oil_name_alone_sufficient\":false,\"project_application\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
-          "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
-          "section": "第9条第2項",
-          "quotes": [
-            "引火点が百度以上の第四類の危険物"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334M50000002055?asof=2026-12-05",
-          "title": "危険物の規制に関する規則（昭和三十四年総理府令第五十五号）",
-          "section": "第22条の2の3第1・3項第1・2号",
-          "quotes": [
-            "高引火点危険物のみを百度未満の温度で貯蔵し、又は取り扱うもの"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-25",
-      "topic": "屋内・地下タンク貯蔵所の間隔",
-      "threshold": "{\"indoor_wall_and_mutual_min_m\":0.5,\"underground_tank_room_gap_min_m\":0.1,\"underground_top_depth_min_m\":0.6,\"underground_mutual_min_m\":1,\"underground_mutual_if_total_capacity_lte_100_D_min_m\":0.5,\"structure_specific_provisos\":\"地下タンク第2・3項を別途確認\",\"automatic_application_to_small_quantity_tanks\":false}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
-          "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
-          "section": "第12条第1項第2号・第2項",
-          "quotes": [
-            "〇・五メートル以上の間隔"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
-          "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
-          "section": "第13条第1項第2～4号・第2・3項",
-          "quotes": [
-            "一メートル（当該二以上の地下貯蔵タンクの容量の総和が指定数量の百倍以下であるときは、〇・五メートル）以上"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-26",
-      "topic": "燃料を消費する一般取扱所の特例",
-      "threshold": "{\"conditional_R_lt\":10,\"subsection_3_equipment_surround_min_m\":3,\"conditions\":\"第28条の57第3項全条件及び耐火壁・柱等のただし書\",\"roof_installation\":\"第4項の別条件\",\"project_facility_classification\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
-          "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
-          "section": "第19条第1・2項第3号",
-          "quotes": [
-            "危険物を消費するボイラー又はバーナー"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334M50000002055?asof=2026-12-05",
-          "title": "危険物の規制に関する規則（昭和三十四年総理府令第五十五号）",
-          "section": "第28条の57第3項第1号・第4項",
-          "quotes": [
-            "当該設備の周囲に幅三メートル以上の空地"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-27",
-      "topic": "蓄電池電解液及び発電機との危険物合算除外",
-      "threshold": "{\"kWh_and_electrolyte_L_separate_assessment\":true,\"battery_electrolyte_class_and_volume\":\"not confirmed\",\"fire_resistant_box\":\"第1・第2中1の対象適合、箱等内危険物総量<D、表示、別紙1適合\",\"generator_battery_exclusion\":\"第2中2の各設備危険物総量<D、表示、開口部防火措置等\",\"cubicle_steel_thickness_min_mm_or_equivalent\":1.6,\"conditional_mutual_distance_exception\":\"第2中3・第3中1\",\"blanket_tank_engine_or_building_or_maintenance_exemption\":false,\"project_acceptance_in_inzai\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://www.fdma.go.jp/singi_kento/kento/2026/06/29/items/06_shiryou1-3.pdf",
-          "title": "データセンターにおけるリチウムイオン蓄電池設備に係る消防法令上の取扱いについて（2026年6月29日、資料1-3）",
-          "section": "PDF p.3 危険物保安基準の概要",
-          "quotes": [
-            "内部の電解液が消防法上の危険物"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.fdma.go.jp/singi_kento/kento/2026/06/29/items/08_sankoushiryou1-2.pdf",
-          "title": "「リチウムイオン蓄電池の貯蔵及び取扱いに係る運用について」の全部改正について（消防危第200号）",
-          "section": "別添第1、第2中1・2・3、第3中1",
-          "quotes": [
-            "耐火性収納箱等内の危険物の総量が指定数量未満"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.fdma.go.jp/singi_kento/kento/2026/06/29/items/08_sankoushiryou1-2.pdf",
-          "title": "「リチウムイオン蓄電池の貯蔵及び取扱いに係る運用について」の全部改正について（消防危第200号）",
-          "section": "別添第2中2",
-          "quotes": [
-            "厚さ1.6㎜以上の鋼板"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-28",
-      "topic": "消防用非常電源とIT負荷の兼用",
-      "threshold": "{\"revision_notice_date\":\"2025-07-30\",\"reserve\":\"消防用非常負荷の必要電力量を常時確保\",\"circuit_separation_and_project_acceptance\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://www.fdma.go.jp/laws/tutatsu/items/250730_yobou_03.pdf",
-          "title": "「自家発電設備、蓄電池設備及び燃料電池設備に係る技術基準の運用について（通知）」の一部改正について（消防予第333号）",
-          "section": "本文、別添1第4・5",
-          "quotes": [
-            "非常用負荷に用いるために必要な電力量を常時確保しておかなければならない"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-29",
-      "topic": "2026年の検討・意見公募",
-      "threshold": "{\"UL9540A_final_notice_and_local_acceptance\":\"not confirmed\",\"sprinkler_revision_document_status\":\"改正案・意見公募\",\"comment_deadline\":\"2026-12-07\",\"use_draft_as_enacted_rule\":false}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://www.fdma.go.jp/singi_kento/kento/2026/06/29/items/06_shiryou1-3.pdf",
-          "title": "データセンターにおけるリチウムイオン蓄電池設備に係る消防法令上の取扱いについて（2026年6月29日、資料1-3）",
-          "section": "PDF p.9 令和8年度の検討事項等",
-          "quotes": [
-            "UL9540Aの各試験区分"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.fdma.go.jp/pressrelease/houdou/items/20261106_kiho.pdf",
-          "title": "危険物の規制に関する規則の一部を改正する省令（案）等に対する意見公募",
-          "section": "3・5、別紙2第1(2)",
-          "quotes": [
-            "意見公募の結果を踏まえ、当該省令等を公布する予定です。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "fire-30",
-      "topic": "事前協議・特例申請・防火対象物使用開始",
-      "threshold": "{\"special_application\":\"施行規則第3条の申請・審査\",\"building_use_start_notice_days_before\":7,\"building_use_scope\":\"条例第43条の範囲・除外に従う\",\"approval_for_project\":\"not confirmed\"}",
-      "finding": "個別計画への適用・例外は窓口確認 / Confirm applicability and exceptions with the office.",
-      "sources": [
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000073.html",
-          "title": "印西地区消防組合火災予防条例施行規則",
-          "section": "第3条第1・2項",
-          "quotes": [
-            "消防長又は消防署長に申請しなければならない。"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
-          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
-          "section": "第43条",
-          "quotes": [
-            "使用開始の日の7日前までに"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R01",
-      "topic": "開発行為の判定",
-      "threshold": "主として建築物の建築・特定工作物の建設目的で行う土地の区画形質の変更",
-      "finding": "敷地面積だけではなく、区画形質の変更の有無を確認する。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12443/honpen1-6.pdf",
-          "title": "都市計画法による開発許可の手引き（第1章〜第6章）",
-          "section": "第2章第2節、p.4／都市計画法第4条第12項",
-          "quotes": [
-            "主として建築物の建築又は特定工作物の建設の用に供する目的で行なう土地の区画形質の変更をいう。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
       "id": "development-R02",
       "topic": "市街化区域の開発許可面積",
-      "threshold": "開発区域500㎡以上。500㎡未満は規模による適用除外",
-      "finding": "法第29条の許可を原則要する。全国一般の1,000㎡を印西市にそのまま適用しない。500㎡の根拠は近郊整備地帯に係る施行令第19条第2項であり、市独自の指導要綱と混同しない。法定の別の適用除外は個別確認。",
+      "excerpt": {
+        "ja": "印西市の市街化区域では、開発許可の規模基準は開発区域500 m²以上が原則。敷地面積ではない。",
+        "en": "In Inzai’s urbanization area the development-permit size threshold is generally a development area of at least 500 m², not parcel area."
+      },
       "sources": [
         {
           "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12443/honpen1-6.pdf",
@@ -1561,8 +864,10 @@
     {
       "id": "development-R03",
       "topic": "市街化調整区域の開発許可面積",
-      "threshold": "面積による小規模開発の適用除外なし",
-      "finding": "500㎡未満でも原則許可対象。法第33条の技術基準に加えて法第34条の立地基準を確認する。面積条件を満たせば立地できる制度ではない。",
+      "excerpt": {
+        "ja": "市街化調整区域では開発許可の規模による除外なし。行為・区域・別の例外は確認。",
+        "en": "In an urbanization control area there is no size-based development-permit exemption; confirm the activity, zone and other exceptions."
+      },
       "sources": [
         {
           "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12443/honpen1-6.pdf",
@@ -1577,73 +882,12 @@
       ]
     },
     {
-      "id": "development-R04",
-      "topic": "印西市の開発許可権者",
-      "threshold": "印西市長。平成25年度から県知事の権限移譲",
-      "finding": "印西市内の開発許可は市の開発建築課に相談する。県の1haによる一般的な開発許可窓口分担を市所管区域に当てはめない。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12443/honpen1-6.pdf",
-          "title": "都市計画法による開発許可の手引き（第1章〜第6章）",
-          "section": "第1章 p.1、第3章第1節 p.11・第2節 pp.13〜14／県事務処理特例条例第2条・別表42",
-          "quotes": [
-            "平成２５年度から印西市は千葉県知事から権限移譲を受けている。",
-            "あらかじめ市長の許可を受けなければならない。"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.pref.chiba.lg.jp/tokei/kaihatsukoui/moridomadoguchi.html",
-          "title": "宅地造成及び特定盛土等規制法（盛土規制法）に関する手続の申請（相談）窓口",
-          "section": "開発許可等申請・相談窓口3.市所管区域",
-          "quotes": [
-            "以下の市は、各市が開発許可等を行っています。",
-            "佐倉市・印西市・白井市"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R05",
-      "topic": "調整区域で開発行為を伴わない建築",
-      "threshold": "開発許可を受けた開発区域外での新築・改築・用途変更等は法第43条許可を原則確認",
-      "finding": "造成を行わない計画でも建築確認だけで足りると判定しない。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12443/honpen1-6.pdf",
-          "title": "都市計画法による開発許可の手引き（第1章〜第6章）",
-          "section": "第3章第1節1(2)② p.11／法第43条",
-          "quotes": [
-            "開発許可を受けた開発区域外の区域において、開発行為を伴わない建築物の新築、改築、用途の変更",
-            "市長の許可（法第３４条の立地基準に適合）を受けなければならない。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R06",
-      "topic": "電気通信施設に関する適用除外",
-      "threshold": "認定電気通信事業者が認定電気通信事業の用に供する施設である建築物という限定",
-      "finding": "すべてのデータセンターが公益施設として免除される、とは確認できない。特定計画への適用は not confirmed。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12443/honpen1-6.pdf",
-          "title": "都市計画法による開発許可の手引き（第1章〜第6章）",
-          "section": "第3章第4節 p.17／法第29条第1項第3号、施行令第21条第12号",
-          "quotes": [
-            "認定電気通信事業者が同項に規定する認定電気通信事業の用に供する施設である建築物"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
       "id": "development-R07",
       "topic": "開発事業指導要綱の適用対象",
-      "threshold": "事業区域500㎡以上、または市長が特に必要と認めるもの。自己居住用等は第4条の適用除外",
-      "finding": "開発行為だけでなく建築行為も含む。区画形質変更の有無・市街化区域／調整区域の別と独立して確認する。",
+      "excerpt": {
+        "ja": "市要綱は開発許可とは別。建築行為を含み、事業区域500 m²以上又は市長が特に必要と認めるもの。第4条の除外は確認。",
+        "en": "Municipal guidance is separate from the permit and includes building activity. It cites a project area of at least 500 m² or a special determination by the mayor. Check Article 4 exceptions."
+      },
       "sources": [
         {
           "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12485/2_R8_sidouyoukou.pdf",
@@ -1669,77 +913,12 @@
       ]
     },
     {
-      "id": "development-R08",
-      "topic": "事前公開・協議・同意の順序",
-      "threshold": "法第30条申請・建築基準法第6条申請等の前に協議。事前協議前に公開板・周辺説明",
-      "finding": "公開板・周辺住民等への説明→事前協議申請書・計画概要書・必要図書→審査通知→再協議・結果報告→同意書、必要時は協議書。公開板位置・説明範囲は事前に市へ相談する。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12485/2_R8_sidouyoukou.pdf",
-          "title": "印西市開発事業指導要綱（条文・様式のみ）",
-          "section": "第5条第1項〜第4項、第10条",
-          "quotes": [
-            "申請を行う前に",
-            "あらかじめ市長と事前協議を行わなければならない。",
-            "事前協議同意書",
-            "事前協議を行う前に",
-            "事業区域に隣接する地権者、周辺住民、町内会又は自治会等に対して開発事業に関する説明"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12485/R8.4.1_nagare.pdf",
-          "title": "印西市開発事業指導要綱 手続きの流れ",
-          "section": "調査・準備／事前協議／留意事項",
-          "quotes": [
-            "開発建築課へ１部仮提出",
-            "必要に応じて関係課等と再協議を行った上協議結果報告書［第４号様式］を提出",
-            "説明範囲等についてはあらかじめ市と協議すること。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R09",
-      "topic": "協議期間と整備基準",
-      "threshold": "市公表の協議フローは2〜3か月程度。法定処理期限ではない",
-      "finding": "道路、緑化、排水等は整備基準・担当課一覧を用いて協議する。公開フローの期間を確約納期として扱わない。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12485/R8.4.1_nagare.pdf",
-          "title": "印西市開発事業指導要綱 手続きの流れ",
-          "section": "事前協議の工程表示",
-          "quotes": [
-            "２～３か月程度"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12485/2_R8_sidouyoukou.pdf",
-          "title": "印西市開発事業指導要綱（条文・様式のみ）",
-          "section": "第7条第1項",
-          "quotes": [
-            "別に定める印西市開発事業整備基準"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12485/5_tantoukaitiran.pdf",
-          "title": "市担当課一覧",
-          "section": "開発建築課の担当内容",
-          "quotes": [
-            "開発指導要綱担当課。要綱、整備基準、審査会等の全般事項に関すること。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
       "id": "development-R10",
       "topic": "公式の用途地域・都市計画図の確認先",
-      "threshold": "市公式案内：https://www.city.inzai.lg.jp/0000004836.html ／掲載された地図リンク：https://www2.wagmap.jp/inzai/",
-      "finding": "市が案内する「わが街ガイド」への入口を確認。地番の用途地域、建蔽率、容積率、防火指定、地区計画等は候補地ごとに都市計画課へ照会する。特定敷地の数値は not confirmed。",
+      "excerpt": {
+        "ja": "これは都市計画図への市の案内。地区計画・用途・地番は窓口確認。",
+        "en": "The city provides a planning map entry point. Ask the office about the district plan, use and lot."
+      },
       "sources": [
         {
           "url": "https://www.city.inzai.lg.jp/0000004836.html",
@@ -1754,133 +933,12 @@
       ]
     },
     {
-      "id": "development-R11",
-      "topic": "用途地域だけではなく地区計画も確認",
-      "threshold": "市公表では令和8年8月4日時点で38地区、すべてに地区整備計画",
-      "finding": "用途地域をクリアしても地区整備計画の用途・敷地・壁面・高さ等の制限を別途確認する。千葉ニュータウンに地区計画が存在することは以下の個別計画でも確認できる。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000000440.html",
-          "title": "地区計画",
-          "section": "印西市の地区計画の内容について／地区整備計画",
-          "quotes": [
-            "令和8年8月4日時点で、印西市において決定されている地区計画は38地区あり、全ての地区において地区整備計画が定められています。",
-            "用途の制限",
-            "壁面の位置の制限"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R12",
-      "topic": "大塚三丁目地区地区計画",
-      "threshold": "千葉ニュータウンの個別地区計画が存在",
-      "finding": "計画書・計画図を保存。住宅地区と公益施設地区を一括して業務用地と扱わない。データセンターの許容用途判定は not confirmed。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000000/440/tikukeikaku-8.pdf",
-          "title": "大塚三丁目地区地区計画（計画書）",
-          "section": "名称／地区計画の目標／土地利用の方針",
-          "quotes": [
-            "名 称 大塚三丁目地区地区計画",
-            "本地区は、千葉ニュータウン中央駅の北東約１ｋｍ",
-            "住宅地区は、戸建住宅を主体とした良好な居住環境"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R13",
-      "topic": "鹿黒南業務施設地区地区計画",
-      "threshold": "千葉ニュータウンの個別地区計画が存在。地区区分A・B",
-      "finding": "計画書・計画図を保存。業務施設地区という名称だけでデータセンターを許容用途と判定しない。地区区分と建築物等の用途の制限を照合する。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000000/440/tikukeikaku-9.pdf",
-          "title": "鹿黒南業務施設地区地区計画（計画書）",
-          "section": "名称／地区計画の目標／地区整備計画書・地区の区分",
-          "quotes": [
-            "名 称 鹿黒南業務施設地区地区計画",
-            "本地区は、千葉ニュータウン中央駅の北東約２ｋｍ",
-            "Ａ地区 Ｂ地区"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R14",
-      "topic": "泉野地区地区計画",
-      "threshold": "千葉ニュータウンの個別地区計画が存在。沿道利用地区・業務施設地区",
-      "finding": "計画書・計画図を保存。沿道利用地区と業務施設地区の制限を分けて確認する。データセンターの許容用途判定は not confirmed。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000000/440/tikukeikaku-11.pdf",
-          "title": "泉野地区地区計画（計画書）",
-          "section": "名称／地区計画の目標／土地利用の方針",
-          "quotes": [
-            "名 称 泉野地区地区計画",
-            "千葉ニュータウン中央駅圏は",
-            "沿道利用地区は",
-            "業務施設地区は"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R15",
-      "topic": "地区計画の更新と届出",
-      "threshold": "印西牧の原東地区は令和8年8月4日変更。対象行為は工事着手30日前までに届出",
-      "finding": "市ページの最新計画書を使う。地区計画届出は建築確認と別手続で、制限条例に係る内容は建築確認でも審査対象。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000000440.html",
-          "title": "地区計画",
-          "section": "印西牧の原東地区地区計画を変更しました",
-          "quotes": [
-            "令和8年8月4日付けで印西牧の原東地区地区計画を変更しました。"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000000/440/kyoutuu.pdf",
-          "title": "地区計画運用基準【各地区共通】",
-          "section": "1.届出の手引き p.1／建築制限条例・届出に必要な行為（法第58条の2に係る市手引き）",
-          "quotes": [
-            "工事着手の３０日前までに印西市長宛に届出が必要です。",
-            "建築確認の審査対象となり、適合しない建築物については、建築することができません。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R16",
-      "topic": "印西市は限定特定行政庁",
-      "threshold": "市所管：法第6条第1項第2号のうち木造で地階を除く階数2以下・延べ面積300㎡以下・高さ16m以下、および同項第3号",
-      "finding": "市の建築主事が全規模の建築確認を所管するわけではない。第1号の特殊建築物等、許可を要する場合などは県の分担表を確認する。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000000193.html",
-          "title": "限定特定行政庁の事務の取り扱いについて",
-          "section": "限定特定行政庁としての事務の概要(1)／法第97条の2、法第6条第1項第2号・第3号",
-          "quotes": [
-            "限定特定行政庁となりました。",
-            "木造の建築物（地階を除く階数が3以上であるもの、延べ面積が300平方メートルを超えるもの及び高さが16メートルを超えるものを除く）",
-            "建築基準法第6条第1項第3号に掲げる建築物"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
       "id": "development-R17",
       "topic": "県出先機関所管の建築確認",
-      "threshold": "4階以下かつ延べ面積2,000㎡以下のうち県所管分。非木造で2以上の階数または延べ面積200㎡超等",
-      "finding": "印西市では印旛土木事務所建築課。小規模な非木造データセンターでも市所管と即断しない。特殊建築物・木造・許可案件の詳細条件は公式分担表を参照。",
+      "excerpt": {
+        "ja": "限定特定行政庁の管内で、県所管の行政向け確認申請に限り、4階以下かつ延べ面積2,000 m²以下の区分は県出先機関。構造・用途・提出経路は要確認。",
+        "en": "In a limited-designation municipality, the prefectural field office size band for government-filed, prefecture-jurisdiction applications is at most four storeys AND 2,000 m² gross floor area. Confirm structure, use and filing route."
+      },
       "sources": [
         {
           "url": "https://www.pref.chiba.lg.jp/kenchiku/tetsuzuki/index-1.html",
@@ -1892,24 +950,16 @@
             "県出先機関"
           ],
           "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.pref.chiba.lg.jp/cs-inba/tetsuzuki/kenntiku.html",
-          "title": "建築確認等に関する諸手続について｜印旛土木事務所",
-          "section": "冒頭の管轄説明／建築基準法の所掌範囲(1)",
-          "quotes": [
-            "四街道市・八街市・印西市及び白井市",
-            "4階以下かつ延べ面積が2,000平方メートル以下"
-          ],
-          "retrievedAt": "2026-12-05"
         }
       ]
     },
     {
       "id": "development-R18",
       "topic": "大規模建築物の建築確認",
-      "threshold": "5階以上、または延べ面積2,000㎡超：県庁建築指導課",
-      "finding": "大規模データセンターの行政窓口として県庁建築指導課建築審査班を確認する。実際の計画規模は未指定のため所管の最終確定は not confirmed。",
+      "excerpt": {
+        "ja": "同じ県所管の行政向け区分で5階以上又は延べ面積2,000 m²超は県庁の建築指導課。個別の担当は要確認。",
+        "en": "For the same prefecture-jurisdiction government route, five or more storeys OR over 2,000 m² gross floor area is the headquarters size band. Confirm project-specific responsibility."
+      },
       "sources": [
         {
           "url": "https://www.pref.chiba.lg.jp/kenchiku/tetsuzuki/index-1.html",
@@ -1924,49 +974,12 @@
       ]
     },
     {
-      "id": "development-R19",
-      "topic": "県向け確認申請の提出経路と指定確認検査機関",
-      "threshold": "令和8年4月1日から県建築主事宛て書類は県庁または県出先機関で直接受付",
-      "finding": "古い個別手続ページにある市町村経由の受付記載は、現行の総合窓口案内で照合する。指定確認検査機関への申請を選ぶ場合は当該機関へ確認する。本調査では民間機関の名称・連絡先を推測しない。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/kenchiku/tetsuzuki/index-1.html",
-          "title": "建築物に関する手続の担当窓口及び書類の経由(1)",
-          "section": "冒頭の令和8年4月1日変更案内／建築物の確認申請末尾",
-          "quotes": [
-            "令和8年4月1日から",
-            "建築地の市町村ではなく、千葉県庁又は県の出先機関で直接受け付ける",
-            "指定確認検査機関へ申請する場合は、指定確認検査機関へお問い合わせください。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R20",
-      "topic": "千葉県の規制区域と印西市",
-      "threshold": "令和7年5月26日から県所管域（千葉市・船橋市・柏市を除く）全域を宅地造成等工事規制区域として指定。印西市を含む",
-      "finding": "地目・土地用途だけで対象外にしない。県の印西市別規制区域図も保存。千葉市・船橋市・柏市は各市運用であり、印西市の単独盛土許可を同様に市許可と誤認しない。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/tokei/kaihatsukoui/moridokisei.html",
-          "title": "宅地造成及び特定盛土等規制法（盛土規制法）",
-          "section": "1.規制区域について／法第10条・第26条、規制区域市町村別図",
-          "quotes": [
-            "令和7年5月26日（月曜）に、全域を宅地造成等工事規制区域として指定",
-            "千葉県(千葉市・船橋市・柏市を除く)全体図",
-            "千葉市・船橋市・柏市の盛土規制法に係る運用につきましては、各市にお問合せください。",
-            "印西市"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
       "id": "development-R21",
       "topic": "盛土で崖を生じる場合",
-      "threshold": "高さ1m超の崖を生じる盛土",
-      "finding": "宅地造成等工事規制区域の許可対象規模。崖は水平面に対し30度超、硬岩盤等の定義に注意。",
+      "excerpt": {
+        "ja": "規制区域で高さ1 m超の崖を生じる盛土の区分。崖の定義と施工形状は要確認。",
+        "en": "In a regulated area, one category is fill that creates a cliff over 1 m; confirm the statutory cliff definition and works geometry."
+      },
       "sources": [
         {
           "url": "https://www.pref.chiba.lg.jp/takuchi/morido/documents/moridotebiki.pdf",
@@ -1983,8 +996,10 @@
     {
       "id": "development-R22",
       "topic": "切土で崖を生じる場合",
-      "threshold": "高さ2m超の崖を生じる切土",
-      "finding": "面積が小さくても高さ条件で許可対象となり得る。",
+      "excerpt": {
+        "ja": "規制区域で高さ2 m超の崖を生じる切土の区分。崖の定義と施工形状は要確認。",
+        "en": "In a regulated area, one category is cut that creates a cliff over 2 m; confirm the statutory cliff definition and works geometry."
+      },
       "sources": [
         {
           "url": "https://www.pref.chiba.lg.jp/takuchi/morido/documents/moridotebiki.pdf",
@@ -2000,8 +1015,10 @@
     {
       "id": "development-R23",
       "topic": "盛土・切土を同時に行う場合",
-      "threshold": "高さ2m超の崖を生じる盛土・切土（前記盛土・切土の各条件に該当するものを除く）",
-      "finding": "盛土部分だけでなく切土と一体の崖として判定する。",
+      "excerpt": {
+        "ja": "盛土と切土を同時に行い2 m超の崖を生じる区分は、個別の盛土・切土区分が先に該当しない場合。",
+        "en": "Combined fill and cut creating a cliff over 2 m is a separate category when the individual fill or cut categories do not already cover the works."
+      },
       "sources": [
         {
           "url": "https://www.pref.chiba.lg.jp/takuchi/morido/documents/moridotebiki.pdf",
@@ -2017,8 +1034,10 @@
     {
       "id": "development-R24",
       "topic": "崖を生じない盛土",
-      "threshold": "高さ2m超の盛土（前記の盛土・同時施工条件に該当するものを除く）",
-      "finding": "緩い法面で崖に該当しない場合でも高さで許可対象となり得る。",
+      "excerpt": {
+        "ja": "先行する盛土・同時施工条件に該当しない盛土2 m超は別区分。これらは施工面積・規制区域・みなし許可の判定ではない。",
+        "en": "Fill over 2 m outside the earlier fill/combined categories is a separate category. These height categories do not determine works-area criteria, mapped zone or deemed permits."
+      },
       "sources": [
         {
           "url": "https://www.pref.chiba.lg.jp/takuchi/morido/documents/moridotebiki.pdf",
@@ -2032,184 +1051,12 @@
       ]
     },
     {
-      "id": "development-R25",
-      "topic": "面積による切土・盛土と小規模高さの例外",
-      "threshold": "上記高さ条件に該当しない切土・盛土：面積500㎡超、かつ施工前後の地盤標高差が一部でも30cm超。面積500㎡超でも高さ2m以下・標高差30cm以下なら許可不要の例外",
-      "finding": "面積500㎡以上と誤記しない。面積は盛土・切土をする土地であり、建築延べ面積ではない。その他の適用除外も確認する。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/takuchi/morido/documents/moridotebiki.pdf",
-          "title": "盛土規制法に係る手引",
-          "section": "第2章2.2.1・表2.1 p.2-3、p.2-5、2.3.1 p.2-15／施行令第3条第5号、許可不要工事の説明",
-          "quotes": [
-            "当該盛土又は切土をする土地の面積が500㎡を超え、かつ、盛土又は切土をする前後の地盤面の標高差が30㎝を一部でも超えるもの。",
-            "高さが２ｍ以下で、盛土又は切土をする前後の地盤面の標高の差が30cmを超えない"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R26",
-      "topic": "一時的な土石の堆積",
-      "threshold": "高さ2m超かつ面積300㎡超、またはそれに該当しない面積500㎡超かつ地盤面と土石表面の標高差が一部でも30cm超",
-      "finding": "造成の許可と土石仮置きの判定は分ける。工事に付随する現場・付近の一時堆積等の適用除外は個別確認。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/takuchi/morido/documents/moridotebiki.pdf",
-          "title": "盛土規制法に係る手引",
-          "section": "第2章2.2.1・表2.1 p.2-3／施行令第4条、2.3の許可不要工事",
-          "quotes": [
-            "高さが２ｍを超える土石の堆積であって、当該土石の堆積を行う土地の面積が300㎡を超えるもの",
-            "当該土石の堆積を行う土地の面積が500㎡を超え、かつ、地盤面と土石の表面との標高差が30㎝を一部でも超えるもの。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R27",
-      "topic": "盛土規制法単独の申請・相談窓口",
-      "threshold": "盛土等を行う土地1ha以上：県宅地安全課盛土対策室／1ha未満：印旛地域振興事務所地域環境保全課",
-      "finding": "いずれも開発許可等の対象となるものを除く。1haは許可要否の下限ではなく窓口分担の境界。一般案内には工事内容による例外がある。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/tokei/kaihatsukoui/moridomadoguchi.html",
-          "title": "宅地造成及び特定盛土等規制法（盛土規制法）に関する手続の申請（相談）窓口",
-          "section": "盛土規制法申請・相談窓口1・2、留意事項",
-          "quotes": [
-            "土地の面積が1ヘクタール以上",
-            "土地の面積が1ヘクタール未満",
-            "開発許可等の対象となるものを除く",
-            "工事の内容によっては、申請・相談窓口がこのとおりとならないことがあります。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R28",
-      "topic": "開発許可によるみなし許可",
-      "threshold": "規制区域指定後の法第29条許可による宅地造成・特定盛土等は盛土法第15条第2項のみなし許可。土石の堆積を一律に含めない",
-      "finding": "別の盛土許可申請が不要でも定期報告・中間検査・標識掲示等は残る。印西市でのみなし許可等は市所管、該当性の判断相談は県宅地安全課開発指導班。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/takuchi/morido/documents/moridotebiki.pdf",
-          "title": "盛土規制法に係る手引",
-          "section": "第2章2.4 p.2-21／盛土規制法第15条第2項",
-          "quotes": [
-            "当該宅地造成又は特定盛土等に関する工事については、第十二条第一項の許可を受けたものとみなす。",
-            "定期報告",
-            "中間検査の受検",
-            "標識の掲示"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.pref.chiba.lg.jp/takuchi/kaihatukoui/kaisetsu-minashi.html",
-          "title": "開発許可による盛土規制法のみなし許可について",
-          "section": "申請（相談）窓口・市所管区域",
-          "quotes": [
-            "以下の市は各市がみなし許可等を行っています",
-            "県宅地安全課開発指導班で行います",
-            "印西市"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R29",
-      "topic": "農地法第4条・第5条の手続",
-      "threshold": "自ら転用する場合は第4条。転用目的の所有権等設定・移転を伴う場合は第5条",
-      "finding": "第5条は原則譲渡人等・譲受人等の共同申請。一時的な転用も手続が必要。データセンターという名称に基づく面積免除は not confirmed。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/noushin/tetsuzuki/documents/tenyoujimushishinn.pdf",
-          "title": "農地転用関係事務指針（令和8年4月）",
-          "section": "第2・1(1)許可申請者 p.10／農地法第4条・第5条",
-          "quotes": [
-            "法第４条の許可申請者",
-            "農地を転用しようとする者。",
-            "申請は、両者の連名による共同申請となる"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.city.inzai.lg.jp/0000011612.html",
-          "title": "農地転用許可申請について",
-          "section": "農地転用許可制度",
-          "quotes": [
-            "農地を一時的に転用する場合も手続きが必要となります。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R30",
-      "topic": "印西市の農地転用許可権者と申請窓口",
-      "threshold": "許可権者は千葉県知事。印西市農業委員会を経由。県内の移譲市は千葉市・流山市・我孫子市",
-      "finding": "市農業委員会が受付・審査することと、市が許可権者であることを混同しない。知事宛て申請書類は農業委員会経由で2通提出。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/noushin/tetsuzuki/documents/tenyoujimushishinn.pdf",
-          "title": "農地転用関係事務指針（令和8年4月）",
-          "section": "第2・1(2)〜(3) pp.11〜12、注5・注6／第4条・第5条許可権限表",
-          "quotes": [
-            "知 事 ○ 農地を転用する場合[注１～４]",
-            "本県内には該当する市町村はない。",
-            "権限が移譲された市（千葉市・流山市・我孫子市）",
-            "知事宛てに農業委員会経由で２通提出する。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R31",
-      "topic": "印西市農業委員会の許可申請受付・審査",
-      "threshold": "総会審議案件は当月25日まで。25日が土曜・祝日は24日、日曜は23日",
-      "finding": "申請者出席の審査会で内容確認、総会で審査・採決。郵送不可。具体的な当月日程は市の最新日程表で確認する。市街化区域の届出にも同じ締切を自動適用しない。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000011612.html",
-          "title": "農地転用許可申請について",
-          "section": "受付期間／審査会／総会",
-          "quotes": [
-            "総会で審議される案件の受付は、その月の25日までです。",
-            "25日が土曜日または祝日の場合は24日、25日が日曜日の場合は23日",
-            "郵送での受付はできません",
-            "申請者出席のもと、申請内容を確認",
-            "申請内容の審査、採決"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R32",
-      "topic": "市街化区域内の農地転用届出",
-      "threshold": "あらかじめ農業委員会に届け出た場合は許可不要。第4条第1項第7号・第5条第1項第6号",
-      "finding": "届出が適法に受理され、受理通知書が交付される前は転用に着手できない。面積の2ha・4haによる許可審査区分と区別する。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/noushin/tetsuzuki/documents/tenyoujimushishinn.pdf",
-          "title": "農地転用関係事務指針（令和8年4月）",
-          "section": "第3 p.63／農地法第4条第1項第7号、第5条第1項第6号",
-          "quotes": [
-            "あらかじめ農業委員会に届け出た場合には許可不要となる。",
-            "受理通知書の交付までの間は転用行為に着手できない"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
       "id": "development-R33",
       "topic": "農地転用の面積による審査分担・大臣協議",
-      "threshold": "2ha以下：農業事務所審査／2ha超：県農地・農村振興課審査／4ha超：農林水産大臣（関東農政局長）へ事前協議（地域整備法による場合を除く）",
-      "finding": "2ha・4haは一般的な許可免除の境界ではない。4ha超も知事許可事案であり、直ちに大臣許可に切り替わるという整理ではない。同一事業の集計・複数農業事務所にまたがる申請も指針で確認。",
+      "excerpt": {
+        "ja": "2 haは県内審査分担、4 ha超は原則大臣協議。いずれも許可免除面積ではない。",
+        "en": "2 ha divides review work within the prefecture; over 4 ha generally requires ministerial consultation. Neither is a permit exemption."
+      },
       "sources": [
         {
           "url": "https://www.pref.chiba.lg.jp/noushin/tetsuzuki/documents/tenyoujimushishinn.pdf",
@@ -2228,8 +1075,10 @@
     {
       "id": "development-R34",
       "topic": "農業委員会ネットワーク機構への意見聴取",
-      "threshold": "転用面積30a超の場合や農業委員会が必要と認める場合",
-      "finding": "許可の要否ではなく審査経路に影響する面積基準。",
+      "excerpt": {
+        "ja": "転用面積30 a超等は意見聴取の枠組み。許可免除ではない。",
+        "en": "Conversion over 30 a, among other cases, triggers an opinion-seeking process, not an exemption."
+      },
       "sources": [
         {
           "url": "https://www.pref.chiba.lg.jp/noushin/tetsuzuki/documents/tenyoujimushishinn.pdf",
@@ -2245,8 +1094,10 @@
     {
       "id": "development-R35",
       "topic": "農用地区域の確認・農振除外",
-      "threshold": "農用地区域内を農業以外の用途へ転用する場合は事前に除外手続を確認",
-      "finding": "地番ごとの指定を農政課に照会。農地転用許可と農振除外は別手続であり、変更願を提出すれば必ず除外されるわけではない。データセンター計画の除外見込みは not confirmed。",
+      "excerpt": {
+        "ja": "農用地区域内の転用では、事前の農振除外の手続を確認。農地転用と別。",
+        "en": "For conversion within an agricultural-use area, ask about prior removal from agricultural designation, separately from farmland conversion."
+      },
       "sources": [
         {
           "url": "https://www.city.inzai.lg.jp/0000020428.html",
@@ -2262,326 +1113,12 @@
       ]
     },
     {
-      "id": "development-R36",
-      "topic": "景観計画区域",
-      "threshold": "印西市全域。一般地区・国道464号沿道地区に区分",
-      "finding": "千葉ニュータウン全域を同じ沿道地区と扱わず、計画図で境界を確認する。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000007/7683/3.pdf",
-          "title": "印西市景観計画 第3章 良好な景観の形成のための行為の制限に関する事項",
-          "section": "(2)景観計画区域の区分 pp.13〜15",
-          "quotes": [
-            "印西市全域（景観計画区域）",
-            "「国道464号沿道地区」とし、その他の区域を「一般地区」"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R37",
-      "topic": "建築物の景観届出規模",
-      "threshold": "一般地区：高さ13m超または延べ面積500㎡以上。国道464号沿道地区：戸建住宅を除くすべて",
-      "finding": "新築・増築・改築・移転、外観変更の修繕・模様替・色彩変更を確認。データセンター建築物は戸建住宅の除外を使えない。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000007683.html",
-          "title": "印西市景観計画・印西市景観条例について",
-          "section": "届出対象行為について・建築物の行／条例第10条別表、景観法第16条",
-          "quotes": [
-            "高さ13m超または延べ面積500平方メートル以上",
-            "戸建住宅を除く全てのもの"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R38",
-      "topic": "工作物・開発行為等の景観届出",
-      "threshold": "煙突・高架水槽・貯蔵施設等：一般は高さ13m超または築造面積500㎡以上、沿道は高さ10m超または築造面積250㎡以上。擁壁・塀・柵：高さ2m超かつ長さ30m超",
-      "finding": "建物のほか設備・煙突・タンク・外周壁も個別確認。工作物の定義・電気通信線路等の除外は規則第2条を確認。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000007683.html",
-          "title": "印西市景観計画・印西市景観条例について",
-          "section": "届出対象行為について・工作物各行／条例第10条別表、施行規則第2条",
-          "quotes": [
-            "高さ13m超または築造面積500平方メートル以上",
-            "高さ10m超または築造面積250平方メートル以上",
-            "高さ2m超かつ長さ30m超"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R39",
-      "topic": "開発行為・伐採・屋外堆積の景観届出",
-      "threshold": "開発行為・木竹伐採：区域面積500㎡以上。屋外堆積：区域面積500㎡以上または高さ2m超",
-      "finding": "都市計画法の許可と景観届出の条件を別に評価する。盛土法の面積500㎡超と混同しない。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000007683.html",
-          "title": "印西市景観計画・印西市景観条例について",
-          "section": "届出対象行為について・開発行為／屋外堆積／木竹の伐採／条例第9条・第10条別表",
-          "quotes": [
-            "区域面積500平方メートル以上",
-            "区域面積500平方メートル以上または堆積の高さ2m超"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R40",
-      "topic": "景観の事前協議・届出の期限",
-      "threshold": "届出は工事着手30日前まで。事前協議は届出予定日の30日前までに開始",
-      "finding": "開発事業指導要綱の事前協議と景観条例の事前協議を別に工程化する。形態・意匠・色彩の適合性も確認する。日数の機械的加算だけで着工日を確約しない。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000007683.html",
-          "title": "印西市景観計画・印西市景観条例について",
-          "section": "景観法・印西市景観条例に基づく届出について・届出の概要",
-          "quotes": [
-            "届出は工事着手の30日前までに、事前協議は届出をしようとする日の30日前まで"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000007/7683/kisoku.pdf",
-          "title": "印西市景観条例施行規則",
-          "section": "第6条第4項（条例第12条の事前協議）",
-          "quotes": [
-            "３０日前までに開始するものとする。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R41",
-      "topic": "市開発事業整備基準の緑化",
-      "threshold": "戸建住宅の宅地分譲開発以外：事業区域面積の5％以上を区域内緑地として確保",
-      "finding": "開発指導要綱対象のデータセンター計画では市の緑化計画を確認。県緑化協定・地区計画等の別基準があれば5％だけで足りると判定しない。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12485/3_seibikijyun.pdf",
-          "title": "印西市開発事業指導要綱整備基準",
-          "section": "3.緑化計画・公園(1)① p.5/26",
-          "quotes": [
-            "緑化計画（戸建住宅の宅地分譲開発以外の場合）",
-            "事業区域内に事業区域面積の５％以上の緑地を設ける"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R42",
-      "topic": "県自然環境保全条例の緑化協定",
-      "threshold": "工場用地・その他の用地1ha以上、住宅用地10ha以上。その他の用地の緑地率は事業敷地内10％以上",
-      "finding": "県・市町村・事業者の三者協定。条例第26条は知事が緑化協定を締結できる旨の規定であり、面積だけで一律の法定許可義務とは扱わない。データセンターが「その他の用地」か工場用地かの分類は not confirmed。工場用地の場合の基準を他用途へ流用しない。市基準も確認する。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/shizen/kankyouhozen/documents/rk-jorei.pdf",
-          "title": "千葉県自然環境保全条例・施行規則（緑化協定関係抜粋）",
-          "section": "条例第26条、施行規則第42条",
-          "quotes": [
-            "土地の緑化に関する協定を締結することができる。",
-            "一 工場用地１ヘクタール",
-            "二 住宅用地10ヘクタール",
-            "三 その他の土地１ヘクタール"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.pref.chiba.lg.jp/shizen/kankyouhozen/ryokuka.html",
-          "title": "緑化協定",
-          "section": "1.緑化協定について、2.対象となる用地、3.緑地基準・ア.緑地率",
-          "quotes": [
-            "企業・県・市町村の三者による緑化協定",
-            "その他の用地事業敷地内10パーセント以上"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R43",
-      "topic": "環境保全条例・騒音振動対策と設置届出",
-      "threshold": "特定施設の設置は原則、届出受理から30日経過後",
-      "finding": "開発指導要綱は騒音規制法・振動規制法・市環境基本条例・市環境保全条例の遵守を要求。冷却設備・送風機・発電機等を設備仕様ごとに確認し、規制基準を遵守する。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12485/2_R8_sidouyoukou.pdf",
-          "title": "印西市開発事業指導要綱（条文・様式のみ）",
-          "section": "第9条第1項第1号〜第6号",
-          "quotes": [
-            "印西市環境基本条例",
-            "印西市環境保全条例"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.city.inzai.lg.jp/0000009552.html",
-          "title": "騒音・振動に係る特定施設の設置の届出について",
-          "section": "規制基準の遵守／届出について・新たに特定施設を設置しようとする者",
-          "quotes": [
-            "特定施設を設置する者は、規制基準を遵守しなければなりません。",
-            "届出が受理された日から30日を経過した後でなければ",
-            "特定施設を設置することは原則できません"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R44",
-      "topic": "データセンター関連設備の市条例特定施設早見表",
-      "threshold": "市条例の騒音欄：冷凍機7.5kW以上、送風機3.75kW以上、クーリングタワー0.75kW以上、ディーゼルエンジン7.5kW以上",
-      "finding": "設備の能力・適用法令・電気工作物等の対象外規定を確認。早見表だけで最終判定せず市へ照会する。騒音規制法対象施設は市条例の騒音届出が不要とする注記がある。敷地全体のIT電力をこれらの設備能力閾値に代入しない。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000009/9552/tokuteishisetsuichiran.pdf",
-          "title": "騒音・振動関係法令の特定施設早見表",
-          "section": "騒音・印西市環境保全条例欄の冷凍機／送風機／クーリングタワー／デイーゼルエンジン行、注記・対象外施設（引用の列順は騒音法・市騒音条例・振動法・市振動条例）",
-          "quotes": [
-            "冷凍機（エアコン室外機等） ー ≧7.5㎾ ー ≧7.5㎾",
-            "送風機 ≧7.5㎾ ≧3.75㎾ ー ≧3.75㎾",
-            "クーリングタワー ≧7.5㎾ ≧0.75㎾ ー ー",
-            "デイーゼルエンジン ー ≧7.5㎾ ー ー",
-            "電気工作物",
-            "騒音規制法の特定施設に該当する場合は、市条例の騒音に係る特定施設の届出は不要です。",
-            "具体的な該当の判断に当たっては、法令本文等を確認ください。不明な場合は市に確認ください。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R45",
-      "topic": "中高層建築物等指導要綱",
-      "threshold": "低層住居専用：地上3階以上または軒高7m超／中高層住居専用・住居・準住居：高さ10m超／近隣商業・準工業・工業・工業専用および調整区域：15m超／商業：20m超／確認申請を要する工作物：市全域で15m超",
-      "finding": "関係法令の手続前に標識板、周辺住民への事業説明、説明経過・結果の市長報告を確認する。高さの許容上限ではなく手続適用の閾値。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000000/159/tyuukousou.pdf",
-          "title": "印西市中高層建築物等指導要綱",
-          "section": "第2条の表、第3条・第4条（掲載冊子p.27）",
-          "quotes": [
-            "第１種低層住居専用地域第２種低層住居専用地域地上３階以上の建築物軒の高さが７ｍを超える建築物",
-            "第１種中高層住居専用地域第２種中高層住居専用地域第１種住居地域第２種住居地域準住居地域高さが１０ｍを超える建築物",
-            "近隣商業地域準工業地域工業地域工業専用地域高さが１５ｍを超える建築物",
-            "商業地域高さが２０ｍを超える建築物",
-            "市街化調整区域高さが１５ｍを超える建築物",
-            "市全域工作物確認申請を必要とする工作物のうち高さが１５ｍを超えるもの",
-            "説明の経過及び結果について、書面（別記２）により市長に報告"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R46",
-      "topic": "外部搬入土砂の土地埋立て・一時堆積条例",
-      "threshold": "対象となる埋立て等200㎡以上500㎡未満は事前届出。500㎡以上は原則許可、許認可採取場の採取土砂のみを用いる場合は届出",
-      "finding": "盛土法の許可・みなし許可とは別に、市の土壌汚染防止条例を評価する。外部搬入土砂の区域、隣接事業の合算、適用除外を確認する。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000006/6626/zando060329.pdf",
-          "title": "印西市土地の埋立て等による土壌の汚染及び災害の発生の防止に関する条例（残土条例）申請の手引き",
-          "section": "B.事業区域・対象事業／条例第9条第1項〜第3項（pp.26〜27）",
-          "quotes": [
-            "その事業場以外から搬入する土砂等で埋立て等を行う区域が対象",
-            "特定事業区域の面積が２００平方メートル以上５００平方メートル未満",
-            "あらかじめ市長の許可を受けなければならない。",
-            "採取場から採取された土砂等のみを用いて行うもの"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R47",
-      "topic": "土地埋立て条例の事前協議・土砂制限",
-      "threshold": "500㎡以上の対象事業は許可・届出の前に事前協議と隣接土地所有者の承諾を確認",
-      "finding": "採取土砂のみと残土の手続を分ける。改良土（再生土）・埋立て資材・廃棄物等による埋立てを禁止する市の説明がある。実際の使用土砂と例外への該当性は not confirmed。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000006626.html",
-          "title": "土地の埋立て等による土壌の汚染及び災害の発生の防止に関する条例について",
-          "section": "旧条例と新条例の主な変更点（抜粋）／条例第7条・第10条・第11条に係る市説明",
-          "quotes": [
-            "改良土（再生土）、埋立て資材、廃棄物等による埋立てを禁止",
-            "特定事業区域に隣接する土地所有者のすべての承諾",
-            "届出または許可申請の前に事前協議が必要"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "development-R48",
-      "topic": "県環境影響評価条例の宅地開発事業",
-      "threshold": "施行規則別表第一・十三イ：開発区域50ha以上／十三ロ：75ha以上。複合開発構成事業・関連対象事業の欄は各25ha・37.5ha",
-      "finding": "イは主に住宅・工場・研究施設の設置目的、ロはそれ以外の目的。データセンターの分類は not confirmed。小さい方の数値を一般的な単独事業のアセスメント下限と誤認しない。複合・関連事業や附帯発電施設等も県に相談する。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/kansei/eikyouhyouka/jourei/documents/beppyo-dai1.pdf",
-          "title": "千葉県環境影響評価条例施行規則 別表第一",
-          "section": "別表第一（第2条〜第4条）十三・宅地開発事業イ／ロ p.13/19",
-          "quotes": [
-            "主として住宅、工場又は研究施設の設置の用に供する目的",
-            "開発区域の面積が五十ヘクタール以上であるもの",
-            "開発区域の面積が七十五ヘクタール以上であるもの",
-            "開発区域の面積が二十五ヘクタール以上であるもの",
-            "開発区域の面積が三十七・五ヘクタール以上であるもの"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.pref.chiba.lg.jp/kansei/eikyouhyouka/jourei/eikyouhyoukagaiyou.html",
-          "title": "環境影響評価とは",
-          "section": "2.千葉県環境影響評価条例の対象事業",
-          "quotes": [
-            "第四欄については、複数の開発事業を実施する事業である複合開発構成事業及び関連対象事業の事業規模"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-W01",
-      "topic": "印西市の上水道事業者・担当区域",
-      "threshold": "3事業者。市営・千葉県営・長門川水道企業団。地番単位の担当はnot confirmed。",
-      "finding": "市内は印西市営水道、千葉県営水道、長門川水道企業団の3事業者。市の一覧では、市営は木下、小林北、松崎台など、県営は泉野、鹿黒南、中央北・中央南、原、牧の原など、長門川は笠神の一部、安食卜杭、将監などが掲載される。これは代表例で、給水区域一覧表に「一部」がある町域や、本文と一覧の範囲表記に違いがある場所を町名だけで確定しない。敷地未指定のため担当事業者の確定はnot confirmed。候補地の地番・位置を各事業者に照合する。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000000913.html",
-          "title": "印西市内の水道事業【市営・県営・長門川水道企業団】",
-          "section": "印西市内の水道事業／給水区域一覧表（事業者別・五十音順）／各事業者の説明（節番号なし）",
-          "quotes": [
-            "3事業者",
-            "木下、木下南一丁目～二丁目",
-            "松崎台一丁目～二丁目",
-            "泉、泉野、内野、大塚、小倉台、鹿黒南",
-            "中央北、中央南",
-            "牧の原",
-            "笠神（一部）",
-            "安食卜杭",
-            "将監"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
       "id": "utilities-W02",
       "topic": "計画給水区域と実際の給水可能性",
-      "threshold": "敷地別の給水量・圧力・引込可否：not confirmed",
-      "finding": "令和4年3月の市水道ビジョンは、計画給水区域内でも配水管未整備の区域、および3事業のどれにも属さない区域の存在を記載する。これは同計画時点の説明であり、今日の個別敷地の未給水判定には転用しない。敷地の給水量・圧力・配管延伸可否はnot confirmed。",
+      "excerpt": {
+        "ja": "令和4年3月の市水道ビジョンは計画区域内の未整備区域と事業区域外を記載。地番別の事業者・引込・給水量・圧力は不明。",
+        "en": "The March 2022 city water vision describes undeveloped areas within planned supply zones as well as areas outside providers’ zones. Provider, connection, flow and pressure at this site are unknown."
+      },
       "sources": [
         {
           "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000014/14174/inzaishisuidoubijyonkaiteiban_R4.3.pdf",
@@ -2596,63 +1133,12 @@
       ]
     },
     {
-      "id": "utilities-W03",
-      "topic": "印西市営水道の新規給水装置工事申請",
-      "threshold": "申請書と副本：A3両面。新設：建築確認書写し。大口使用量の協議閾値：not confirmed。",
-      "finding": "市営の新設では給水装置工事申請書と副本をA3両面で提出し、建築確認書の写しを添付する。申請書検査、納付書発行、入金確認後の承認を経て、工事検査時に工事完了検査兼工事検査申請書、承認済申請書写し、給水開始申請書、メーター出庫申請書を提出する。分岐工事には道路関係の別手続が掲載される。市営の大口需要に固有の数量閾値はnot confirmed。県営の5m³/日を市営へ転用しない。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000011279.html",
-          "title": "給水装置工事申請の流れなどについて",
-          "section": "2.(1)工事申請、2.(2)承認が下りるまでの流れ、2.(3)検査申請",
-          "quotes": [
-            "給水装置工事申請書 （注意）A3両面としてください。",
-            "【新設】 建築確認書（写）",
-            "入金が確認できましたら",
-            "工事完了検査兼工事検査申請書",
-            "給水開始申請書",
-            "メーター出庫申請書"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.city.inzai.lg.jp/0000011279.html",
-          "title": "給水装置工事申請の流れなどについて",
-          "section": "1.(1)工事申請",
-          "quotes": [
-            "道路占用許可申請書",
-            "道路工事等協議書"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-W04",
-      "topic": "市の開発事業に関する一般事前協議",
-      "threshold": "事業区域500m²以上、その他市長が必要と認めるもの。水使用量の閾値ではない。",
-      "finding": "別途、市開発事業指導要綱は事業区域500m²以上等を対象とし、第4条の適用除外を除いて、開発・建築等の申請前に市長との事前協議を求める。第7条の公共公益施設整備基準も別に存在する。この500m²は一般の開発事業の基準で、水道の大口需要閾値ではなく、個別事業の水道・下水道技術協議の完了を意味しない。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000002234.html",
-          "title": "印西市開発事業指導要綱",
-          "section": "第2条第6号、第3条、第4条、第5条第1項、第7条",
-          "quotes": [
-            "事業区域が500平方メートル以上のもの",
-            "その他市長が特に必要と認めるもの",
-            "この要綱を適用しない。",
-            "あらかじめ市長と事前協議を行わなければならない。",
-            "別に定める印西市開発事業整備基準"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
       "id": "utilities-W05",
       "topic": "千葉県営水道の大口・建築給水事前協議",
-      "threshold": "計画一日最大給水量5m³以上。配水管布設を伴わない宅地造成（公共用地等を除く）1,000m²以上等。",
-      "finding": "県営区域では、計画一日最大給水量5m³以上を使用すると見込まれる建築物が事前協議対象。一定規模の建築物、特殊業態、配水管布設を伴わない公共用地等を除く1,000m²以上の宅地造成、その他当局が必要と認める場合も対象。DCを業態別表の「事務所」等へ独自分類しない。工事場所担当事務所・支所の給水装置課に電話連絡し、印西の県営区域では千葉ニュータウン支所へ地域担当を確認する。",
+      "excerpt": {
+        "ja": "県営水道の建築時の事前協議例は計画一日最大給水量5 m³以上。県営区域と実際の需要量は要確認。供給承諾ではない。",
+        "en": "Prefectural water guidance includes a planned maximum daily demand of at least 5 m³ as a building consultation trigger. Confirm provider area and demand; this is not supply approval."
+      },
       "sources": [
         {
           "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/tetsuzuki/jousuidou/jizenkyougi.html",
@@ -2665,88 +1151,16 @@
             "工事場所を受け持つ水道事務所または支所の給水装置課"
           ],
           "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.pref.chiba.lg.jp/suidou/gyoumu/s-jimusho/chibant.html",
-          "title": "船橋水道事務所千葉ニュータウン支所",
-          "section": "受持ち区域（節番号なし）",
-          "quotes": [
-            "印西市（千葉県営水道の給水区域内に限る）"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-W06",
-      "topic": "県営水道の大口給水事前協議提出情報",
-      "threshold": "計画一日最大給水量m³/日、冷却塔設備の有無・ℓ/min、取出口径、計画量水器等。",
-      "finding": "第1号様式には名称・用途、敷地・延床面積、給水希望年月日、給水方法、取出口径、計画量水器、冷却塔設備の有無とℓ/min、計画一日最大給水量と使用水量算出根拠の欄がある。添付図書は案内図、建築工事計画図書、土地利用・宅地造成図、確認済証写し、既設給水栓図と1/500管網図、廃止証明書、開発協議書、給水立面図・水理計算書等で、既設・廃止等のない計画の提出要否は担当と調整する。配水管工事に係る追加資料も基準に記載される。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/suidou/souki/tetsuzuki/documents/jizenkyogi.pdf",
-          "title": "給水に係る事前協議申請書（第1号様式）",
-          "section": "第1号様式・記入欄／備考2 添付図書、PDF p.1",
-          "quotes": [
-            "建築物の用途",
-            "給水希望年月日",
-            "計画給水管取出口径",
-            "冷却塔設備",
-            "ℓ/min",
-            "計画一日最大給水量",
-            "使用水量の算出根拠"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/tetsuzuki/documents/5tetuzuki_1.pdf",
-          "title": "給水装置工事施行基準 5 手続き",
-          "section": "5.2第2項、印刷Ⅲ-5-2／PDF p.2",
-          "quotes": [
-            "事前協議の申請に伴う提出書類",
-            "既設給水栓図面写し及び1/500管網図写し",
-            "その他千葉県企業局が必要と認める図書（給水立面図・水理計算書等）",
-            "建築物に係る配水管布設工事にあっては給水装置工事に係る協議回答書写し"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-W07",
-      "topic": "県営水道の新規給水工事・給水契約",
-      "threshold": "新設等の承認申請、設計審査、竣工検査、給水契約申込。",
-      "finding": "指定給水装置工事事業者に工事を依頼する。県営の新設等には承認申請書と設計・精算書による設計審査が必要で、事前協議を行った場合は回答書を添付する。竣工検査と給水契約申込を行う。給水装置の新設・改造費用は利用者負担。個別DCの加入・開発負担金や工事費の額、確保できる水量はnot confirmed。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/tetsuzuki/documents/5tetuzuki_1.pdf",
-          "title": "給水装置工事施行基準 5 手続き",
-          "section": "5.3第1・2項（印刷Ⅲ-5-2〜3／PDF pp.2〜3）、5.7（印刷Ⅲ-5-4／PDF p.4）",
-          "quotes": [
-            "局長の承認を受けなければならない。",
-            "設計・精算書",
-            "給水に係る事前協議を行ったものについては、その回答書を添付すること。",
-            "給水契約申込書"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/kyuusuisouchi.html",
-          "title": "給水装置について",
-          "section": "給水装置はお客様（建物の所有者または使用者）の財産のひとつです／水道工事は指定給水装置工事事業者へ（節番号なし）",
-          "quotes": [
-            "企業局の指定を受けた指定給水装置工事事業者",
-            "新設、改造、修理の費用は、お客様の負担になります。"
-          ],
-          "retrievedAt": "2026-12-05"
         }
       ]
     },
     {
       "id": "utilities-W08",
       "topic": "県営水道管路図のオンライン公開と窓口確認",
-      "threshold": "オンライン閲覧は無料、利用者情報・メール認証、1回30分、フリーメール不可。",
-      "finding": "県営水道の水道管管理図はオンライン閲覧が可能で、窓口閲覧だけではない。利用者情報入力とメール認証後に1回30分閲覧でき、フリーメールは使えない。システム利用は無料（利用端末・通信費等は利用者負担）。表示は県営区域内の配水・給水管の位置・口径、水道メーター位置等。利用できない場合は地域担当事務所・支所窓口で確認し、電話・FAXによる埋設調査は対応しない。公式ページに掲載された閲覧入口は https://www.kanroeturan.pref.chiba.lg.jp/view/ 。認証・個人情報送信は今回実施していない。",
+      "excerpt": {
+        "ja": "県営管路閲覧は無料・メール認証・利用開始後30分、フリーメール不可。図面は現地の証明ではない。",
+        "en": "Prefectural pipe-map access is free, requires email authentication, lasts 30 minutes from login and excludes free email services. Maps do not prove field conditions."
+      },
       "sources": [
         {
           "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/etsuran.html",
@@ -2777,62 +1191,12 @@
       ]
     },
     {
-      "id": "utilities-W09",
-      "topic": "県営水道管路図の非公開情報・限界",
-      "threshold": "口径450mm以上等はオンライン非提供。給水装置図面は所有者・代理人に窓口提供。",
-      "finding": "給水装置図面はインターネット公開されず、所有者・代理人に地域担当窓口で提供される。取水・導水・浄水施設、および口径450mm以上等の管路はシステム非提供で窓口確認が必要。図は現地を証明せず現況と違う可能性があり、図面内容の問い合わせもメール・FAX・電話では対応しない。公開図からDCの供給余力・水圧・冷却需要充足を確定しない。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/eturan-qanda.html",
-          "title": "管路情報閲覧システムQ&A",
-          "section": "Q7・Q8・Q14・Q16",
-          "quotes": [
-            "給水装置図面等の公開はいたしません。",
-            "所有者及び代理人に対してのみ",
-            "大口径（口径450mm以上）管路等の情報提供は行っておりません。",
-            "メール、ファックス及び電話での問い合わせには対応しておりません。"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/etsuran.html",
-          "title": "水道管路情報の閲覧について",
-          "section": "注意事項（節番号なし）",
-          "quotes": [
-            "図面はイメージ図であり現地を証明するものではありません",
-            "現況とは異なる場合があります。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-W10",
-      "topic": "長門川水道企業団の新規給水・開発事前協議",
-      "threshold": "事前申込・承認、開発行為等の事前協議。大口水量の数量閾値：not confirmed。",
-      "finding": "給水条例第5条は新設等の事前申込と企業長の承認、第7条は給水区域内の開発行為等について給水方法・費用負担・維持管理の事前協議と同意を求める。第6条により区域内でも未布設・水圧で給水困難なら申込を保留できる。工事費は原則申込者負担で、指定事業者等による工事、事前設計審査と竣工検査がある。大口需要量の数量閾値はnot confirmed。",
-      "sources": [
-        {
-          "url": "http://www.nagatogawa.jp/055reiki/reiki_honbun/x291RG00000067.html",
-          "title": "長門川水道企業団給水条例",
-          "section": "第5条、第6条、第7条、第8条、第9条第1・2項",
-          "quotes": [
-            "あらかじめ企業長に申し込み、その承認を受けなければならない。",
-            "配水管を布設していない個所又は水圧の関係により給水が困難",
-            "その給水方法、費用負担、施設の維持管理等について、あらかじめ協議し、企業長の同意を得なければならない。",
-            "当該給水装置を新設、改造、修繕又は撤去する者の負担",
-            "あらかじめ企業長の設計審査",
-            "工事竣工後に企業長の工事検査"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
       "id": "utilities-W11",
       "topic": "長門川水道企業団の加入・大口径照会・申請様式",
-      "threshold": "25mm以上の口径希望は企業団へ照会。個別負担金・取り出し工事費：not confirmed。",
-      "finding": "利用者案内は新規加入申込書・加入負担金・取り出し工事費を必要とし、25mm以上の口径希望は企業団へ問い合わせるよう記載する。これは口径照会の基準で、給水能力や大口水量基準ではない。事業者案内は新規加入申込書、量水器請求書、竣工検査依頼書、給水装置工事申込書を掲載する。小口径向け掲載額をDCへ転用せず、個別負担金額はnot confirmed。",
+      "excerpt": {
+        "ja": "長門川水道企業団の案内では希望口径25 mm以上を照会。担当区域・口径・個別費用は未確認。",
+        "en": "The Nagatogawa water enterprise guidance asks for an inquiry at a requested diameter of 25 mm or more. Provider area, diameter and project charges are unestablished."
+      },
       "sources": [
         {
           "url": "http://www.nagatogawa.jp/04general/index.html",
@@ -2843,267 +1207,16 @@
             "口径２５ミリメートル以上の口径をご希望のかたは、企業団へお問合せください。"
           ],
           "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "http://www.nagatogawa.jp/05enterpriser/index.html",
-          "title": "長門川水道企業団 事業者の方へ",
-          "section": "給水装置工事申請書の様式のダウンロード（節番号なし）",
-          "quotes": [
-            "給水装置新規加入申込書",
-            "量水器請求書",
-            "竣工検査依頼書",
-            "給水装置工事申込書"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-W12",
-      "topic": "市営・長門川の管路図公開／窓口閲覧規則",
-      "threshold": "not confirmed",
-      "finding": "印西市営水道と長門川水道企業団について、管路図が一般オンライン公開なのか、窓口限定なのか、その閲覧資格・手続はnot confirmed。公開なし・窓口限定とは断定しない。市営はO01、長門川はO08に確認し、県営の公開ルールを両者へ転用しない。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000011279.html",
-          "title": "給水装置工事申請の流れなどについて",
-          "section": "冒頭／1.(4)（確認済資料。管路図閲覧規則を確認する根拠ではない）",
-          "quotes": [
-            "印西市上下水道部水道課までご連絡ください。"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "http://www.nagatogawa.jp/05enterpriser/index.html",
-          "title": "長門川水道企業団 事業者の方へ",
-          "section": "問い合わせ先（確認済資料。管路図閲覧規則を確認する根拠ではない）",
-          "quotes": [
-            "TEL 0476-33-7718"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-S01",
-      "topic": "公共下水道排水設備の計画確認と大規模雨水資料",
-      "threshold": "計画確認申請2部。完了届は工事完了後5日以内。",
-      "finding": "排水設備の新設・増設・改造には計画確認申請が必要で、指定下水道工事店が手続する。計画確認申請は2部。案内・平面・縦断・配管立面図、材料調書・工程表、対象設備の阻集器計算・構造図等を添付し、大規模開発物件は雨水縦断面図、雨水抑制計算書、抑制施設構造図も求められる。完了届は工事完了後5日以内、下水道使用開始届は完了届と併せて提出する。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000002079.html",
-          "title": "排水設備工事に関する様式",
-          "section": "冒頭／1.排水設備等計画確認申請書 添付(1)〜(5)／2.工事完了届／3.使用開始届",
-          "quotes": [
-            "排水設備等計画確認申請手続きが必要です。",
-            "印西市指定下水道工事店が行います",
-            "2部提出してください。",
-            "雨水縦断面図、雨水抑制計算書及び抑制施設構造図",
-            "5日以内に届出てください。",
-            "工事完了届と合わせて市に提出してください。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-S02",
-      "topic": "公共ます新設・地区別雨水相談",
-      "threshold": "物件設置許可。地区別雨水整備方法は窓口確認。費用は原因者負担。",
-      "finding": "汚水・雨水の公共ます新設には物件設置許可が必要。雨水の整備方法は地区によって異なるため下水道課窓口で確認してから申請し、設置費用は原因者負担。ます・取付管の敷設は千葉北部地区公共下水道設計基準・標準図によるとし、基準・標準図は下水道課で閲覧できる。敷地ごとの接続先・雨水放流先はnot confirmed。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000001411.html",
-          "title": "公共ますの設置について",
-          "section": "冒頭／2.添付書類等及び留意点・1 物件設置許可申請書",
-          "quotes": [
-            "新しく公共ます（汚水・雨水）等を設置するには、物件設置許可申請が必要",
-            "雨水については、地区によって整備方法が異なります",
-            "設置の費用については、原因者の負担",
-            "基準及び標準図は下水道課で閲覧できます。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-S03",
-      "topic": "特定施設を設置する事業場の下水道届出",
-      "threshold": "該当する新設特定施設は届出後60日経過まで原則設置不可。",
-      "finding": "特定施設を設置する工場・事業場は下水道法に基づく届出対象となり、公共下水道区域内で新設する場合は届出後60日経過まで原則設置できない。構造・使用方法・汚水処理方法、下水の量と水質、用水・排水系統、図面、水質管理責任者選任届等が求められる。DCという名称だけで特定施設該当を断定せず、設備・排水計画を下水道課に提示して確認する。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000001413.html",
-          "title": "特定施設設置の届け出について",
-          "section": "冒頭／特定事業となる特定施設／届出について【1】(1)〜(7)",
-          "quotes": [
-            "特定施設を設置する工場または事業場",
-            "下水道法の規定に基づき届出が必要",
-            "届出後60日を経過した後でなければ原則施設の設置はできません",
-            "下水の量及び水質",
-            "用水及び排水の系統",
-            "水質管理責任者選任届"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-S04",
-      "topic": "敷地別排水引受余力・冷却排水・直接放流",
-      "threshold": "not confirmed",
-      "finding": "敷地別の下水道引受可能量、冷却塔ブロー等の許容水量・温度・水質数値、河川・道路側溝等へ直接放流する場合の許可・担当管理者・担当窓口はnot confirmed。公共下水道の窓口を、すべての河川や道路側溝の放流許可担当とみなさない。S01〜S03は公共下水道等の相談経路であり、直接放流の可否の確認ではない。",
-      "sources": [
-        {
-          "url": "https://www.city.inzai.lg.jp/0000001411.html",
-          "title": "公共ますの設置について",
-          "section": "冒頭（確認済資料。敷地別放流許可・管理者の確認ではない）",
-          "quotes": [
-            "地区によって整備方法が異なります"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.city.inzai.lg.jp/0000001413.html",
-          "title": "特定施設設置の届け出について",
-          "section": "届出について【1】(4)・(5)（確認済資料。敷地別受入条件の確認ではない）",
-          "quotes": [
-            "下水の量及び水質",
-            "用水及び排水の系統"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-I01",
-      "topic": "県営工業用水の公表給水地区と印西",
-      "threshold": "令和8年4月1日現在の公表7地区。給水区域一覧に印西市の記載なし。",
-      "finding": "千葉県の工業用水道事業地区一覧（令和8年4月1日現在）は7地区の給水区域を掲載し、印西市はその区域欄に含まれない。近隣市の区域記載から印西への引込みが可能とは推定しない。印西の候補敷地へ工業用水を供給できるか、市独自その他の工業用水事業の有無はnot confirmed。「印西市には工業用水が一切存在しない」とは断定しない。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/suidou/kykanri/kougyouyousui/chiku/index.html",
-          "title": "工業用水道事業地区",
-          "section": "地区別一覧表の給水区域欄・全7行／注3（節番号なし）",
-          "quotes": [
-            "令和8年4月1日現在",
-            "東葛・葛南",
-            "千葉",
-            "五井市原",
-            "五井姉崎",
-            "房総",
-            "木更津南部",
-            "北総",
-            "給水区域は千葉県工業用水道条例に基づくものです。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-I02",
-      "topic": "県営工業用水の一般新規受水手続",
-      "threshold": "印西への制度適用・供給可否・個別費用：not confirmed",
-      "finding": "県の一般制度は基本給水申込、給水協定・工事協定、負担金納入、施設設計・施行承認、立会検査、使用開始届の流れ。工事負担金は配水本管から申込者敷地までの配水管建設費である。これは県営事業の一般手続の説明であり、印西での供給可能性を確認したものではない。県企業局工業用水管理課に区域と供給可否を照会する。",
-      "sources": [
-        {
-          "url": "https://www.pref.chiba.lg.jp/suidou/kykanri/kougyouyousui/shinki.html",
-          "title": "工業用水の新規受水",
-          "section": "2.新規受水時の手続／（※3）工事負担金とは？",
-          "quotes": [
-            "基本給水申込書",
-            "給水協定、工事協定の締結",
-            "給水施設工事の設計及び施行承認申請書",
-            "給水施設工事立会検査申請書",
-            "給水施設使用開始届出書",
-            "県が建設した配水本管から申込者の敷地までの配水管を建設するために必要な工事費"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E01",
-      "topic": "採用する現行掲載資料と版",
-      "threshold": "アクセスルール：2025-04-01改定。託送約款：2026-11-01実施。",
-      "finding": "採用資料は公式ルール一覧から現在リンクされる2025年4月1日改定の特別高圧アクセスルールと、現行掲載欄の令和8年11月1日実施託送約款。約款PDFのファイル名に20260911が含まれるが、実施日は2026年11月1日である。2026年11月27日の変更認可申請書は現行実施約款の代わりに使用しない。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/rule-tr-dis/pdf/20250401_keitouT-j.pdf",
-          "title": "系統アクセスルール［特別高圧版］（2025年4月1日改定）",
-          "section": "表紙、PDF p.1",
-          "quotes": [
-            "２０２５年 ４月 １日 改定"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/rule-tr-dis/",
-          "title": "送配電系統利用に関するルール",
-          "section": "系統アクセスルール〔特別高圧版〕の掲載リンク（節番号なし）",
-          "quotes": [
-            "系統アクセスルール〔特別高圧版〕"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/notification/pdf/takusou_yakkan20260911.pdf",
-          "title": "託送供給等約款（令和8年11月1日実施）",
-          "section": "表紙、PDF p.1",
-          "quotes": [
-            "令和8年11月1日実施"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/notification/index-j.html",
-          "title": "約款関係（託送）",
-          "section": "託送供給等約款／託送供給等約款認可申請書等（節番号なし）",
-          "quotes": [
-            "令和8年11月1日実施",
-            "令和8年11月27日認可申請"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E02",
-      "topic": "供給方法・ルートの事前協議（需要者・工事店等）",
-      "threshold": "Web事前協議の初回連絡目途：登録完了メール翌日から5営業日。検討完了・送電期限ではない。",
-      "finding": "需要者・工事店等は、引込位置・送電開始希望日等をWeb事前協議で相談する（申込フローのステップ1は推奨）。Webサービスは低圧・高圧・特別高圧の供給方法・供給ルート協議に対応し、想定最大容量を入力、必要資料を添付する。住所未確定の場合は地番等の扱いを案内し、付近図を必須としている。登録完了メール翌日から5営業日を目途に連絡するが、これは初回連絡であり、事前検討回答や供給開始の期限ではない。本申込をしても希望日の送電は確約されない。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/workshop/procedure/high-pressure/new-changing.html",
-          "title": "高圧・特別高圧供給 新設・契約変更・設備変更に関するお申込みの流れ",
-          "section": "ステップ1（推奨）事前協議",
-          "quotes": [
-            "「引込位置」や「送電開始希望日」等の協議を希望される場合",
-            "事前協議"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/workshop/application/consult/index-j.html",
-          "title": "事前協議のお申込み",
-          "section": "サービス概要／お申込みステップ2／お申込み前のご確認事項／よくあるお問い合わせ（節番号なし）",
-          "quotes": [
-            "低圧・高圧・特別高圧供給",
-            "登録完了メールの翌日から5営業日を目途",
-            "想定される最大容量の入力",
-            "必要資料をWeb上で添付できます。",
-            "付近図を必ず添付",
-            "送電希望日通りに送電できると確約するものではございません。"
-          ],
-          "retrievedAt": "2026-12-05"
         }
       ]
     },
     {
       "id": "utilities-E03",
       "topic": "需要側の供給側接続事前検討・申込者・公式回答期間",
-      "threshold": "希望に応じ実施。必要情報を満たした受付日から原則2週間以内。",
-      "finding": "純粋な新規需要側の手続は「供給側接続事前検討／事前検討」であり、発電側の「受電側接続検討」と区別する。契約申込前に工事要否・種別を検討し、希望に応じて実施する。申込フローでは小売電気事業者等が所定様式をメール添付し、その契約者の高圧申込用メールへ提出する。アクセスルールは必要情報が揃った受付日から原則2週間以内、約款も申込みから原則2週間以内に結果通知と規定する。超過時は理由・進捗・見込みの通知がある。2週間は送電工事や本契約承諾までの期間ではない。",
+      "excerpt": {
+        "ja": "純需要側の希望による事前検討は必要情報を満たした受付から原則2週間で結果を回答。送電開始期限ではない。",
+        "en": "For optional pure-demand preliminary review, the quoted general period from complete intake is two weeks for a review response, not energization."
+      },
       "sources": [
         {
           "url": "https://www.tepco.co.jp/pg/consignment/rule-tr-dis/pdf/20250401_keitouT-j.pdf",
@@ -3116,329 +1229,16 @@
             "検討期間超過の理由・進捗状況及び今後の見込み"
           ],
           "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/notification/pdf/takusou_yakkan20260911.pdf",
-          "title": "託送供給等約款（令和8年11月1日実施）",
-          "section": "9(2)イ・ニ、印刷pp.18〜19／PDF pp.26〜27",
-          "quotes": [
-            "契約者が希望される場合",
-            "原則として供給側接続事前検討の申込みから２週間以内に検討結果をお知らせいたします。"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/workshop/procedure/high-pressure/new-changing.html",
-          "title": "高圧・特別高圧供給 新設・契約変更・設備変更に関するお申込みの流れ",
-          "section": "ステップ1 事前検討",
-          "quotes": [
-            "小売電気事業者さま等",
-            "メールに添付しお申込み",
-            "高圧の申込用メールアドレス"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E04",
-      "topic": "特別高圧需要側事前検討に必要な技術情報",
-      "threshold": "別表6.5.2 a〜g。未確定部分は了承を得て代替データ等で検討。",
-      "finding": "提出情報は、需要者名、需要場所所在地、供給地点、敷地平面図・設備レイアウト、契約電力、供給電圧、単線結線図（保護リレー・存在する発電設備を含む）、負荷合計容量・総合負荷力率、高調波と電圧フリッカの有無・関係資料、受電変圧器の定格電圧・容量・漏れインピーダンス、調相設備、保護装置、託送開始・設備運開希望日、本線・予備線の回線数、申込者・代表者・連絡先等。設備に応じた条件・不要項目は別表の備考を確認する。未確定部分は相手の了承を得て標準条件・代替データ等で検討するため、仮の値を確定仕様として扱わない。発電設備を伴う場合は別表h以降等の追加情報を個別確認する。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/rule-tr-dis/pdf/20250401_keitouT-j.pdf",
-          "title": "系統アクセスルール［特別高圧版］（2025年4月1日改定）",
-          "section": "6.4.2（印刷pp.15〜16／PDF pp.18〜19）、別表6.5.2 a〜g（印刷pp.46〜48／PDF pp.49〜51）、h以降（PDF p.52以降）",
-          "quotes": [
-            "別表6.5.2の情報を書面により提供",
-            "系統連系希望者の了解を得たうえで，代替データの使用等",
-            "敷地平面図・設備レイアウト",
-            "単線結線図",
-            "高調波発生源の有無",
-            "漏れインピーダンス",
-            "回線数（本線・予備線）",
-            "託送供給開始希望日",
-            "連絡先"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E05",
-      "topic": "約款上の需要側申込情報・年間最大負荷",
-      "threshold": "1年間を通じての最大負荷。必要時は開始希望日以降1年間の電力計画。",
-      "finding": "約款9(2)は、需要者名称・用途・需要場所（供給地点特定番号を含む）・供給地点、契約電力等、電気方式・電圧、負荷設備等、開始希望日・使用期間を申告する。必要に応じ情報開示への需要者承諾書を提出する。契約電力・負荷等は1年間を通じての最大負荷を基準とし、必要時は開始希望日以降1年間の接続供給電力計画値を所定様式で提出する。段階的増設DCでも初期負荷だけを最終要求として固定しない。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/notification/pdf/takusou_yakkan20260911.pdf",
-          "title": "託送供給等約款（令和8年11月1日実施）",
-          "section": "9(2)ロ・ハ、印刷pp.18〜19／PDF pp.26〜27",
-          "quotes": [
-            "需要者の承諾書",
-            "需要者の名称，用途，需要場所",
-            "負荷設備または主開閉器",
-            "接続供給の開始希望日および使用期間",
-            "１年間を通じての最大の負荷を基準",
-            "接続供給の開始希望日以降１年間の接続供給電力の計画値"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E06",
-      "topic": "事前検討で明示して求める回答",
-      "threshold": "基本回答は工事要否・種別。供給可否、概算費用、工期、制約等は要望時に回答。",
-      "finding": "基本回答は工事要否と種別。要望すれば、希望電力の連系可否・不可理由と代替案、工事概要、工事費負担金概算・内訳・算定根拠、所要工期、必要対策、前提条件、運用制約等の詳細を回答する。正式契約申込の回答予定日は別途協議で決まり、その回答を事前検討の2週間と同一視しない。スクリーニングでは基本回答だけで済ませず、これらの詳細項目を明示して依頼する。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/rule-tr-dis/pdf/20250401_keitouT-j.pdf",
-          "title": "系統アクセスルール［特別高圧版］（2025年4月1日改定）",
-          "section": "6.4.3〜6.4.5、印刷p.16／PDF p.19",
-          "quotes": [
-            "工事の要否および工事が必要な場合の当該工事の種別",
-            "系統連系希望者から要望があった場合には回答する。",
-            "希望した供給電力に対する連系可否",
-            "工事費負担金概算（内訳を含む）および算定根拠",
-            "所要工期",
-            "運用上の制約",
-            "協議のうえ，契約申込みに対する回答予定日を決定"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E07",
-      "topic": "正式申込から供給開始・精算まで",
-      "threshold": "所定申込書、単線結線図、受電・負荷設備一覧、構内図、付近図等。",
-      "finding": "正式な接続供給申込後、技術協議、供給対策検討・設計・必要な用地交渉、供給承諾、工事費負担金、工事・調査、協議で決めた日に供給開始、精算の順。現行Webの新設書類表には接続供給兼基本契約申込書と別紙、単線結線図、受電設備一覧、負荷設備一覧、構内図、付近図が掲載され、高調波資料・系統連系申込等は該当条件で追加される。特高の個別仕様・最終提出セットは受付グループへ確認し、高圧用ZIPだけで特高申込が完結すると断定しない。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/workshop/procedure/high-pressure/new-changing.html",
-          "title": "高圧・特別高圧供給 新設・契約変更・設備変更に関するお申込みの流れ",
-          "section": "ステップ2〜9／当社所定お申込み様式・新設列",
-          "quotes": [
-            "技術協議の実施",
-            "供給対策検討の実施",
-            "工事内容設計および用地交渉",
-            "供給承諾",
-            "協議により決定した接続供給開始日",
-            "接続供給兼基本契約申込書",
-            "受電設備一覧",
-            "負荷設備一覧",
-            "構内図",
-            "付近図",
-            "工事費負担金の精算"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E08",
-      "topic": "需要側事前協議・事前検討の料金と発電側料金の区別",
-      "threshold": "純粋需要側の事前協議・事前検討料金：not confirmed。発電側受電側接続検討の22万円・原則3月は需要側に適用しない。",
-      "finding": "純粋需要側のWeb事前協議・供給側接続事前検討の料金を、無料と明記する公式根拠は本調査でnot confirmed。約款9(1)ハの原則3月・1受電地点1検討22万円は発電契約者から申受ける受電側接続検討の規定で、需要側9(2)へ転用しない。需要側の費用は受付に確認し、「無料」「22万円」のどちらも推定値で入力しない。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/notification/pdf/takusou_yakkan20260911.pdf",
-          "title": "託送供給等約款（令和8年11月1日実施）",
-          "section": "9(1)ハ(イ)・(ロ)、印刷p.18／PDF p.26（発電側規定）",
-          "quotes": [
-            "原則として受電側接続検討の申込みから３月以内",
-            "１受電地点１検討につき22万円を調査料として",
-            "発電契約者から申し受けます。"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/notification/pdf/takusou_yakkan20260911.pdf",
-          "title": "託送供給等約款（令和8年11月1日実施）",
-          "section": "9(2)、印刷pp.18〜19／PDF pp.26〜27（確認済需要側規定。無料を確認する根拠ではない）",
-          "quotes": [
-            "供給側接続事前検討"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E09",
-      "topic": "需要場所に発電設備を伴う場合の例外",
-      "threshold": "発電設備新設・変更・廃止を伴う場合は純需要手続と別確認。",
-      "finding": "アクセスルール6.4.1は需要設備側の発電設備新設・変更・廃止を伴う場合を純需要側事前検討の例外とする。7.10.1は需要者側に発電設備等を設置する場合、逆潮流の有無にかかわらず発電設備の技術要件の考え方を適用すると記載する。一方、6.4.3は非常用で系統に連系しない発電設備を回答追加項目から除く。DCの非常用発電機が完全非並列か、並列運転・蓄電池等を含むかを提示し、追加検討の要否を確認する。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/rule-tr-dis/pdf/20250401_keitouT-j.pdf",
-          "title": "系統アクセスルール［特別高圧版］（2025年4月1日改定）",
-          "section": "6.4.1、6.4.3、7.10.1（印刷pp.15・16・23／PDF pp.18・19・26）",
-          "quotes": [
-            "需要設備側に存する発電設備等の新規設置，変更又は廃止を伴う場合は，この限りではない。",
-            "非常用で系統に連系しない設備を除く",
-            "逆潮流の有無に関わらず，これらの考え方を適用する。"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E10",
-      "topic": "新設特高の公式標準工期例・架空線",
-      "threshold": "架空線ケース②：約42か月。ケース①の154kV変電所新設標準：約120か月。",
-      "finding": "2026年5月の公式標準工期資料は、2回線・66〜154kV、鉄塔3基未満・亘長約0.7kmの架空線新設・建替をケース②として約42か月と表示する。変電所新設・変圧器増設を伴うケース①は約120か月と表示するが、注記は120か月を154kV変電所新設工事の標準とし、電圧階級・増設変圧器台数で大幅に変動すると明記する。個別DCや印西全域の一律工期ではない。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/workshop/duration/pdf/tokubetsukouatsu.pdf",
-          "title": "特別高圧（66kV以上）工事の標準的な所要工期について（2026.5）",
-          "section": "標準所要工期（架空送電線による供給）ケース①・②、印刷p.2／PDF p.3",
-          "quotes": [
-            "鉄塔基数3基未満：亘長0.7km程度",
-            "回線数：2回線、受電電圧：66kV～154kV",
-            "標準所要工期：42ヶ月程度",
-            "標準所要工期：120ヶ月程度",
-            "120ヶ月は154kV変電所新設工事の標準所要工期"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E11",
-      "topic": "新設特高の公式標準工期例・地中線",
-      "threshold": "地中線ケース②：約96か月。ケース①の154kV変電所新設標準：約120か月。",
-      "finding": "同資料は2回線・66〜154kV、約3kmの管路・ケーブル新設をケース②として約96か月と表示する。変電所新設・変圧器増設を伴うケース①は約120か月で、120か月の154kV変電所新設という注記と電圧等による大幅変動がある。新設の調査に、受電設備更新・撤去ケースの短い期間を代用しない。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/workshop/duration/pdf/tokubetsukouatsu.pdf",
-          "title": "特別高圧（66kV以上）工事の標準的な所要工期について（2026.5）",
-          "section": "標準所要工期（地中送電線による供給）ケース①・②、印刷p.4／PDF p.5",
-          "quotes": [
-            "管路・ケーブル新設工事（３ｋｍ程度）",
-            "回線数：２回線、受電電圧：66kV～154kV",
-            "標準所要工期：96ヶ月程度",
-            "標準所要工期：120ヶ月程度",
-            "120ヶ月は154kV変電所新設工事の標準所要工期"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E12",
-      "topic": "標準工期の前提・未達条件",
-      "threshold": "特定敷地の実際の供給開始時期：not confirmed",
-      "finding": "公式工期は受電位置・仕様が明確な申込を前提に、工事計画確定時の概算工期として表示する。既設設備状態、道路・河川・地下埋設物、用地取得等の制約・期間を加味せず、工期内の供給や実施時期を確約しない。個別地点は事前協議、正式供給申込後の詳細検討で大幅に変わり得る。印西候補地の実際の供給開始時期はnot confirmed。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/workshop/duration/pdf/tokubetsukouatsu.pdf",
-          "title": "特別高圧（66kV以上）工事の標準的な所要工期について（2026.5）",
-          "section": "留意事項、印刷p.1／PDF p.2",
-          "quotes": [
-            "工事計画が確定した際の工事期間",
-            "用地の取得等の制約や期間を加味していない",
-            "工期内に供給できることや実施時期を確約するものではございません。",
-            "具体的な供給地点毎の所要工期をご確認される場合は、事前協議をお申込みください。",
-            "回答工期と大幅に異なる場合"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E13",
-      "topic": "特高の通常本線供給側接続設備の工事費負担金",
-      "threshold": "100m・新増加1kW当たり：標準電圧60,000Vの架空198円／地中594円、140,000Vの架空99円／地中264円。当社負担5,500円／新増加1kW。",
-      "finding": "約款70(1)ロ(イ)は、新設・契約電力増加に伴う通常の供給側接続設備（専用・予備を除く）の算定工事費が当社負担額を超えれば超過分を申受ける。単価は工事こう長100m・新増加契約電力1kW当たり、標準電圧60,000Vで架空198円・地中594円、140,000Vで架空99円・地中264円。当社負担は新増加1kW当たり5,500円。公式算定案内の単価は消費税等相当額を含む。通常の単一方式本線に限る概算式は、新増加kW×max(0, 単価×標準設計こう長m÷100−5,500)。架空・地中混在、専用・予備、他電圧、スポットネットワーク等は各条項で別計算する。約款の標準電圧60,000V／140,000Vを、マップの66kV／154kV表記と同じ数値として転記しない。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/notification/pdf/takusou_yakkan20260911.pdf",
-          "title": "託送供給等約款（令和8年11月1日実施）",
-          "section": "70(1)ロ(イ)ａ(a)・(b)・(c)、ｂ、印刷pp.183〜184／PDF pp.191〜192",
-          "quotes": [
-            "その超過額を工事費負担金",
-            "標準電圧60,000ボルトで供給する場合 198円00銭",
-            "標準電圧140,000ボルトで供給する場合 99円00銭",
-            "標準電圧60,000ボルトで供給する場合 594円00銭",
-            "標準電圧140,000ボルトで供給する場合 264円00銭",
-            "工事こう長100メートル当たり",
-            "新増加接続送電サービス契約電力１キロワットにつき 5,500円00銭"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/zonemap/calculation-j.html",
-          "title": "工事費負担金算出の考え方について（一般的な本線・予備線供給について）",
-          "section": "工事費負担金（算出式）／算出例1／シミュレーター注意事項（節番号なし）",
-          "quotes": [
-            "本線＝198.0×(3,050/100)×20,000－5,500×20,000",
-            "マイナスの場合は０円",
-            "消費税等相当額含む"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E14",
-      "topic": "標準設計こう長・特別設備・予備線負担",
-      "threshold": "専用設備は全工事費。標準超過希望は追加負担。条件を満たす同時施設の予備線は単価20%。",
-      "finding": "工事こう長は標準設計で算定し、実際の線路長とは異なる。申込者希望で標準設計を超える通常のケースは超過額を追加、専用供給設備は全額負担する。予備供給設備も原則全工事費だが、70(4)ヘ(ロ)の該当電圧・標準設計等の算定特則がある。本線と予備を併せて施設する所定条件では予備設備の算定に該当単価の20%を適用する。公式66kV算定案内は同一の支持物への同時施設という前提を置く。20%をすべての予備受電・二重化設備へ一律適用しない。個別DCの総負担額はnot confirmed。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/notification/pdf/takusou_yakkan20260911.pdf",
-          "title": "託送供給等約款（令和8年11月1日実施）",
-          "section": "70(1)ニ(ハ)、70(2)イ(イ)・(ロ)・ロ、70(4)ヘ(ロ)、印刷pp.185・187・190／PDF pp.193・195・198",
-          "quotes": [
-            "標準設計にもとづき算定",
-            "実際に施設されるこう長とは異な",
-            "標準設計工事費をこえる金額",
-            "専用供給設備",
-            "その工事費の全額",
-            "該当欄の単価の20パーセント"
-          ],
-          "retrievedAt": "2026-12-05"
-        },
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/zonemap/calculation-j.html",
-          "title": "工事費負担金算出の考え方について（一般的な本線・予備線供給について）",
-          "section": "工事費負担金（算出式）※2 予備線における20％について（節番号なし）",
-          "quotes": [
-            "同一の支持物に同時に施設する場合に適用",
-            "予備線における20％について"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-E15",
-      "topic": "特高需要の工事費負担金支払・完成後精算",
-      "threshold": "原則工事着手前、特高需要は供給申込承諾日から3月以内。完成後原則全場合精算。",
-      "finding": "約款71(1)は原則工事着手前の負担金申受けとし、特高需要場所への供給は原則として供給申込承諾日から3月以内に申受ける。71(2)ロ(ロ)は特高受電・供給で原則すべての場合を完成後精算対象とする。これは事前検討の調査料金や、3か月以内の供給開始を意味しない。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/notification/pdf/takusou_yakkan20260911.pdf",
-          "title": "託送供給等約款（令和8年11月1日実施）",
-          "section": "71(1)、71(2)ロ(ロ)、印刷pp.191〜192／PDF pp.199〜200",
-          "quotes": [
-            "工事費負担金を原則として工事着手前",
-            "承諾した日から３月以内に工事費負担金",
-            "工事完成後すみやかに精算",
-            "特別高圧で受電または供給する場合",
-            "原則としてすべての場合"
-          ],
-          "retrievedAt": "2026-12-05"
         }
       ]
     },
     {
       "id": "utilities-M01",
       "topic": "発電側の系統連系空容量・予想潮流資料",
-      "threshold": "千葉PDFは2026-11-02時点。逆潮流側のみ、順潮流側空容量は非表示。",
-      "finding": "通常の系統連系空容量・予想潮流資料の千葉PDFは2026年11月2日時点の資料で、留意点(7)は逆潮流側のみの空容量を示し、順潮流側は反映しないと明記する。(2)も空容量は目安、詳細は接続検討が必要とする。この資料の空容量を、DCの需要引受可能MWや供給開始の根拠にしない。",
+      "excerpt": {
+        "ja": "逆潮流側のみの空容量図は需要の受電可能量を示さない。",
+        "en": "Generation-side-only spare-capacity maps do not show receiving capacity for demand."
+      },
       "sources": [
         {
           "url": "https://www.tepco.co.jp/pg/consignment/system/pdf/chiba_yosochoryu.pdf",
@@ -3458,8 +1258,10 @@
     {
       "id": "utilities-M02",
       "topic": "WELCOME ZONE MAPは需要側の供給余力情報",
-      "threshold": "2025年12月時点の需要側情報。66kV／154kV表示。個別印西MW：not confirmed。",
-      "finding": "TEPCOは需要者向けWELCOME ZONE MAPも公開しているため、「公開容量マップはすべて発電側」は誤り。同ページは2025年12月時点と明記し、供給余力は新規需要・系統状況で変動、増強工事が必要になる可能性も案内する。契約電力・供給地点に応じ66kV／154kVになる場合があり、詳細はコンタクトセンターへ相談する。印西の特定敷地のMW、確保済み容量、二重受電可否はnot confirmed。",
+      "excerpt": {
+        "ja": "需要者向けウェルカムゾーンマップは余力の変動や増強の可能性を含む参考情報。容量予約ではない。",
+        "en": "The demand-side Welcome Zone Map is reference information subject to capacity changes and reinforcement, not a capacity reservation."
+      },
       "sources": [
         {
           "url": "https://www.tepco.co.jp/pg/consignment/zonemap/pref/all-area/",
@@ -3471,29 +1273,6 @@
             "供給余力は系統状況および新規需要者さまへの供給等により変動",
             "系統増強工事が必要になる虞",
             "供給電圧が66kV/154kVになる場合"
-          ],
-          "retrievedAt": "2026-12-05"
-        }
-      ]
-    },
-    {
-      "id": "utilities-M03",
-      "topic": "大規模供給ポテンシャルマップ",
-      "threshold": "2026-10-30作成。受電154kV／66kV、空容量50MW以上の変電所。概算工期5年／10年程度の表示。",
-      "finding": "大規模供給ポテンシャルマップは大口需要向けに、受電154kVまたは66kV・空容量50MW以上の変電所と概算工期5年／10年程度を表示する（2026年10月30日作成）。これらは掲載対象・表示例で、個別DCに50MWが確保されたという意味ではない。工期は仕様明確な申込・工事計画確定後の期間を表示し、設備状態、道路・河川・地下埋設物、用地取得等を加味しない。一般の発電側空容量と別物で、WELCOME ZONE MAPとも資料時点の違い等で容量が異なる場合がある。印西の個別供給可否・容量・工期はnot confirmed。",
-      "sources": [
-        {
-          "url": "https://www.tepco.co.jp/pg/consignment/zonemap/pdf/potentialmap.pdf",
-          "title": "大規模供給ポテンシャルマップ（2026年10月30日作成）",
-          "section": "概要・図面表記（PDF p.1）／留意事項（PDF p.2、箇条書き番号なし）",
-          "quotes": [
-            "受電電圧154kVまたは66kV、空容量50MW以上の変電所",
-            "概算工期（5年、10年程度）",
-            "作成日：2026年10月30日",
-            "工事計画が確定後の工事期間",
-            "用地の取得等の制約や期間を加味しておらず",
-            "送電系統への発電設備等連系希望者さま向けの情報",
-            "資料作成時期が異なる等の理由"
           ],
           "retrievedAt": "2026-12-05"
         }

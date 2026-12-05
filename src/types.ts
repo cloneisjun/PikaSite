@@ -180,10 +180,14 @@ export type Evaluation = {
   nearestRoad?: Nearest | null
 }
 export type InquiryStatus = 'not-asked' | 'asked' | 'answered' | 'blocked'
-export type InquiryRecord = { status: InquiryStatus; date: string; who: string; answer: string; gap: string; capacityKva: string; energizationDate: string; contributionYen: string }
+export type AnswerComparison = 'matches' | 'differs' | 'new_info'
+export type AgentAnswer = { questionId: string; question: string; answer: string; comparison: AnswerComparison; note: string }
+export type CallTranscriptEntry = { speaker: 'agent' | 'office'; text: string; t: number }
+export type InquiryCall = { id: string; date: string; summary: string; nextSteps: string[]; transcript: CallTranscriptEntry[]; answers: AgentAnswer[]; error: string | null }
+export type InquiryRecord = { status: InquiryStatus; date: string; who: string; answer: string; gap: string; capacityKva: string; energizationDate: string; contributionYen: string; comparison?: AnswerComparison; agentCalls?: InquiryCall[] }
 export type InquiryRecords = Record<string, InquiryRecord>
 export type RegulatorySource = { url: string; title: string; section: string; quotes: string[]; retrievedAt: string }
-export type MunicipalRule = { id: string; topic: string; threshold: string; finding: string; sources: RegulatorySource[] }
-export type MunicipalOffice = { id: string; name: string; division: string; url: string; phone?: string }
+export type MunicipalRule = { id: string; topic: string; excerpt: Text; sources: RegulatorySource[] }
+export type MunicipalOffice = { id: string; name: string; division: string; url: string; phone?: string; email?: string; sources: RegulatorySource[] }
 export type MunicipalData = { municipality: string; retrievedAt: string; offices: MunicipalOffice[]; rules: MunicipalRule[] }
 export type SavedSite = { site: Site; assumptions: Assumptions; evaluation: Evaluation; savedAt: string; layout?: LayoutInput; inquiries?: InquiryRecords }

@@ -28,21 +28,23 @@
   <a href="#90-second-demo">90-second demo</a>
 </p>
 
-**Live demo:** https://yukeidaro.github.io/sitecheck/
+**Live demo:** https://cloneisjun.github.io/PikaSite/
 
 For field-side land sourcing and application staff at small and mid-size data-center developers, including container / modular operators. 日本の中小データセンター開発会社・コンテナ型事業者の、現場側の用地探索・申請担当者向けです。
 
-**Practitioner demo (JA / EN):** evaluate **Inzai upland** → **Inquiries / 照会** → inspect official Inzai offices, articles, site-specific threshold comparisons and Japanese email / phone drafts (English in EN mode) → record an answer and the published-data gap → reload and reopen the saved candidate → **Test-fit / 配置 → Facility type / 施設タイプ → Container / modular** to see repeated generic modules, integer module count and MW change. **Workspace answer log / 社内回答ログ** reuses recorded answers by municipality / utility and topic; previous replies are not approvals for a new site.
+**Practitioner demo (JA / EN):** evaluate **Inzai upland** → **Inquiries / 照会** → open an office-specific **Packet** (copy or print to one A4 page) → review source-labelled contacts and quoted general rules → record the reply → reload and reopen the candidate. The excerpts are prompts for consultation, not applicability or approval decisions.
 
-Inquiries prepare and track only: **no email, calls or automatic attachments**. Status/date/role/answers and utility offered kVA, energization date and contribution charge persist with the candidate. Published grid-connection spare capacity is **generation-side**; demand-side maps also do not approve or reserve supply. Actual capacity and charges require a utility reply. 印西以外は「汎用チェックリスト — 自治体の規則は未収録」。未確認の法規・数量・連絡先は補完しません。
+After confirmation, PikaSite can open the user's phone or mail app; it does not dial, send email or attach files itself. Email is unavailable where no official address was quoted, including the bundled Inzai research. With the [local voice service](voice/README.md) running, **Call** instead offers an AI agent demo: share the office join link with a consenting teammate who plays the office. No real office is called. 印西以外は「汎用チェックリスト — 自治体の規則は未収録」。未確認の法規・数量・連絡先は補完しません。
+
+PikaSite learns from each inquiry by saving the reply with a **matches**, **differs**, or **new information** tag and distinguishing recorded answers from public-data predictions in the report. The workspace answer log keeps the candidate-specific evidence; it does not rewrite rules or apply replies to another site. Agent demo replies, summaries and transcripts persist with the candidate and are marked for review, not treated as actual office determinations.
 
 Facility defaults are explicit screening assumptions: campus minimum **0.5ha**, small building **0.1ha** with a **5MW** ceiling, container **0.05ha**. Generic modules are editable examples, **not vendor specifications**. Packing retains conservative full-plant, roads, irregular-parcel and known-feature exclusions; a small minimum does not guarantee equipment fits. Module perimeter service lanes assume half the internal road width or the specified clearance, whichever is larger; fire-vehicle movement is unverified. Battery / fuel are separate reserved yards with editable building and boundary distances, labelled assumptions pending fire consultation.
 
 施設タイプ・汎用寸法・IT容量・離隔は編集できる設計仮定で、メーカー仕様や許認可の保証ではありません。消防協議で数量・敷地境界/建物との離隔を確認してください。公表空容量と実回答の差、受電容量・受電時期・工事費負担金を社内記録し、比較表と検討書に反映します。公式原文引用は日本語を保持し、説明・下書き・操作はJA/EN対応です。
 
-Official Inzai research is normalized by `node scripts/prepare-inzai.mjs` into `public/data/municipal/inzai.json`; source URLs/titles/sections/quotes/retrieval dates are retained. Downloaded PDFs are **not** bundled into the app. The main report keeps its screening pages and provides an inquiry/source appendix; printing the full appendix is a separate option.
+Official Inzai research is normalized by `node scripts/prepare-inzai.mjs` into `public/data/municipal/inzai.json`. Only allowlisted general rules are exposed, with original sources and independent verification notes. Downloaded PDFs are **not** bundled. The main report keeps its screening pages and provides an optional inquiry/source appendix.
 
-For GitHub Pages: `npm run build:pages` uses `/sitecheck/`; all runtime bundled-data URLs honor Vite's `BASE_URL`. Standard `npm run build` remains root-hosted.
+For GitHub Pages: `npm run build:pages` uses `/PikaSite/`; all runtime bundled-data URLs honor Vite's `BASE_URL`. Standard `npm run build` remains root-hosted.
 
 ## Run
 

@@ -81,8 +81,23 @@ async def verify(
     audio_tasks: list[asyncio.Task] = []
     frames = 0
     nonzero_frames = 0
+    caption_chunks = 0
+    caption_tasks: list[asyncio.Task] = []
     call_id = None
     source = None
+
+    async def receive_captions(reader):
+        nonlocal caption_chunks
+        async for chunk in reader:
+            if chunk:
+                caption_chunks += 1
+
+    listener.register_text_stream_handler(
+        "lk.transcription",
+        lambda reader, identity: caption_tasks.append(
+            asyncio.create_task(receive_captions(reader))
+        ),
+    )
 
     async def receive_audio(track):
         nonlocal frames, nonzero_frames
@@ -267,6 +282,9 @@ async def verify(
             ), "Answers out of question order"
             assert any(item["speaker"] == "office" for item in state["transcript"])
             assert state["status"] == "ended"
+            assert caption_chunks > 0, (
+                "No live captions received by the listen-only participant"
+            )
             saved = json.loads((ROOT / "calls" / f"{call_id}.json").read_text())
             assert saved["answers"] == state["answers"]
             assert saved["summary"] == state["summary"]
@@ -281,6 +299,8 @@ async def verify(
                 ),
                 "audio_frames_received": frames,
                 "non_silent_audio_frames": nonzero_frames,
+                "live_caption_chunks_received": caption_chunks,
+                "fallback": saved["fallback"],
                 "early_end": early_end,
                 "unknown_fact_checked": ask_unknown,
                 "result": state,
@@ -303,7 +323,9 @@ async def verify(
                 await stream.aclose()
             for task in audio_tasks:
                 task.cancel()
-            await asyncio.gather(*audio_tasks, return_exceptions=True)
+            for task in caption_tasks:
+                task.cancel()
+            await asyncio.gather(*audio_tasks, *caption_tasks, return_exceptions=True)
 
 
 if __name__ == "__main__":

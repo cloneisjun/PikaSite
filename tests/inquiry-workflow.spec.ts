@@ -1,0 +1,207 @@
+import { expect, test, type Page } from '@playwright/test'
+import type { VoiceRequest } from '../src/engine/voiceCalls'
+import type { MunicipalData } from '../src/types'
+
+async function openInquiries(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem('sitecheck:external-services:v1', 'false')
+    localStorage.setItem('sitecheck:language:v1', 'en')
+  })
+  await page.goto('/')
+  await page.getByTestId('sample-inzai-upland').click()
+  await page.getByTestId('open-inquiries').click()
+  const fire = page.getByTestId('inquiry-fire')
+  await expect(fire).toContainText('0476-46-9974')
+  return fire
+}
+
+test('confirmed demo call polls a live transcript and saves tagged inquiry answers', async ({ page }) => {
+  const requests: VoiceRequest[] = []
+  let health = 0, polls = 0, hangups = 0
+  const transcript = [{ speaker: 'office', text: 'Demo participant: please bring a site outline.', t: Date.now() }]
+  await page.route('http://localhost:8787/**', async route => {
+    const req = route.request(), path = new URL(req.url()).pathname
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' }
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+    if (path === '/health') {
+      health++
+      return route.fulfill({ json: { ok: true }, headers })
+    }
+    if (path === '/calls' && req.method() === 'POST') {
+      requests.push(req.postDataJSON())
+      return route.fulfill({ status: 201, json: { callId: 'demo-call', officeJoinUrl: 'http://localhost:8787/office?room=mock' }, headers })
+    }
+    if (path === '/calls/demo-call/end' && req.method() === 'POST') {
+      hangups++
+      return route.fulfill({ json: {
+        status: 'ended', transcript,
+        answers: [{ question_id: 'fire-1', answer: 'Demo participant requested a site outline.', matches_prediction: 'differs', note: 'Test fixture, not an office reply.' }],
+        summary: 'Mock call summary.', next_steps: ['Prepare a site outline.'], error: null,
+      }, headers })
+    }
+    if (path === '/calls/demo-call') {
+      polls++
+      return route.fulfill({ json: { status: 'in_progress', transcript, answers: [], summary: '', next_steps: [], error: null }, headers })
+    }
+    return route.fulfill({ status: 404, headers })
+  })
+  const fire = await openInquiries(page)
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await expect.poll(() => health).toBeGreaterThanOrEqual(2)
+  const call = fire.getByRole('button', { name: 'Call', exact: true })
+  await call.click()
+  let dialog = page.getByRole('dialog', { name: 'Start AI agent call (demo)' })
+  await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused()
+  await expect(dialog).toContainText('0476-46-9974')
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  expect(requests).toHaveLength(0)
+  await expect(fire.getByTestId('inquiry-status-fire')).toHaveValue('not-asked')
+  await call.click()
+  await dialog.getByRole('button', { name: 'Start AI agent call (demo)', exact: true }).click()
+  dialog = page.getByRole('dialog', { name: 'AI agent call (demo)', exact: true })
+  await expect(dialog).toContainText('No real office is called.')
+  await expect(dialog.getByTestId('voice-transcript')).toContainText(transcript[0].text)
+  await dialog.getByRole('button', { name: 'Copy office join link' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('http://localhost:8787/office?room=mock')
+  await expect.poll(() => polls).toBeGreaterThanOrEqual(2)
+  expect(requests).toHaveLength(1)
+  expect(requests[0]).toMatchObject({ office: '印西地区消防組合消防本部', division: '予防課 建築設備係', language: 'en' })
+  expect(requests[0].site.parcel_area_m2).toBeGreaterThan(0)
+  expect(requests[0].questions.map(q => q.id)).toEqual(['fire-1', 'fire-2'])
+  await dialog.getByRole('button', { name: 'Hang up' }).click()
+  await expect(dialog).toContainText('Mock call summary.')
+  expect(hangups).toBe(1)
+  await dialog.getByRole('button', { name: 'Close call panel' }).click()
+  await expect(fire.getByTestId('inquiry-status-fire')).toHaveValue('answered')
+  await expect(fire.getByTestId('inquiry-answer-fire')).toHaveValue(/Demo participant requested a site outline/)
+  await expect(fire.getByText('Confirmed by recorded answer', { exact: true })).toBeVisible()
+  await expect(fire).toContainText('not a real office reply')
+  await page.reload()
+  await page.locator('.saved-list button').first().click()
+  await page.getByTestId('open-inquiries').click()
+  await expect(fire.getByTestId('inquiry-status-fire')).toHaveValue('answered')
+  const stored = await page.evaluate(() => localStorage.getItem('sitecheck:shortlist:v1'))
+  expect(stored).toContain('Mock call summary.')
+  expect(stored).toContain('"comparison":"differs"')
+  expect(stored).not.toContain('officeJoinUrl')
+})
+
+test('sourced phone handoff requires consent; packets print to one A4 page and manual tags reach the report', async ({ page }) => {
+  await page.route('http://localhost:8787/health', route => route.fulfill({ status: 503, headers: { 'Access-Control-Allow-Origin': '*' } }))
+  await page.addInitScript(() => document.addEventListener('click', event => {
+    const anchor = event.target instanceof Element ? event.target.closest('a[href^="tel:"]') : null
+    if (anchor) {
+      event.preventDefault()
+      sessionStorage.setItem('observed-handoff', anchor.getAttribute('href') ?? '')
+    }
+  }, true))
+  const fire = await openInquiries(page)
+  await expect(fire).toContainText('Contact as printed in')
+  await expect(fire).toContainText('2026-12-05')
+  await expect(fire.getByRole('button', { name: 'Email', exact: true })).toBeDisabled()
+  await expect(fire.getByText('No email address quoted in the official research.')).toBeVisible()
+  await fire.getByText('General rules as quoted', { exact: true }).click()
+  await expect(fire).toContainText('(retrieved 2026-12-05) — confirm with the office')
+  await expect(fire).not.toContainText('does not apply')
+
+  const call = fire.getByRole('button', { name: 'Call', exact: true })
+  await call.click()
+  const confirmation = page.getByRole('dialog', { name: /Call .* at 0476-46-9974\?/ })
+  await expect(confirmation.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused()
+  await expect(confirmation.getByRole('heading', { name: 'Phone script' })).toBeVisible()
+  await confirmation.getByText('Prepared stakeholder packet (not automatically attached)').click()
+  await expect(confirmation.getByRole('img', { name: 'Concept layout snapshot' })).toBeVisible()
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()
+  expect(await page.evaluate(() => sessionStorage.getItem('observed-handoff'))).toBeNull()
+  await expect(fire.getByTestId('inquiry-status-fire')).toHaveValue('not-asked')
+  await call.click()
+  const handoff = confirmation.getByRole('link', { name: 'Open phone app' })
+  await expect(handoff).toHaveAttribute('href', 'tel:0476-46-9974')
+  await handoff.click()
+  expect(await page.evaluate(() => sessionStorage.getItem('observed-handoff'))).toBe('tel:0476-46-9974')
+  await expect(fire.getByTestId('inquiry-status-fire')).toHaveValue('asked')
+  await expect(fire).toContainText('Record the office’s answer below')
+
+  const completed = 'Practitioner demo entry: ask about review of the battery grouping.'
+  await fire.getByTestId('inquiry-answer-fire').fill(completed)
+  await expect(fire.getByText('Confirmed by recorded answer', { exact: true })).toHaveCount(0)
+  await fire.getByLabel('Comparison with the public-data prediction').selectOption('new_info')
+  await expect(fire.getByTestId('inquiry-status-fire')).toHaveValue('answered')
+  await expect(fire.getByText('Confirmed by recorded answer', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Report', exact: true }).click()
+  const appendix = page.locator('.inquiry-appendix')
+  await expect(appendix).toContainText('Public-data predictions and screening context')
+  await expect(appendix).toContainText('New information not in the app')
+  await expect(appendix).toContainText('Confirmed by recorded answer')
+  await appendix.getByText('Regulatory sources — Inzai City', { exact: true }).click()
+  await expect(appendix.getByRole('link', { name: 'verification-fire.md' })).toBeVisible()
+  await expect(appendix.getByRole('link', { name: 'verification-development.md' })).toBeVisible()
+  await expect(appendix.getByRole('link', { name: 'verification-utilities.md' })).toBeVisible()
+  const report = await page.pdf({ preferCSSPageSize: true })
+  expect(report.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2)
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
+
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  const utility = page.getByTestId('inquiry-utility')
+  await utility.locator('summary').first().click()
+  await utility.getByRole('button', { name: 'Packet', exact: true }).click()
+  const packet = page.getByRole('dialog', { name: 'Stakeholder packet preview' })
+  await packet.getByLabel('Requested energization date').fill('2028-04-01')
+  await expect(packet).toContainText('2028-04-01')
+  await expect(packet).toContainText('OpenStreetMap candidates only')
+  await expect(packet).not.toContainText('battery separation')
+  await packet.getByRole('button', { name: 'Copy packet' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Requested energization date: 2028-04-01')
+  await page.emulateMedia({ media: 'print' })
+  await expect(packet.getByText('PikaSite stakeholder packet', { exact: true })).toBeVisible()
+  const utilityPdf = await page.pdf({ preferCSSPageSize: true })
+  expect(utilityPdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1)
+  await page.emulateMedia({ media: null })
+  await packet.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: '日本語に切り替え' }).click()
+  await fire.getByRole('button', { name: '窓口別資料', exact: true }).click()
+  const jaPacket = page.getByRole('dialog', { name: '窓口別資料のプレビュー' })
+  await expect(jaPacket.getByRole('img', { name: '敷地・設備の概念配置図' })).toBeVisible()
+  await expect(jaPacket).toContainText('事前相談用・未送信')
+  await page.emulateMedia({ media: 'print' })
+  await expect(jaPacket.getByRole('img', { name: '敷地・設備の概念配置図' })).toBeVisible()
+  const firePdf = await page.pdf({ preferCSSPageSize: true })
+  expect(firePdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1)
+})
+
+test('email confirmation shows and hands off the complete unsent draft when a sourced address is available', async ({ page }) => {
+  const reservedFixture = ['not-an-office', 'example.invalid'].join('@')
+  await page.route('**/data/municipal/inzai.json', async route => {
+    const response = await route.fetch()
+    const json: MunicipalData = await response.json()
+    const office = json.offices.find(office => office.id === 'fire-0')!
+    office.email = reservedFixture
+    office.sources[0].quotes.push(reservedFixture)
+    await route.fulfill({ response, json })
+  })
+  await page.route('http://localhost:8787/health', route => route.abort())
+  await page.addInitScript(() => document.addEventListener('click', event => {
+    const anchor = event.target instanceof Element ? event.target.closest('a[href^="mailto:"]') : null
+    if (anchor) {
+      event.preventDefault()
+      sessionStorage.setItem('observed-email', anchor.getAttribute('href') ?? '')
+    }
+  }, true))
+  const fire = await openInquiries(page)
+  const email = fire.getByRole('button', { name: 'Email', exact: true })
+  await email.click()
+  const dialog = page.getByRole('dialog', { name: `Send this email to ${reservedFixture}?` })
+  await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused()
+  await expect(dialog).toContainText('PikaSite stakeholder packet')
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  expect(await page.evaluate(() => sessionStorage.getItem('observed-email'))).toBeNull()
+  await expect(fire.getByTestId('inquiry-status-fire')).toHaveValue('not-asked')
+  await email.click()
+  await dialog.getByRole('link', { name: 'Open mail app' }).click()
+  const observed = new URL((await page.evaluate(() => sessionStorage.getItem('observed-email')))!)
+  expect(observed.protocol).toBe('mailto:')
+  expect(observed.pathname).toBe(reservedFixture)
+  expect(observed.searchParams.get('subject')).toContain('Fire preliminary check')
+  expect(observed.searchParams.get('body')).toContain('Questions for the office:')
+  await expect(fire.getByTestId('inquiry-status-fire')).toHaveValue('asked')
+})

@@ -1,0 +1,116 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Lang } from '../types'
+import { text } from '../types'
+import { readVoiceCall, type VoiceQuestion, type VoiceResult, type VoiceSession } from '../engine/voiceCalls'
+import { AGENT_REVIEW } from '../engine/inquiryAnswers'
+
+export const DEMO_NOTICE = text('デモ：参加リンクを開いた人が窓口役として応答します。実際の窓口には発信しません。', 'Demo: the office side is answered by a person on the join link. No real office is called.')
+const STATUS = {
+  ringing: text('窓口役の参加待ち', 'Waiting for office participant'),
+  in_progress: text('通話中', 'In progress'),
+  ended: text('終了', 'Ended'),
+}
+
+type Props = { session: VoiceSession; script: string; questions: VoiceQuestion[]; lang: Lang; onFinish: (result: VoiceResult) => boolean; onClose: () => void }
+export function LiveInquiryCall({ session, script, questions, lang, onFinish, onClose }: Props) {
+  const [result, setResult] = useState<VoiceResult | null>(null)
+  const [start] = useState(Date.now)
+  const [elapsed, setElapsed] = useState(0)
+  const [ending, setEnding] = useState(false)
+  const [saved, setSaved] = useState(true)
+  const [copyStatus, setCopyStatus] = useState<'copied' | 'failed' | null>(null)
+  const [issue, setIssue] = useState<'poll' | 'end' | null>(null)
+  const finished = useRef(false)
+  const hangup = useRef<AbortController | null>(null)
+  const status = result?.status ?? 'ringing'
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    async function poll() {
+      if (controller.signal.aborted || finished.current) return
+      try {
+        const value = await readVoiceCall(session.callId, controller.signal)
+        if (controller.signal.aborted || finished.current) return
+        setResult(value)
+        setIssue(issue => issue === 'poll' ? null : issue)
+        if (value.status === 'ended') {
+          finished.current = true
+          setSaved(onFinish(value))
+          return
+        }
+      } catch {
+        if (!controller.signal.aborted && !finished.current) setIssue(issue => issue ?? 'poll')
+      }
+      if (!controller.signal.aborted && !finished.current) timer = setTimeout(poll, 1000)
+    }
+    void poll()
+    return () => { controller.abort(); clearTimeout(timer) }
+  }, [session.callId, onFinish])
+  useEffect(() => {
+    if (status === 'ended') return
+    const timer = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000)
+    return () => clearInterval(timer)
+  }, [status, start])
+  useEffect(() => () => hangup.current?.abort(), [])
+
+  const end = async () => {
+    if (hangup.current || finished.current) return
+    const controller = new AbortController()
+    hangup.current = controller
+    setEnding(true)
+    setIssue(null)
+    try {
+      const value = await readVoiceCall(session.callId, controller.signal, true)
+      if (controller.signal.aborted || finished.current) return
+      if (value.status !== 'ended') throw new Error('Voice service has not ended the call')
+      finished.current = true
+      setResult(value)
+      setSaved(onFinish(value))
+    } catch {
+      if (!controller.signal.aborted && !finished.current) setIssue('end')
+    } finally {
+      hangup.current = null
+      if (!controller.signal.aborted) setEnding(false)
+    }
+  }
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(session.officeJoinUrl); setCopyStatus('copied') }
+    catch { setCopyStatus('failed') }
+  }
+  const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`
+  const answered = new Set(result?.answers.filter(answer => answer.answer.trim()).map(answer => answer.question_id))
+  const unanswered = questions.filter(question => !answered.has(question.id))
+  return <div className="dialog-content live-inquiry-call" data-testid="live-inquiry-call">
+    <p className="notice info">{DEMO_NOTICE[lang]}</p>
+    <p role="status"><strong>{STATUS[status][lang]}</strong> · <time>{clock}</time></p>
+    {status !== 'ended' && <div className="inquiry-action-row">
+      <button className="button secondary" onClick={() => void copy()}>{text('窓口役の参加リンクをコピー', 'Copy office join link')[lang]}</button>
+      <button className="button primary" onClick={() => void end()} disabled={ending}>{ending ? text('終了処理中…', 'Ending…')[lang] : text('通話を終了', 'Hang up')[lang]}</button>
+    </div>}
+    {copyStatus === 'copied' && <p role="status">{text('コピーしました', 'Copied')[lang]}</p>}
+    {copyStatus === 'failed' && <label>{text('コピーできません。リンクを選択してコピーしてください。', 'Copy failed. Select and copy the invitation link.')[lang]}<input readOnly value={session.officeJoinUrl} onFocus={event => event.currentTarget.select()} /></label>}
+    {issue === 'poll' && status !== 'ended' && <p role="alert">{text('状態を取得できませんでした。再試行しています。', 'Could not refresh the call. Retrying.')[lang]}</p>}
+    {issue === 'end' && status !== 'ended' && <div>
+      <p role="alert">{text('通話終了を確認できません。再試行するか、回答を取り込まずにパネルを閉じてください。閉じるだけでは通話は終了しません。', 'Could not confirm hangup. Retry, or close without importing a reply. Closing does not end the call.')[lang]}</p>
+      <button className="button secondary" onClick={onClose}>{text('終了せずに閉じる', 'Close without ending the call')[lang]}</button>
+    </div>}
+    {result?.error && <p role="alert">{text('通話サービスのエラー：', 'Voice service error: ')[lang]}{result.error}</p>}
+    <div className="live-inquiry-columns">
+      <section><h3>{text('通話記録', 'Live transcript')[lang]}</h3>
+        {!result?.transcript.length && <p>{text('発言を待っています。', 'Waiting for speech.')[lang]}</p>}
+        <div className="live-inquiry-transcript" data-testid="voice-transcript">{result?.transcript.map((entry, index) => <p key={`${entry.t}-${index}`}><strong>{entry.speaker === 'agent' ? text('エージェント', 'Agent')[lang] : text('窓口役', 'Office participant')[lang]}:</strong> {entry.text}</p>)}</div>
+      </section>
+      <section><h3>{text('電話台本', 'Phone script')[lang]}</h3><pre className="inquiry-readable-text">{script}</pre></section>
+    </div>
+    {result?.status === 'ended' && <>
+      <p className="notice info">{AGENT_REVIEW[lang]} · {text('デモの回答は実際の窓口回答ではありません。', 'Demo answers are not replies from a real office.')[lang]}</p>
+      {unanswered.length === questions.length && <p>{text('回答は記録されませんでした。', 'No answers were recorded.')[lang]}</p>}
+      {unanswered.length > 0 && unanswered.length < questions.length && <p>{text(`未回答の質問：${unanswered.length}件`, `Unanswered questions: ${unanswered.length}`)[lang]}</p>}
+      {result.summary && <p><strong>{text('通話要約：', 'Call summary: ')[lang]}</strong>{result.summary}</p>}
+      {!!result.next_steps.length && <ul>{result.next_steps.map((step, index) => <li key={index}>{step}</li>)}</ul>}
+      {!saved && <p role="alert">{text('通話を保存できませんでした。', 'Could not save this call.')[lang]} <button className="button secondary" onClick={() => setSaved(onFinish(result))}>{text('再試行', 'Retry')[lang]}</button></p>}
+      <button className="button secondary" onClick={onClose}>{text('閉じる', 'Close call panel')[lang]}</button>
+    </>}
+  </div>
+}

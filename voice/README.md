@@ -57,6 +57,8 @@ For a public or properly trusted HTTPS endpoint, set `VOICE_PUBLIC_URL` to its
 origin and configure a reverse proxy to port 8787, or provide your own
 `VOICE_TLS_CERT`/`VOICE_TLS_KEY`. This build does **not** automatically publish a
 public tunnel. Local LiveKit mode is intentionally same-machine only.
+The demo call endpoints have no user authentication. Use a trusted development
+machine/network; add authentication before exposing them publicly.
 
 ## Environment
 
@@ -240,13 +242,15 @@ cd voice
 .venv/bin/python verify_contract.py
 .venv/bin/python verify.py --language ja
 .venv/bin/python verify.py --language en --early-end
+.venv/bin/python verify.py --language en --ask-unknown
 # macOS only: publish synthesized office speech as a real microphone track
 .venv/bin/python verify.py --language ja --audio-office
 ```
 
 The verifier receives actual LiveKit audio and checks for non-silent PCM frames,
 committed agent/office transcripts, questions spoken in sequence, tool-produced
-answers, final summary and disk persistence. Ordinary mode injects office text
+answers, live caption streams at the listen-only participant, final summary
+and disk persistence. Ordinary mode injects office text
 through the documented LiveKit SDK. Audio mode uses macOS `say` to publish
 synthesized speech. It does not claim a human/browser-microphone test.
 Evidence is kept in `voice/.run/verification-*.json`; see `STATUS.md` for what

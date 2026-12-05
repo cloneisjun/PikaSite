@@ -40,16 +40,17 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] ?? paths.info}</svg>
 }
 
-export function Modal({ title, children, onClose, lang, className = '' }: { title: string; children: ReactNode; onClose: () => void; lang: Lang; className?: string }) {
+export function Modal({ title, children, onClose, lang, className = '', initialFocus }: { title: string; children: ReactNode; onClose?: () => void; lang: Lang; className?: string; initialFocus?: string }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current
     const previous = document.activeElement
     dialog?.showModal()
+    if (initialFocus) dialog?.querySelector<HTMLElement>(initialFocus)?.focus()
     return () => { dialog?.close(); if (previous instanceof HTMLElement) previous.focus() }
-  }, [])
-  return <dialog ref={ref} className={`dialog ${className}`} onCancel={event => { event.preventDefault(); onClose() }} aria-label={title}>
-    <div className="dialog-heading no-print"><h2>{title}</h2><button className="icon-button" aria-label={tr('close', lang)} onClick={onClose}><Icon name="close" /></button></div>
+  }, [initialFocus])
+  return <dialog ref={ref} className={`dialog ${className}`} onCancel={event => { event.preventDefault(); onClose?.() }} aria-label={title}>
+    <div className="dialog-heading no-print"><h2>{title}</h2>{onClose && <button className="icon-button" aria-label={tr('close', lang)} onClick={onClose}><Icon name="close" /></button>}</div>
     {children}
   </dialog>
 }

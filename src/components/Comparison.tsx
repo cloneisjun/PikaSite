@@ -5,6 +5,7 @@ import { Icon, Modal } from './ui'
 import { jstDate } from '../format'
 import { ASSUMPTION_FIELDS } from '../config'
 import { generateInquiries, inquiryProgress } from '../engine/inquiries'
+import { hasRecordedUtilityValues } from '../engine/inquiryAnswers'
 import { FACILITY_LABELS } from './FacilityEditor'
 
 export function Comparison({ saved, onOpen, onRemove, onClose, lang }: { saved: SavedSite[]; onOpen: (site: SavedSite) => void; onRemove: (id: string) => void; onClose: () => void; lang: Lang }) {
@@ -14,7 +15,10 @@ export function Comparison({ saved, onOpen, onRemove, onClose, lang }: { saved: 
   const rows = [
     { label: lang === 'ja' ? '照会進捗' : 'Inquiry progress', render: (s: SavedSite) => inquiryProgress(generateInquiries(s.site, s.evaluation, s.assumptions), s.inquiries, lang) },
     { label: lang === 'ja' ? '施設タイプ' : 'Facility type', render: (s: SavedSite) => `${FACILITY_LABELS[s.assumptions.facilityType][lang]}${s.evaluation.fit.moduleCount !== undefined ? ` · ${s.evaluation.fit.moduleCount}` : ''}` },
-    { label: lang === 'ja' ? '電力会社回答：容量/受電時期/負担金' : 'Utility reply: capacity / energization / charge', render: (s: SavedSite) => `${s.inquiries?.utility?.capacityKva || '—'} kVA / ${s.inquiries?.utility?.energizationDate || '—'} / ${s.inquiries?.utility?.contributionYen || '—'} JPY` },
+    { label: lang === 'ja' ? '電力会社回答：容量/受電時期/負担金' : 'Utility reply: capacity / energization / charge', render: (s: SavedSite) => {
+      const reply = s.inquiries?.utility
+      return hasRecordedUtilityValues(reply) ? `${reply?.capacityKva || '—'} kVA / ${reply?.energizationDate || '—'} / ${reply?.contributionYen || '—'} JPY` : '— kVA / — / — JPY'
+    } },
     { label: tr('summary', lang), render: (s: SavedSite) => <><span className={`badge ${s.evaluation.verdict}`}>{VERDICTS[s.evaluation.verdict][lang]}</span>{s.evaluation.knockouts[0] && <p className="comparison-primary-blocker">{s.evaluation.knockouts[0][lang]}</p>}</> },
     { label: tr('score', lang), render: (s: SavedSite) => <><strong className={`comparison-score mono ${s.evaluation.knockouts.length ? 'reference' : ''}`}>{s.evaluation.score}<small>/100</small></strong>{s.evaluation.knockouts.length > 0 && <p className="muted small">{tr('referenceScore', lang)}</p>}</> },
     { label: tr('capacity', lang), render: (s: SavedSite) => <><span className="mono">{s.evaluation.fit.itMw.toFixed(1)} MW</span>{s.evaluation.knockouts.length > 0 && <small>{tr('blockedCapacity', lang)}</small>}{s.evaluation.fit.platformWarning && <small>{s.evaluation.fit.platformWarning[lang]}</small>}</> },

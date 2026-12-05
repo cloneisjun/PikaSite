@@ -685,3 +685,36 @@ select { padding: 9px 28px 9px 9px; border: 1px solid #d1ddd6; border-radius: 4p
   .inquiry-report { height: auto !important; overflow: visible !important; }
   .inquiry-appendix.print-inquiries { display: block; width: 100%; max-width: none; padding: 0; break-before: page; }
 }
+.inquiry-action-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 9px 0; }
+.inquiry-action-row a.button { text-decoration: none; }
+.inquiry-readable-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.55; }
+.inquiry-contact-dialog { width: min(760px, calc(100vw - 32px)); }
+.live-inquiry-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.live-inquiry-columns > section { min-width: 0; }
+.live-inquiry-transcript { max-height: 300px; overflow: auto; overflow-wrap: anywhere; }
+.live-inquiry-call input { display: block; width: 100%; }
+@media (max-width: 660px) { .live-inquiry-columns { grid-template-columns: 1fr; } }
+.stakeholder-packet-dialog { width: min(720px, calc(100vw - 32px)); }
+.stakeholder-packet { padding: 16px 24px 24px; color: var(--ink); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.stakeholder-packet h2 { margin: 0 0 8px; }
+.stakeholder-packet h3 { margin: 12px 0 5px; }
+.stakeholder-packet ol { margin: 0; padding-inline-start: 24px; }
+.stakeholder-packet dl { margin: 12px 0; }
+.stakeholder-packet dl > div { display: grid; grid-template-columns: minmax(120px, 1fr) 1.8fr; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); }
+.stakeholder-packet dt { font-weight: 600; }
+.stakeholder-packet dd { margin: 0; }
+.packet-note { color: var(--muted); }
+.packet-layout { margin: 12px 0; }
+.packet-layout svg { display: block; width: 100%; height: 180px; border: 1px solid var(--line); }
+.packet-layout figcaption span { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; }
+.packet-layout figcaption i { display: inline-block; width: 9px; height: 9px; }
+.inquiry-contact-packet { margin: 12px 0; }
+.inquiry-answer-badge { display: inline-block; padding: 2px 7px; border-radius: 4px; background: #e1f1e9; color: #1b4d3d; }
+.inquiry-call-record { border-inline-start: 2px solid #abc7bc; padding-inline-start: 8px; margin-block: 10px; }
+@media print {
+  dialog.dialog.stakeholder-packet-dialog[open] { display: block !important; position: static; width: 100%; max-width: none; max-height: none; overflow: visible; margin: 0; padding: 0; border: 0; box-shadow: none; }
+  .stakeholder-packet-dialog::backdrop { display: none; }
+  .stakeholder-packet { padding: 0; font-size: 10pt; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .stakeholder-packet h2 { font-size: 17pt; }
+  .packet-layout svg { height: 53mm; }
+}

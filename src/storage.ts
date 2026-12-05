@@ -2,6 +2,7 @@ import type { Lang, SavedSite } from './types'
 import { ASSUMPTION_FIELDS, DEFAULTS, WEIGHTS } from './config'
 import { polygonFromVertices } from './engine/geometry'
 import { capCategoryScore } from './engine/evaluate'
+import { isCallRecord, isComparison } from './engine/inquiryAnswers'
 
 const KEY = 'sitecheck:shortlist:v1'
 const EXTERNAL_KEY = 'sitecheck:external-services:v1'
@@ -112,7 +113,9 @@ export function isSaved(value: unknown): value is SavedSite {
     && ['batteryKwh', 'fuelLitres', 'cutHeightM', 'fillHeightM'].every(key => assumptions[key] === undefined || finite(assumptions[key]) && assumptions[key] >= 0)
     && (value.inquiries === undefined || isRecord(value.inquiries) && Object.values(value.inquiries).every(record =>
       isRecord(record) && ['not-asked', 'asked', 'answered', 'blocked'].includes(String(record.status))
-      && ['date', 'who', 'answer', 'gap', 'capacityKva', 'energizationDate', 'contributionYen'].every(key => typeof record[key] === 'string')))
+      && ['date', 'who', 'answer', 'gap', 'capacityKva', 'energizationDate', 'contributionYen'].every(key => typeof record[key] === 'string')
+      && (record.comparison === undefined || isComparison(record.comparison))
+      && (record.agentCalls === undefined || Array.isArray(record.agentCalls) && record.agentCalls.every(isCallRecord))))
 }
 export function readSaved(): { sites: SavedSite[]; error: boolean } {
   try {
