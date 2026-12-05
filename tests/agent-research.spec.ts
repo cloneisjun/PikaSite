@@ -103,3 +103,20 @@ test('an item the web search could not confirm says so politely', async ({ page 
   await expect(page.getByTestId('agent-answer')).toContainText('すみません、AIの回答を確認できなかった')
   await expect(page.getByTestId('agent-ask-fisheries')).toBeVisible()
 })
+
+test('the Hokkaido and Chiba example questions replay a recorded AI run at once, labelled as saved', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('sitecheck:language:v1', 'ja'); localStorage.setItem('sitecheck:external-services:v1', 'false') })
+  let calls = 0
+  await page.route('**/api/agent/**', route => { calls++; return route.fallback() })
+  for (const prompt of ['北海道に5MWのデータセンターを建てたい', '千葉の印西付近でコンテナ型データセンター']) {
+    await page.goto('/#agent')
+    const started = Date.now()
+    await page.getByTestId('agent-prompt').fill(prompt)
+    await page.getByTestId('agent-prompt').press('Enter')
+    await expect(page.getByTestId('agent-answer')).toContainText('保存済みのAI調査結果', { timeout: 20_000 })
+    expect(Date.now() - started).toBeLessThan(20_000)
+    await expect(page.locator('.agent-findings > li').first().getByRole('link').first()).toHaveAttribute('href', /^https:\/\//)
+    await expect(page.getByTestId('agent-step-plan')).toContainText('保存済み')
+  }
+  expect(calls).toBe(0)
+})

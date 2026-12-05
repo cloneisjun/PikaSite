@@ -1,0 +1,724 @@
+[
+ {
+  "id": "hokkaido",
+  "lang": "ja",
+  "prompt": "北海道に5MWのデータセンターを建てたい",
+  "recordedAt": "2026-12-05T11:10:16.892Z",
+  "plan": {
+   "version": 1,
+   "model": "gpt-6.2-astra",
+   "replyLang": "ja",
+   "understood": "北海道内にIT容量5MWのデータセンターを建設できる候補地を探したいというご要望です。",
+   "siteKind": "land",
+   "region": "ishikari",
+   "regionNote": "道内の市町村は未指定のため、PikaSiteに公開データが収録されている石狩のサンプル区画を調査の起点とします。",
+   "mw": 5,
+   "facility": null,
+   "items": [
+    {
+     "title": "受電容量と供給開始時期",
+     "why": "IT負荷5MWに冷却・配電などの負荷を加えた最大受電電力を見積もり、その電力をいつから供給できるか電力会社に確認する必要があります。",
+     "check": "grid",
+     "query": "北海道電力ネットワーク 石狩市 高圧 特別高圧 電力使用申込み 事前相談 供給検討"
+    },
+    {
+     "title": "用途地域と建築条件",
+     "why": "候補区画でデータセンターを建築できるかは、用途地域や地区計画による建物用途・規模の制限に左右されます。",
+     "check": "zoning",
+     "query": "石狩市 都市計画図 用途地域 地区計画 建築制限 データセンター"
+    },
+    {
+     "title": "浸水・液状化と冬季のアクセス",
+     "why": "停電時も運転を続けるには、敷地の浸水・液状化リスクに加え、大雪時に保守要員や非常用燃料が到達できるかを確認する必要があります。",
+     "check": "hazards",
+     "query": "石狩市 地域防災計画 ハザードマップ 洪水 津波 液状化 雪害 道路除雪"
+    },
+    {
+     "title": "設備配置と堆雪スペース",
+     "why": "5MW分のサーバー、受変電・冷却・非常用発電設備を配置しても、堆雪場所と保守車両の通路を確保できる敷地が必要です。",
+     "check": "layout",
+     "query": "石狩湾新港地域 工業用地 区画図 面積 建ぺい率 石狩市 堆雪スペース"
+    }
+   ]
+  },
+  "findings": [
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "石狩市のGX戦略地域の一部用地では、北海道が電力を申し込み、選定された事業者がその申込内容を引き継ぐ仕組みです。 すみません、候補区画で確保できる受電容量と供給開始時期は確認できませんでした。 IT負荷5MWに冷却・配電損失などを含めた最大受電電力を見積もり、候補地の地番と希望開始日を添えて、北海道電力ネットワークの需要受付グループにご相談ください。",
+    "sources": [
+     {
+      "url": "https://www.pref.hokkaido.lg.jp/kz/ssg/272100.html",
+      "title": "GX戦略地域（データセンター集積型）における電力申込内容の承継に係る公募の実施について - 経済部産業振興局産業振興課"
+     },
+     {
+      "url": "https://www.hepco.co.jp/business/procedure/procedure.html",
+      "title": "電気ご使用開始のお申し込み手続き - 北海道電力"
+     },
+     {
+      "url": "https://www.hepco.co.jp/network/con_service/application/supply_inquiry_app.html",
+      "title": "供給側接続事前検討（供給照会）のお申し込み - ほくでんネットワーク"
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "石狩湾新港地域には「情報技術関連特別業務地区」があり、用途地域に加えて建物の用途が制限されます。 すみません、候補地の地番がないため、IT容量5MWのデータセンターを建築できるかは確認できませんでした。地番と予定の延べ面積・高さを石狩市建設総務課に示し、用途制限、建ぺい率・容積率、地区計画の適用有無をご確認ください。",
+    "sources": [
+     {
+      "url": "https://www.city.ishikari.hokkaido.jp/shisei/shiseiunei/1001914/1001934/1003338.html",
+      "title": "石狩市の都市計画｜北海道石狩市公式ホームページ"
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "石狩市の地区防災ガイドは洪水・津波の浸水想定を示し、地域防災計画は市内の広い範囲で液状化の可能性が高いとしています。 大雪時には郊外の危険路線で除雪を中断し、通行止めにする場合があります。 すみません、候補地の浸水深・液状化リスクと、大雪時に保守要員や燃料車が到達できる経路は確認できませんでした。地番を示して市の防災担当に照会し、道路管理者には除雪の優先順位と迂回路をご確認ください。",
+    "sources": [
+     {
+      "url": "https://www.city.ishikari.hokkaido.jp/kurashi/bosai/1005776/1004565/1002292.html",
+      "title": "石狩市地区防災ガイド（ハザードマップ）｜北海道石狩市公式ホームページ"
+     },
+     {
+      "url": "https://www.city.ishikari.hokkaido.jp/kurashi/doro/1001828/1002633.html",
+      "title": "大雪時の主な除排雪対策について｜北海道石狩市公式ホームページ"
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "石狩開発の区画図では、石狩湾新港地域の分譲中の区画を黄色で示しています。 すみません、石狩市内でIT容量5MWのサーバー棟と受変電・冷却・非常用発電設備を配置し、堆雪場所と保守車両の通路も確保できる区画は確認できませんでした。石狩開発に候補区画の寸法図を求め、石狩市に建ぺい率などの建築条件を確認したうえで、冬季の配置を検討してください。",
+    "sources": [
+     {
+      "url": "https://www.ishikari-dev.co.jp/bunjyo/",
+      "title": "分譲のご案内｜札幌圏の工業団地 石狩開発株式会社"
+     },
+     {
+      "url": "https://www.pref.hokkaido.lg.jp/kz/ssg/sgr/move/ishikari/",
+      "title": "石狩湾新港地域へようこそ - 経済部産業振興局産業振興課"
+     }
+    ]
+   }
+  ],
+  "answer": {
+   "version": 1,
+   "model": "gpt-6.2-astra",
+   "answer": "北海道内では石狩市付近が候補になりますが、建設可否は必要な電力を希望時期に確保できるか、地番ごとの建築条件を満たせるかにかかっています。市町村が未指定のため、売地が確定した区画ではなく、石狩のサンプル区画を評価しました。敷地は8.40haで、面積に基づくIT容量の概算は9MWと目標の5MWを上回ります。最寄り変電所まで直線1.50kmですが、空き容量を示すものではなく、用途地域も敷地の98.33%で不明です。すみません、受電容量・供給開始時期、建築可否、浸水・液状化の影響、冬季の進入路、堆雪を含む設備配置、光回線の冗長経路は確認できませんでした。",
+   "findings": [
+    {
+     "index": 0,
+     "status": "open",
+     "result": "すみません、この区画の受電容量と供給開始時期は確認できませんでした。北海道電力ネットワークへの照会には、IT負荷5MWに冷却・配電損失などを加えた最大受電電力、地番、希望開始日が必要です。"
+    },
+    {
+     "index": 1,
+     "status": "partial",
+     "result": "敷地の1.67%は工業専用地域で、収録部分の建ぺい率は60%、容積率は200%です。残る98.33%にはこの数値を適用できず、地番ごとに用途地域、特別業務地区・地区計画の適用、建築可否の確認が必要です。"
+    },
+    {
+     "index": 2,
+     "status": "partial",
+     "result": "サンプル区画は公表された洪水・高潮の想定区域外ですが、敷地の約0.1%に津波浸水の表示があり、最大深の区分は0.50m以上1.00m未満です。実際の候補地では、設備位置の浸水深、地盤の液状化、大雪時の燃料車の到達経路を確認する必要があります。"
+    },
+    {
+     "index": 3,
+     "status": "partial",
+     "result": "8.40haは5MWの面積目安を満たしますが、約0.08km先の車道候補は接道の証明ではありません。実区画の寸法図で、受変電・冷却・非常用発電設備と堆雪場所を配置し、冬季も保守車両の通路が残るか検証が必要です。"
+    }
+   ],
+   "inquiries": [
+    {
+     "who": "北海道電力ネットワーク 需要受付グループ",
+     "channel": "phone",
+     "purpose": "実区画で必要な受電容量と供給可能時期を確認します。",
+     "questions": [
+      "IT負荷5MWに冷却・配電分を加えた最大受電電力を、この地番に供給できますか。",
+      "最寄り変電所まで直線1.50kmという調査結果に対し、実際の引込経路、必要工事、最短の供給時期はどうなりますか。"
+     ]
+    },
+    {
+     "who": "石狩市 建設総務課",
+     "channel": "phone",
+     "purpose": "実区画の法的な建築条件を確定します。",
+     "questions": [
+      "サンプル区画では用途地域の98.33%が不明ですが、候補地番の用途地域、建ぺい率、容積率は何ですか。",
+      "特別業務地区や地区計画による制限はあり、IT容量5MWのデータセンターと付帯設備を建築できますか。"
+     ]
+    },
+    {
+     "who": "石狩市 防災担当",
+     "channel": "phone",
+     "purpose": "設備予定位置と進入路の災害リスクを確認します。",
+     "questions": [
+      "津波浸水深0.50m以上1.00m未満の表示は、候補地番の設備予定位置や進入路に重なりますか。",
+      "8.40haのサンプル区画周辺について、液状化の評価に使える地盤資料はありますか。"
+     ]
+    },
+    {
+     "who": "候補地への進入路の道路管理者",
+     "channel": "phone",
+     "purpose": "大雪時にも保守要員と燃料車が到達できるかを確認します。",
+     "questions": [
+      "敷地から約0.08kmの車道候補を含む搬入経路の除雪優先順位はどうなっていますか。",
+      "大雪で除雪が中断された場合、5MW施設への燃料車が使える迂回路はありますか。"
+     ]
+    },
+    {
+     "who": "石狩開発株式会社 分譲担当",
+     "channel": "phone",
+     "purpose": "サンプル評価から実際に取得できる区画の配置検討に進みます。",
+     "questions": [
+      "8.40haのサンプル区画と比較できる分譲中の土地について、地番、寸法図、接道条件を提示できますか。",
+      "5MW施設の堆雪場所と燃料車の動線を検討するため、高低差や出入口の制約が分かる図面はありますか。"
+     ]
+    }
+   ],
+   "nextSteps": [
+    "石狩開発から分譲中の実区画の地番・寸法図を入手する。",
+    "最大受電電力と希望稼働日を整理し、電力の供給照会と市の建築相談を並行して進める。",
+    "浸水・地盤資料を設備配置図に重ね、堆雪後の燃料搬入路と迂回路を確認する。",
+    "通信事業者に物理的に異なる光回線の引込経路を照会する。"
+   ]
+  }
+ },
+ {
+  "id": "chiba",
+  "lang": "ja",
+  "prompt": "千葉の印西付近でコンテナ型データセンター",
+  "recordedAt": "2026-12-05T11:14:19.911Z",
+  "plan": {
+   "version": 1,
+   "model": "gpt-6.2-astra",
+   "replyLang": "ja",
+   "understood": "千葉県印西市周辺で、コンテナ型データセンターの設置に適した候補地を絞り込みたいというご相談です。",
+   "siteKind": "land",
+   "region": "inzai",
+   "regionNote": null,
+   "mw": null,
+   "facility": "container",
+   "items": [
+    {
+     "title": "受電容量と供給開始時期",
+     "why": "コンテナの台数と冷却設備を基に必要電力を見積もり、候補地ごとに供給の可否と工期を確認する必要があります。",
+     "check": "grid",
+     "query": "東京電力パワーグリッド 千葉県印西市 高圧 特別高圧 電力供給 事前相談"
+    },
+    {
+     "title": "用途地域と建築確認",
+     "why": "コンテナでも設置方法によっては建築物として扱われるため、土地を選ぶ前に用途制限と建築確認の要否を確かめます。",
+     "check": "zoning",
+     "query": "印西市 用途地域 データセンター 千葉県 コンテナ 建築物 建築確認"
+    },
+    {
+     "title": "台地と河川沿いの浸水リスク",
+     "why": "印西の台地側と河川沿いの候補地で想定浸水深を比較し、コンテナと受変電設備を安全な高さに設置できるか判断します。",
+     "check": "hazards",
+     "query": "印西市 防災ハザードマップ 洪水 内水 想定浸水深"
+    },
+    {
+     "title": "搬入経路と配置可能台数",
+     "why": "大型車が進入でき、クレーンの作業場所、冷却設備、保守通路を確保しても何台置けるかを確認します。",
+     "check": "layout",
+     "query": "印西市 道路台帳 幅員 都市計画図 敷地 建ぺい率"
+    }
+   ]
+  },
+  "findings": [
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "経済産業省の資料によると、印西・白井では、立地条件によっては電力供給に追加工事が必要となり、工期が数年以上に及ぶ場合があります。\nすみません、個別の候補地で確保できる受電容量と供給開始時期は確認できませんでした。候補地ごとに所在地、冷却設備を含む最大需要電力、受電希望日を示し、東京電力パワーグリッドの高圧・特別高圧の事前協議で供給可否と工期をご確認ください。",
+    "sources": [
+     {
+      "url": "https://www.meti.go.jp/shingikai/enecho/denryoku_gas/saisei_kano/smart_power_grid_wg/pdf/003_03_00.pdf#page=4",
+      "title": "東電PG（印西・白井エリア）における系統整備に関する状況①"
+     },
+     {
+      "url": "https://www.tepco.co.jp/pg/consignment/workshop/information/info_workshop/pdf/20260119_notice.pdf?ver02=#page=7",
+      "title": "供給事前協議申込WEB受付サービス(高圧・特別高圧供給)"
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "国交省は、土地に自立し、内部がサーバーに必要な設備と最小限の空間だけで、稼働時は無人、重大な障害時などを除き人が立ち入らないコンテナ型データセンターを、建築物に該当しないとしています。\nすみません、個別の土地での設置可否と建築確認の要否は確認できませんでした。印西市・白井市の候補地は、地番・配置図・入室計画を示し、所在地の都市計画・建築担当窓口に用途地域、地区計画の制限、建築確認の要否を照会してください。",
+    "sources": [
+     {
+      "url": "https://www.mlit.go.jp/common/000138783.pdf#page=1",
+      "title": "4D6963726F736F667420576F7264202D20816995CA93598255816A83528393836583698C5E8366815B835E835A8393835E82C98C5782E98C9A927A8AEE8F80964082CC8EE688B582A282C982C282A28…"
+     },
+     {
+      "url": "https://www.city.inzai.lg.jp/0000004836.html",
+      "title": "都市計画情報の検索について | 印西市ホームページ"
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "印西市では、利根川・印旛沼沿いの一部で洪水時に５メートル以上の浸水が想定され、台地の市街地でも内水氾濫が想定されています。 白井市も洪水と内水の想定を別々の地図で公表しています。 すみません、候補地の地番がないため、敷地ごとの想定浸水深と、コンテナ・受変電設備に必要な設置高さは確認できませんでした。候補地を絞ったら、所在地の市の防災担当に洪水・内水それぞれの想定浸水深をご確認ください。",
+    "sources": [
+     {
+      "url": "https://www.city.inzai.lg.jp/bousaiportal/cmsfiles/contents/0000012/12480/timeline.pdf#page=5",
+      "title": "マイ・タイムライン ～逃げキッドを活用する～"
+     },
+     {
+      "url": "https://www.city.shiroi.chiba.jp/soshiki/somu/s01/san001/san019/san024/9020.html",
+      "title": "白井市洪水・土砂災害ハザードマップ、白井市内水ハザードマップ／白井市"
+     },
+     {
+      "url": "https://www.city.inzai.lg.jp/bousaiportal/0000008837.html",
+      "title": "ハザードマップ（PDFの閲覧） | 印西市ホームページ"
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "印西市の「わが街ガイド」では道路台帳平面図と都市計画情報を閲覧できます。 白井市復地区の一部には幅員12ｍの道路計画がありますが、大型車が現に通行できることを示すものではありません。 すみません、候補地の地番と敷地図がないため、搬入経路と、クレーン作業場所・冷却設備・保守通路を確保した後の配置可能台数は確認できませんでした。地番を基に、道路管理者に経路の幅員を、市の都市計画窓口に建ぺい率を照会してください。",
+    "sources": [
+     {
+      "url": "https://www2.wagmap.jp/inzai-sp/",
+      "title": "印西市わが街ガイド"
+     },
+     {
+      "url": "https://www.city.shiroi.chiba.jp/material/files/group/38/fukugyoumukeikakusyo.pdf#page=1",
+      "title": "印西都市計画地区計画の決定（白井市決定）"
+     }
+    ]
+   }
+  ],
+  "answer": {
+   "version": 1,
+   "model": "gpt-6.2-astra",
+   "answer": "印西市周辺では、高台のサンプル区画がコンテナ型データセンターの候補になりますが、設置できるかは受電条件と土地利用規制次第です。敷地は2.59ha、最大傾斜は1.3度で、敷地条件から見たIT負荷の目安は1.5MWです。154kVの千葉ニュータウン変電所まで直線約0.9kmですが、この距離は受電容量を保証しません。すみません、受電容量・供給開始時期、用途地域・建築確認の要否、内水浸水深・必要な設置高さ、搬入経路・配置可能台数、光回線の冗長性は確認できませんでした。",
+   "findings": [
+    {
+     "index": 0,
+     "status": "partial",
+     "result": "154kV変電所まで直線約0.9kmですが、印西・白井では追加の系統工事に数年以上かかる場合があります。すみません、この区画の受電容量と供給開始時期は確認できませんでした。"
+    },
+    {
+     "index": 1,
+     "status": "partial",
+     "result": "国交省によると、土地に自立し、内部がサーバー用設備と最小限の空間に限られ、稼働中は重大な障害時などを除いて人が立ち入らないコンテナは、建築物に該当しません。すみません、この区画の用途地域・建ぺい率・容積率、計画への適用可否と建築確認の要否は確認できませんでした。"
+    },
+    {
+     "index": 2,
+     "status": "partial",
+     "result": "標高24.2mのサンプル区画は想定最大規模の洪水の公表想定区域外ですが、印西市では台地でも内水氾濫が想定されています。すみません、区画の内水浸水深とコンテナ・受変電設備に必要な設置高さは確認できませんでした。"
+    },
+    {
+     "index": 3,
+     "status": "partial",
+     "result": "地図上の車道候補まで約0.10kmですが、近さだけでは敷地への進入可否は判断できません。すみません、法的な接道、大型車の搬入経路、クレーン作業場所・冷却設備・保守通路を確保した後の配置可能台数は確認できませんでした。"
+    }
+   ],
+   "inquiries": [
+    {
+     "who": "東京電力パワーグリッド 高圧・特別高圧供給の事前協議窓口",
+     "channel": "phone",
+     "purpose": "冷却設備を含む最大需要電力を示し、供給可否と工期を確かめます。",
+     "questions": [
+      "IT負荷1.5MWを想定する場合、冷却等を含む最大需要電力に対し、この地点でどの程度の容量を供給できますか。",
+      "154kV変電所から直線約0.9kmの地点ですが、必要な追加工事と最短の供給開始時期はどうなりますか。"
+     ]
+    },
+    {
+     "who": "印西市 都市計画・建築担当窓口",
+     "channel": "phone",
+     "purpose": "土地利用制限とコンテナ・付帯設備の建築上の扱いを確認します。",
+     "questions": [
+      "2.59haの候補地に適用される用途地域、地区計画、建ぺい率・容積率は何ですか。",
+      "配置図と入室計画を前提に、コンテナまたは付帯設備に建築確認が必要ですか。"
+     ]
+    },
+    {
+     "who": "印西市 防災担当窓口",
+     "channel": "phone",
+     "purpose": "洪水と内水を区別し、設備の設置高さを決めるための資料を確認します。",
+     "questions": [
+      "標高24.2mの候補地で、内水の想定浸水深を確認できる資料はありますか。",
+      "2.59haの敷地と搬入路について、過去の冠水記録はありますか。"
+     ]
+    },
+    {
+     "who": "印西市 道路管理担当窓口",
+     "channel": "phone",
+     "purpose": "大型車が公道から敷地へ進入できる経路を確かめます。",
+     "questions": [
+      "区画から約0.10kmの車道候補について、管理者と道路台帳上の幅員を確認できますか。",
+      "2.59haの候補地に至る経路に、大型車の重量・高さ・幅の制限はありますか。"
+     ]
+    }
+   ],
+   "nextSteps": [
+    "実際の候補地の地番、敷地境界、進入口を確定する。",
+    "IT負荷1.5MWを出発点に冷却等を含む最大需要電力を算出し、希望受電日を添えて電力事前協議を申し込む。",
+    "配置図と入室計画を市に示し、土地利用・建築の制限と内水浸水深を確認する。",
+    "搬入経路を実測し、クレーン・冷却設備・保守通路を含む配置図で台数を算定する。"
+   ]
+  }
+ },
+ {
+  "id": "hokkaido",
+  "lang": "en",
+  "prompt": "I would like to build a 5 MW data center in Hokkaido",
+  "recordedAt": "2026-12-05T11:11:58.211Z",
+  "plan": {
+   "version": 1,
+   "model": "gpt-6.2-astra",
+   "replyLang": "en",
+   "understood": "You want to assess whether a site in Hokkaido can support a data center with 5 MW of IT capacity.",
+   "siteKind": "land",
+   "region": "ishikari",
+   "regionNote": null,
+   "mw": 5,
+   "facility": null,
+   "items": [
+    {
+     "title": "Confirm grid capacity and connection timing",
+     "why": "The Ishikari site needs power for cooling and other equipment in addition to the 5 MW IT load, so the utility must confirm the available supply and connection timeline.",
+     "check": "grid",
+     "query": "北海道電力ネットワーク 石狩市 特別高圧 電力需要 事前相談 供給可否 接続工期"
+    },
+    {
+     "title": "Check inundation and winter access",
+     "why": "Flooding, tsunami exposure, or snow closures could interrupt operations even if the building itself remains accessible by power lines.",
+     "check": "hazards",
+     "query": "石狩市 防災ガイド 洪水 津波 浸水想定区域 暴風雪 道路 通行止め"
+    },
+    {
+     "title": "Verify permitted land use",
+     "why": "The parcel’s zoning and district rules determine whether a data center and its supporting equipment can be built there.",
+     "check": "zoning",
+     "query": "石狩市 都市計画図 用途地域 地区計画 データセンター 開発許可"
+    },
+    {
+     "title": "Test the parcel’s usable footprint",
+     "why": "A 5 MW layout must fit the server building, electrical and cooling equipment, emergency access, and space for snow storage.",
+     "check": "layout",
+     "query": "石狩市 石狩湾新港地域 工業用地 区画図 建ぺい率 壁面後退 堆雪スペース"
+    }
+   ]
+  },
+  "findings": [
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "Sorry, I couldn't confirm how much power is available at the Ishikari site or when service could begin. Hokkaido Electric Power Network’s public map estimates spare grid capacity; it does not guarantee supply to a specific parcel. Request a preliminary connection study for the exact parcel, specifying the target start date and peak demand at opening and full buildout, including cooling and other equipment in addition to the 5 MW IT load. Ask the utility what capacity it can supply and when, accounting for any required grid upgrades.",
+    "sources": [
+     {
+      "url": "https://hello.hepco.co.jp/map/?v=sp",
+      "title": "でんきとつながる地図- MAP - HELLO NEW HOKKAIDO"
+     },
+     {
+      "url": "https://www.hepco.co.jp/network/con_service/application/supply_inquiry_app.html",
+      "title": "供給側接続事前検討（供給照会）のお申し込み - ほくでんネットワーク"
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "Ishikari City maps projected flood and tsunami inundation by district; Hokkaido also maps flooding from extreme rainfall in the Ishikari Bay New Port sewer district. The city warns that roads can close when blowing snow obscures visibility. Sorry, I couldn't confirm inundation depths or winter access for the proposed data center without a parcel location and access routes. Ask the city’s disaster-prevention office to check mapped depths at the parcel and along both the primary and backup routes, and ask the responsible road offices about each route’s closure history and snow-clearing priority.",
+    "sources": [
+     {
+      "url": "https://www.city.ishikari.hokkaido.jp/kurashi/bosai/1005776/1004565/1002292.html",
+      "title": "石狩市地区防災ガイド（ハザードマップ）｜北海道石狩市公式ホームページ"
+     },
+     {
+      "url": "https://www.city.ishikari.hokkaido.jp/kurashi/doro/1001844/1002622.html",
+      "title": "市内の通行止め情報｜北海道石狩市公式ホームページ"
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "Ishikari City publishes a zoning map and district plans, and identifies parts of the Ishikari Bay New Port area where additional restrictions apply to building uses. Sorry, I couldn't confirm whether the proposed 5 MW data center and its supporting equipment are permitted without the parcel number or exact boundaries. Give the parcel number and a site plan to Ishikari City’s Construction General Affairs Division and ask its urban planning staff to confirm the permitted uses, applicable district rules, and whether the proposed site work requires a development permit.",
+    "sources": [
+     {
+      "url": "https://www.city.ishikari.hokkaido.jp/shisei/shiseiunei/1001914/1001934/1003338.html",
+      "title": "石狩市の都市計画｜北海道石狩市公式ホームページ"
+     },
+     {
+      "url": "https://www.city.ishikari.hokkaido.jp/shisei/shiseiunei/1001914/1001934/1003340.html",
+      "title": "地区計画｜北海道石狩市公式ホームページ"
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "Ishikari Development maps industrial lots for sale around Ishikari Bay New Port, and city planning records show a 60% building coverage limit in the Chuo 4-chome district. That figure is district-specific, not a confirmed limit for your site. Sorry, I couldn't confirm whether a 5 MW data center fits without a specific parcel and its dimensions. Ask Ishikari Development for a dimensioned parcel plan, then have Ishikari City confirm the applicable coverage limit and setbacks so the layout can reserve space for electrical and cooling equipment, emergency access, and snow storage.",
+    "sources": [
+     {
+      "url": "https://www.ishikari-dev.co.jp/bunjyo/",
+      "title": "分譲のご案内｜札幌圏の工業団地 石狩開発株式会社"
+     }
+    ]
+   }
+  ],
+  "answer": {
+   "version": 1,
+   "model": "gpt-6.2-astra",
+   "answer": "A 5 MW IT data center looks feasible on land area at the illustrative Ishikari site, but the decision depends first on whether the utility can deliver the full facility load on time. The 8.4 ha parcel screens for 9 MW of IT capacity; the nearest mapped substation is 1.50 km away in a straight line, not along a confirmed connection route. Sorry, I couldn't confirm available grid capacity or an energization date for the 5 MW IT load plus cooling and other equipment. Sorry, I couldn't confirm parcel-wide zoning and permits, the final usable footprint, inundation at the proposed building and access routes, reliable winter access, or diverse fiber routes. Zoning is unknown for 98.33% of the parcel, so obtain a parcel-specific planning determination alongside the utility study before committing to the land.",
+   "findings": [
+    {
+     "index": 0,
+     "status": "open",
+     "result": "Sorry, I couldn't confirm how much power the utility can deliver or when service could begin. The 1.50 km substation distance does not establish spare capacity; the utility needs the exact parcel, peak facility demand and requested service date."
+    },
+    {
+     "index": 1,
+     "status": "partial",
+     "result": "The parcel screens outside the published flood and storm-surge areas, but tsunami mapping covers 0.1% of it, with a maximum mapped depth of 0.50 to under 1.00 m. Sorry, I couldn't confirm exposure at the intended building or along either access route, winter closure history, or snow-clearing priority."
+    },
+    {
+     "index": 2,
+     "status": "partial",
+     "result": "Only 1.67% of the parcel is mapped as exclusively industrial, with 60% building coverage and a 200% floor-area ratio on that portion. Sorry, I couldn't confirm permitted uses, setbacks or permit requirements for the parcel as a whole."
+    },
+    {
+     "index": 3,
+     "status": "partial",
+     "result": "The preliminary 9 MW IT fit exceeds the 5 MW target on 8.4 ha. Sorry, I couldn't confirm a buildable layout without a dimensioned boundary plan, verified setbacks and space allowances for grading, equipment, emergency access and snow storage."
+    }
+   ],
+   "inquiries": [
+    {
+     "who": "Hokkaido Electric Power Network, preliminary supply inquiry office",
+     "channel": "phone",
+     "purpose": "Establish the deliverable facility load and connection schedule before relying on substation proximity.",
+     "questions": [
+      "For this parcel, what peak demand can you serve at opening and at full buildout for 5 MW of IT plus cooling and auxiliary loads?",
+      "Given the 1.50 km straight-line distance to the mapped substation, what connection point, route and upgrades would be required, and when could service begin?"
+     ]
+    },
+    {
+     "who": "Ishikari City, Construction General Affairs Division, urban planning staff",
+     "channel": "phone",
+     "purpose": "Determine which land-use rules and permits govern the actual building and equipment locations.",
+     "questions": [
+      "Which zoning and district-plan rules apply across the 8.4 ha boundary, including the 98.33% without zoning coverage in the screening data?",
+      "Are a 5 MW IT data center and its supporting equipment permitted, and what setbacks, coverage limits and development or earthwork permits apply?"
+     ]
+    },
+    {
+     "who": "Ishikari City, disaster-prevention office",
+     "channel": "phone",
+     "purpose": "Locate inundation exposure relative to critical equipment and access roads.",
+     "questions": [
+      "Where is the 0.1% tsunami overlap relative to the proposed building, electrical yard and entrances?",
+      "What flood, extreme-rainfall and tsunami depths are mapped along the primary and backup routes to the 8.4 ha parcel?"
+     ]
+    },
+    {
+     "who": "Road management offices responsible for the proposed Ishikari access routes",
+     "channel": "phone",
+     "purpose": "Check whether staff and emergency vehicles could reach the site during blowing snow.",
+     "questions": [
+      "Is the mapped road 0.08 km from the parcel a usable approach for emergency vehicles?",
+      "What are the winter closure history and snow-clearing priority for that approach and the backup route?"
+     ]
+    },
+    {
+     "who": "Ishikari Development, industrial land sales office",
+     "channel": "email",
+     "purpose": "Identify an actual industrial lot and obtain dimensions for a layout test rather than relying on the illustrative boundary.",
+     "questions": [
+      "Is there an available lot corresponding to the illustrative 8.4 ha site, and can you provide its parcel numbers and dimensioned plan?",
+      "Which access points, easements or grading constraints should be shown on a 5 MW layout?"
+     ]
+    }
+   ],
+   "nextSteps": [
+    "Identify the actual lot and obtain its parcel numbers and dimensioned boundary plan.",
+    "Submit opening and full-buildout peak facility loads and the target service date for a utility supply study.",
+    "Get parcel-wide planning guidance and test the layout with setbacks, equipment yards, emergency access and snow storage.",
+    "Check inundation and winter reliability on both access routes, and verify physically diverse fiber routes before committing."
+   ]
+  }
+ },
+ {
+  "id": "chiba",
+  "lang": "en",
+  "prompt": "A container data center near Inzai, Chiba",
+  "recordedAt": "2026-12-05T11:15:06.672Z",
+  "plan": {
+   "version": 1,
+   "model": "gpt-6.2-astra",
+   "replyLang": "en",
+   "understood": "You want to screen sites near Inzai, Chiba, for a container data center.",
+   "siteKind": "land",
+   "region": "inzai",
+   "regionNote": null,
+   "mw": null,
+   "facility": "container",
+   "items": [
+    {
+     "title": "Confirm grid connection feasibility",
+     "why": "Once the total electrical load is estimated, a utility inquiry can clarify available capacity and connection timing; proximity to a substation alone cannot.",
+     "check": "grid",
+     "query": "東京電力パワーグリッド 千葉県 印西市 高圧 受電 事前相談 供給可能時期"
+    },
+    {
+     "title": "Check zoning and container permits",
+     "why": "Parcel zoning and the city's treatment of a permanently installed container determine whether the proposed use is allowed and which approvals it needs.",
+     "check": "zoning",
+     "query": "印西市 用途地域 データセンター コンテナ 建築物 建築確認 開発許可"
+    },
+    {
+     "title": "Compare flood exposure and access",
+     "why": "Comparing upland and riverside sites can flag flooding that could reach ground-level electrical equipment or cut off the maintenance route.",
+     "check": "hazards",
+     "query": "印西市 防災ハザードマップ 洪水 内水 浸水想定区域 浸水深 道路"
+    },
+    {
+     "title": "Check delivery access and operating space",
+     "why": "A parcel must accommodate the delivery truck and crane as well as the installed container, cooling equipment and maintenance clearances.",
+     "check": "layout",
+     "query": "印西市 道路台帳 幅員 千葉県 地理情報システム 敷地 航空写真"
+    }
+   ]
+  },
+  "findings": [
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "Sorry, I couldn't confirm how much power TEPCO Power Grid can supply to a specific parcel in Inzai or Shiroi, or when service could begin; TEPCO assesses capacity for the proposed connection and does not guarantee the requested start date. For each candidate site, give TEPCO the parcel address, estimated peak demand and desired start date, and ask whether it can serve that load, what grid work is needed and when power could be available.",
+    "sources": [
+     {
+      "url": "https://www.tepco.co.jp/pg/consignment/workshop/pdf/20250612_info.pdf#page=6",
+      "title": "(フェーズ１_改修ページイメージ抜粋) 高圧供給 新設・契約変更・設備変更ページ"
+     },
+     {
+      "url": "https://www4.tepco.co.jp/pg/consignment/workshop/procedure/high-pressure/new-changing.html",
+      "title": "高圧・特別高圧供給　新設・契約変更・設備変更に関するお申込みの流れ｜電気工事店のみなさま｜東京電力パワーグリッド株式会社"
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "In Inzai and Shiroi, screen each parcel against both the city zoning map and any district plan, which may further restrict permitted uses. Japan’s infrastructure ministry does not classify a freestanding server container as a building if it contains only necessary equipment and minimum operating space, runs unattended, and personnel enter only for exceptional events such as major failures. Sorry, I couldn't confirm whether the proposed use is permitted or requires building confirmation or development permission without a specific parcel and design. Give the relevant city planning office the parcel number, site layout, and maintenance-access plan for a determination.",
+    "sources": [
+     {
+      "url": "https://www.city.inzai.lg.jp/0000004836.html",
+      "title": "都市計画情報の検索について | 印西市ホームページ"
+     },
+     {
+      "url": "https://www.mlit.go.jp/common/000139167.pdf#page=75",
+      "title": "Microsoft PowerPoint - ①運用改善・規制改革等への対応（全体版）修正"
+     },
+     {
+      "url": "https://www.city.inzai.lg.jp/soshiki_list.html",
+      "title": "各課の窓口 | 印西市ホームページ"
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "Inzai and Shiroi publish separate maps for river flooding and flooding from overwhelmed drainage; check both for each candidate parcel and its full maintenance route. Inzai’s drainage map does not model the maximum conceivable rainfall, while Shiroi’s does. Sorry, I couldn't confirm whether flooding could reach ground-level electrical equipment or cut off maintenance access without a specific parcel and route. Ask the relevant city’s disaster-prevention office to identify mapped flood depths at the equipment location and along the route, and the road manager to check those roads for past flood closures.",
+    "sources": [
+     {
+      "url": "https://www.city.inzai.lg.jp/bousaiportal/0000008837.html",
+      "title": "ハザードマップ（PDFの閲覧） | 印西市ホームページ"
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "model": "gpt-6.2-astra",
+    "summary": "Inzai publishes road-register maps online, while Shiroi publishes a municipal road network map and issues road-width certificates. Sorry, I couldn't confirm whether a delivery truck can turn into a specific parcel or whether there is room for crane setup, the container, cooling equipment and maintenance access. For a shortlisted parcel, ask the responsible road office to confirm widths and restrictions along the proposed route, and have the haulier and crane operator check turning and setup space against a measured site plan.",
+    "sources": [
+     {
+      "url": "https://www2.wagmap.jp/inzai/Portal",
+      "title": "印西市わが街ガイド | トップ"
+     },
+     {
+      "url": "https://www.city.inzai.lg.jp/soshiki_list.html",
+      "title": "各課の窓口 | 印西市ホームページ"
+     }
+    ]
+   }
+  ],
+  "answer": {
+   "version": 1,
+   "model": "gpt-6.2-astra",
+   "answer": "Yes, the illustrative Inzai upland site is worth shortlisting for a container data center, but it is not yet a confirmed development site. The 2.59 ha parcel has a maximum mapped slope of 1.3°, and the screening estimate is a fit of about 1.5 MW of IT load, not a commitment of grid power. A mapped 154 kV substation is 0.85 km away in a straight line, and the site lies outside the published maximum-scenario river flood area. Sorry, I couldn't confirm available grid capacity or timing, zoning or required permits, drainage flooding or all-weather access, delivery and crane clearance, or diverse fiber routes. Grid service and permitted use are the first two issues to resolve.",
+   "findings": [
+    {
+     "index": 0,
+     "status": "open",
+     "result": "Sorry, I couldn't confirm how much power TEPCO Power Grid can deliver or when. The 0.85 km substation distance is not a connection route; TEPCO needs the parcel address, total peak demand including cooling, and desired service date."
+    },
+    {
+     "index": 1,
+     "status": "partial",
+     "result": "Zoning coverage is 0% in the screen, so permitted use, coverage limits, floor-area ratio and any farmland conversion requirement remain unknown. An unattended server container may fall outside building classification under narrow conditions; the city needs the parcel number, layout and maintenance plan to assess the proposal."
+    },
+    {
+     "index": 2,
+     "status": "partial",
+     "result": "The sample parcel is outside the published maximum-scenario river flood area, but Inzai's separate drainage flood map does not model maximum conceivable rainfall. Flood depth at the planned electrical equipment and passability along the maintenance route remain unconfirmed."
+    },
+    {
+     "index": 3,
+     "status": "partial",
+     "result": "A mapped drivable road is 0.10 km away, but that does not establish a usable entrance. Road widths, truck turning space, crane setup and operating clearances need checking against a measured layout."
+    }
+   ],
+   "inquiries": [
+    {
+     "who": "TEPCO Power Grid, high-voltage supply applications",
+     "channel": "phone",
+     "purpose": "Establish whether the utility can serve the total facility load and on what timeline.",
+     "questions": [
+      "For the proposed peak demand based on 1.5 MW of IT load plus cooling and auxiliaries, what capacity can you supply at this parcel?",
+      "What connection route and grid work would be needed, and when could service begin?"
+     ]
+    },
+    {
+     "who": "Inzai City, city planning office",
+     "channel": "phone",
+     "purpose": "Determine whether the use is permitted and which approvals apply.",
+     "questions": [
+      "Which zoning, district-plan restrictions and development limits apply to the 2.59 ha parcel, and is farmland conversion required?",
+      "Given the container layout and proposed personnel access, is building confirmation or development permission required?"
+     ]
+    },
+    {
+     "who": "Inzai City, disaster-prevention office",
+     "channel": "phone",
+     "purpose": "Check flooding at equipment locations and along the maintenance route rather than relying on the parcel's river flood screen alone.",
+     "questions": [
+      "What drainage flood depths are mapped at the proposed electrical equipment locations on the 2.59 ha parcel?",
+      "Where do the river or drainage maps show inundation along the proposed maintenance route?"
+     ]
+    },
+    {
+     "who": "Inzai City, municipal road management office",
+     "channel": "phone",
+     "purpose": "Identify the road manager and verify route constraints before planning delivery.",
+     "questions": [
+      "Does the road mapped 0.10 km away provide authorized access to the proposed entrance?",
+      "What registered widths, vehicle restrictions and past flood closures apply along the delivery route?"
+     ]
+    }
+   ],
+   "nextSteps": [
+    "Identify the actual parcel and entrance, confirm ownership, and obtain a measured plan.",
+    "Estimate total peak electrical demand and submit it to TEPCO with the desired service date.",
+    "Request the city's planning determination and overlay both flood maps on the equipment layout and access route.",
+    "Have the haulier and crane operator verify turning and setup space, and ask carriers to verify physically diverse fiber routes."
+   ]
+  }
+ }
+]

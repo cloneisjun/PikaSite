@@ -8,7 +8,9 @@ import { evaluateOcean } from '../engine/ocean'
 import { OCEAN_CATEGORY_LABELS } from '../engine/ocean'
 import type { OceanInfo } from '../engine/ocean'
 import { agentApiStatus, interpretWithAgentApi, researchAnswer, researchItem, researchPlan } from '../engine/agentApi'
+import { validateAnswer, validateItem, validatePlan } from '../../shared/agent-research'
 import type { Check, Inquiry, ItemFinding, ResearchAnswer, ResearchItem, ResearchPlan } from '../../shared/agent-research'
+import recordedExamples from '../data/agent-examples.json'
 import type { Assumptions, Evaluation, Evidence, Lang, Nearest, Sample, Text, UtilityArea, Verdict } from '../types'
 import { text } from '../types'
 import { PikaAvatar } from './PikaAvatar'
@@ -50,6 +52,22 @@ const SUGGESTIONS: Text[] = [
 const VERDICT: Record<Verdict, Text> = { pass: text('問題なし', 'Clear'), caution: text('要確認', 'Check'), fail: text('懸念あり', 'Issue'), unknown: text('不明', 'Unknown') }
 const STATUS_LABEL: Record<ResearchAnswer['findings'][number]['status'], Text> = { answered: text('分かった', 'Answered'), partial: text('一部', 'Partial'), open: text('要問い合わせ', 'Ask an office') }
 const OCEAN_SAMPLE = SAMPLES.find(sample => sample.kind === 'ocean')
+/** Real research-agent runs recorded by scripts/record-agent-examples.mjs, replayed at once for the example questions. */
+type Replay = { plan: ResearchPlan; findings: (ItemFinding | null)[]; answer: ResearchAnswer; recordedAt: string }
+const normalize = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[\s、。,.!?！？「」"'()（）]/g, '')
+const EXAMPLES: (Replay & { key: string })[] = (recordedExamples as unknown[]).flatMap(raw => {
+  const entry = raw as { prompt?: unknown; recordedAt?: unknown; plan?: unknown; findings?: unknown; answer?: unknown }
+  const plan = validatePlan(entry.plan)
+  const answer = plan ? validateAnswer(entry.answer, plan.items.length) : null
+  if (!plan || !answer || typeof entry.prompt !== 'string' || typeof entry.recordedAt !== 'string' || !Array.isArray(entry.findings)) return []
+  const findings = plan.items.map((_, index) => validateItem((entry.findings as unknown[])[index]))
+  return [{ key: normalize(entry.prompt), plan, findings, answer, recordedAt: entry.recordedAt }]
+})
+/** The recorded run for a question typed exactly like an example (spacing and punctuation ignored); never while recording. */
+function exampleFor(prompt: string): Replay | null {
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('record')) return null
+  return EXAMPLES.find(example => example.key === normalize(prompt)) ?? null
+}
 const THEME_KEY = 'pikasite:agent-theme:v1'
 type Theme = 'light' | 'dark'
 const readTheme = (): Theme => { try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light' } catch { return 'light' } }
@@ -124,13 +142,13 @@ function siteSummary(outcome: Outcome, request: Request, lang: Lang) {
   const pick = (t: Text | undefined) => t ? t[l] : undefined
   return {
     site: lang === 'ja' ? sample.ja : sample.en, location: lang === 'ja' ? sample.locationJa : sample.locationEn,
-    kind: request.siteKind, illustrative: true, areaHa: Math.round(evaluation.areaM2 / 1000) / 10, targetMw: assumptions.targetMw, facility: assumptions.facilityType,
+    kind: request.siteKind, illustrative: true, areaHa: Math.round(evaluation.areaM2 / 1000) / 10, targetMw: request.mwStated ? assumptions.targetMw : null, targetNote: request.mwStated ? undefined : 'The user stated no capacity: report what fits, do not judge against a target.', facility: assumptions.facilityType,
     substitute: request.note, score: Math.round(evaluation.score), verdict: evaluation.verdict,
     categories: evaluation.categories.map(c => ({ id: c.id, verdict: c.verdict, metrics: c.metrics.slice(0, 6).map(m => ({ label: pick(m.label), value: pick(m.value), verdict: m.verdict })) })),
     knockouts: evaluation.knockouts.slice(0, 5).map(f => f[l]),
     warnings: evaluation.evidenceWarnings.slice(0, 5).map(f => f[l]),
     nearestSupply: supply ? { name: supply.name, km: Math.round(supply.km * 10) / 10, kv: kv(supply) || null } : null,
-    fit: evaluation.ocean ? undefined : { itMw: Math.round(evaluation.fit.itMw * 10) / 10, targetFits: evaluation.fit.targetFits },
+    fit: evaluation.ocean ? undefined : { itMw: Math.round(evaluation.fit.itMw * 10) / 10, targetFits: request.mwStated ? evaluation.fit.targetFits : undefined },
     ocean: evaluation.ocean ? { pods: evaluation.ocean.pods, itMw: Math.round(oceanMw(evaluation.ocean) * 10) / 10, depthM: evaluation.ocean.assumedDepthM, depthMeasured: evaluation.ocean.depthMeasured, landingKm: evaluation.ocean.landing ? Math.round(evaluation.ocean.landing.km * 10) / 10 : null, cableKm: evaluation.ocean.cableKm } : undefined,
   }
 }
@@ -184,20 +202,22 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
     const live = () => id === run.current
     const abort = new AbortController()
     activeRun.current = abort
-    const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(150_000)])
+    const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(240_000)])
     let parsed = parseRequest(trimmed)
-    const read: Step = { id: 'read', agent: null, running: ja ? '依頼を読んでいます…' : 'Reading your request…', done: ja ? '依頼を読み取りました' : 'Read your request' }
+    const read: Step = { id: 'read', agent: null, running: ja ? '質問を読んでいます…' : 'Reading your question…', done: ja ? '依頼を読み取りました' : 'Read your request' }
     setRequest(parsed); setInput(''); setPhase('running'); setSteps([read]); setStates({ read: 'active' }); setMetas({}); setItems([]); setPlan(null); setFindings({}); setAnswer(null); setAiNote(null); setResult(null); setError(false)
     started.current = performance.now()
     const mark = (stepId: string, state: StepState) => { if (live()) setStates(previous => ({ ...previous, [stepId]: state })) }
     const meta = (stepId: string, value: string) => { if (live()) setMetas(previous => ({ ...previous, [stepId]: value })) }
 
     // 1. Understand the question: the research agent's plan, else the team's interpreter, else the rules.
-    const status = await agentApiStatus(signal)
+    const replay = exampleFor(trimmed)
+    const status = replay ? null : await agentApiStatus(signal)
     if (status && !status.enabled && status.reason === 'missing_key' && live()) setAiNote(ja ? 'AIは未接続です。~/.config/pikasite/openai.env に OPENAI_API_KEY を書いてサーバーを再起動すると、AIが質問ごとに調べて答えます。' : 'The AI is not connected. Put OPENAI_API_KEY in ~/.config/pikasite/openai.env and restart the server to have the AI research and answer each question.')
     const begin = performance.now()
-    let planned: ResearchPlan | null = null
-    if (status?.enabled) {
+    let planned: ResearchPlan | null = replay?.plan ?? null
+    if (replay && live()) setAiNote(ja ? `保存済みのAI調査結果（${replay.recordedAt.slice(0, 10)} 取得）を表示しています。最新の情報で調べ直すには、質問を少し変えて送ってください。` : `Showing a saved AI research run (recorded ${replay.recordedAt.slice(0, 10)}). To research again with the latest information, change the question a little.`)
+    if (!replay && status?.enabled) {
       planned = await researchPlan(trimmed, signal)
       if (!planned) {
         const interpretation = await interpretWithAgentApi(trimmed, signal)
@@ -220,7 +240,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
     setRequest(parsed)
     const list = planned?.items ?? defaultItems(parsed.siteKind, lang)
     setItems(list)
-    while (performance.now() - begin < 700) await wait(50)
+    while (performance.now() - begin < (replay ? 400 : 700)) await wait(50)
     if (!live()) return
     const region = REGIONS.find(r => r.id === parsed.region)
     meta('read', `${parsed.mwStated ? `${parsed.mw} MW · ` : ''}${parsed.siteKind === 'ocean' ? (ja ? '海上・海底' : 'offshore') : region ? t(region.name) : ''}`)
@@ -241,7 +261,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
     setSteps(all)
     mark('plan', 'active')
     await wait(600)
-    meta('plan', ai ? (ja ? `AI · ${planned!.model}` : `AI · ${planned!.model}`) : (ja ? 'AI未接続・標準の項目' : 'no AI · standard items'))
+    meta('plan', ai ? `AI · ${planned!.model}${replay ? (ja ? ' · 保存済み' : ' · saved') : ''}` : (ja ? 'AI未接続・標準の項目' : 'no AI · standard items'))
     mark('plan', 'done'); mark('site', 'active')
     const siteName = parsed.siteKind === 'ocean' ? (ja ? '響灘 沖合（海域サンプル）' : 'Hibikinada offshore (sea-area sample)') : region ? t(region.name) : ''
     meta('site', `${siteName} · ${(area(samplePolygon(sample)) / 10000).toFixed(1)} ha`)
@@ -257,7 +277,8 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
       .then(({ evidence, evaluation }) => { outcome = { evaluation, evidence, sample, assumptions }; stages.add('eval') })
       .catch(() => { failed = true })
     const found: Record<number, ItemFinding | null> = {}
-    const searches = ai ? list.map((item, index) => researchItem(trimmed, planned!, item, signal).then(finding => {
+    const search = (item: ResearchItem, index: number) => replay ? wait(500 + index * 350).then(() => replay.findings[index] ?? null) : researchItem(trimmed, planned!, item, signal)
+    const searches = ai ? list.map((item, index) => search(item, index).then(finding => {
       found[index] = finding
       if (live()) setFindings(previous => ({ ...previous, [index]: finding }))
     })) : []
@@ -282,10 +303,10 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
         if (failed || signal.aborted) break
         await wait(120)
         if (stages.has('eval')) for (const index of [...open]) {
-          if (ready(index) && performance.now() - opened > 900 + index * 250) { finish(index); open.delete(index) }
+          if (ready(index) && performance.now() - opened > (replay ? 500 : 900) + index * 250) { finish(index); open.delete(index) }
         }
-        // A search that is still running after 70 s is given up so the answer can still be written.
-        if (performance.now() - opened > 70_000) for (const index of [...open]) { found[index] = null; finish(index); open.delete(index) }
+        // A search that is still running after 100 s is given up so the answer can still be written.
+        if (performance.now() - opened > 100_000) for (const index of [...open]) { found[index] = null; finish(index); open.delete(index) }
       }
       await Promise.race([Promise.all(searches), wait(1000)])
     } else {
@@ -317,17 +338,17 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
     let written: ResearchAnswer | null = null
     if (ai) {
       const cited = list.flatMap((_, index) => found[index] ? [{ index, summary: found[index]!.summary, sources: found[index]!.sources }] : [])
-      written = await researchAnswer(trimmed, planned!, siteSummary(done, parsed, planned!.replyLang === 'ja' ? 'ja' : 'en'), cited, signal)
+      written = replay ? replay.answer : await researchAnswer(trimmed, planned!, siteSummary(done, parsed, planned!.replyLang === 'ja' ? 'ja' : 'en'), cited, signal)
       if (!written && live()) setAiNote(ja ? 'すみません、AIの回答を確認できなかったため、評価結果から要約しています。' : 'Sorry, I couldn\'t get the AI answer, so this summary comes from the evaluation.')
     }
-    while (performance.now() - answerStart < 800) await wait(50)
+    while (performance.now() - answerStart < (replay ? 500 : 800)) await wait(50)
     if (!live()) return
     setAnswer(written)
     meta('answer', written ? `AI · ${written.model}` : (ja ? '評価結果から要約' : 'from the evaluation'))
     mark('answer', 'done')
 
     mark('outreach', 'active')
-    await wait(900)
+    await wait(replay ? 500 : 900)
     const count = written?.inquiries.length || (parsed.siteKind === 'ocean' ? oceanOutreach().length : outreach(done.evaluation, done.evidence, assumptions).length)
     meta('outreach', ja ? `${count}件` : `${count} offices`)
     mark('outreach', 'done')

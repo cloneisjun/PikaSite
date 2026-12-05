@@ -34,9 +34,9 @@ export type AgentApiOptions = {
 }
 type ResearchRoute = { name: string; bodyLimit: number; timeoutMs: number; parse: (value: unknown) => unknown; call: (request: never, key: string, signal: AbortSignal, fetcher?: typeof fetch) => Promise<Result<object>> }
 const RESEARCH_ROUTES: Record<string, ResearchRoute> = {
-  '/api/agent/research/plan': { name: 'plan', bodyLimit: 2048, timeoutMs: 25_000, parse: parsePlanRequest, call: planWithOpenAI },
-  '/api/agent/research/item': { name: 'item', bodyLimit: 4096, timeoutMs: 60_000, parse: parseItemRequest, call: itemWithOpenAI },
-  '/api/agent/research/answer': { name: 'answer', bodyLimit: 24_576, timeoutMs: 45_000, parse: parseAnswerRequest, call: answerWithOpenAI },
+  '/api/agent/research/plan': { name: 'plan', bodyLimit: 2048, timeoutMs: 45_000, parse: parsePlanRequest, call: planWithOpenAI },
+  '/api/agent/research/item': { name: 'item', bodyLimit: 4096, timeoutMs: 90_000, parse: parseItemRequest, call: itemWithOpenAI },
+  '/api/agent/research/answer': { name: 'answer', bodyLimit: 24_576, timeoutMs: 75_000, parse: parseAnswerRequest, call: answerWithOpenAI },
 }
 type Handler = (request: IncomingMessage, response: ServerResponse, next: (error?: unknown) => void) => void
 type Upstream = { ok: true; body: AgentInterpretation } | { ok: false; status: 502 | 504; error: AgentApiErrorCode; detail: string }

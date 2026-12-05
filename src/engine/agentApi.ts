@@ -61,17 +61,17 @@ async function postJson(path: string, body: unknown, signal: AbortSignal | undef
 export async function researchPlan(text: string, signal?: AbortSignal): Promise<ResearchPlan | null> {
   const trimmed = text.trim()
   if (!trimmed || [...trimmed].length > MAX_TEXT) return null
-  return validatePlan(await postJson('/api/agent/research/plan', { text: trimmed }, signal, 28_000))
+  return validatePlan(await postJson('/api/agent/research/plan', { text: trimmed }, signal, 50_000))
 }
 
 /** One cited web finding for a research item, or null. */
 export async function researchItem(text: string, plan: ResearchPlan, item: ResearchItem, signal?: AbortSignal): Promise<ItemFinding | null> {
   const context: PlanContext = { replyLang: plan.replyLang, understood: plan.understood, siteKind: plan.siteKind, region: plan.region }
-  return validateItem(await postJson('/api/agent/research/item', { text: text.trim(), plan: context, item }, signal, 65_000))
+  return validateItem(await postJson('/api/agent/research/item', { text: text.trim(), plan: context, item }, signal, 95_000))
 }
 
 /** The direct answer to the question from PikaSite's evaluation and the findings, or null. */
 export async function researchAnswer(text: string, plan: ResearchPlan, site: Record<string, unknown>, findings: AnswerRequest['findings'], signal?: AbortSignal): Promise<ResearchAnswer | null> {
   const context = { replyLang: plan.replyLang, understood: plan.understood, siteKind: plan.siteKind, region: plan.region, items: plan.items }
-  return validateAnswer(await postJson('/api/agent/research/answer', { text: text.trim(), plan: context, site, findings }, signal, 50_000), plan.items.length)
+  return validateAnswer(await postJson('/api/agent/research/answer', { text: text.trim(), plan: context, site, findings }, signal, 80_000), plan.items.length)
 }
