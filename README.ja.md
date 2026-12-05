@@ -29,6 +29,8 @@
 - **3D で配置を検討する。** キャンパス、小規模建屋、コンテナ型の配置を編集し、IT 容量を試算できます。
 - **検討書を出力する。** 2ページの検討書を印刷できます。必要に応じて照会の別紙も追加できます。
 
+![PikaSite で印西の台地サンプルを評価し、3D 配置と電力設備を確認する。](docs/screens/pikasite-site-screening.gif)
+
 ### Software Factory
 
 ![通話の終了後に AI が取得した回答を候補地に保存し、地図のピンと回答カードを更新する流れを回帰テストで検証する。](diagrams/pikasite-software-factory.png)
