@@ -1,0 +1,144 @@
+import type { Feature, FeatureCollection, Geometry, Polygon, Position } from 'geojson'
+
+export type Lang = 'ja' | 'en'
+export type Text = { ja: string; en: string }
+export const text = (ja: string, en: string): Text => ({ ja, en })
+export type Verdict = 'pass' | 'caution' | 'fail' | 'unknown'
+export type Confidence = 'measured' | 'estimated' | 'unknown'
+export type Site = { id: string; name: Text; location: Text; polygon: Feature<Polygon> }
+export type Sample = { id: string; region: string; center: number[]; width: number; height: number; ja: string; en: string; locationJa: string; locationEn: string }
+export type Assumptions = {
+  minAreaHa: number
+  maxPowerKm: number
+  coverage: number
+  setbackM: number
+  floors: number
+  floorHeightM: number
+  substationHeightM: number
+  generatorHeightM: number
+  coolingHeightM: number
+  adminHeightM: number
+  roadSurfaceM: number
+  whiteSpace: number
+  rackAreaM2: number
+  rackKw: number
+  pue: number
+  powerFactor: number
+  generatorMw: number
+  transformerMva: number
+  routeFactor: number
+  roadWidthM: number
+  hallShare: number
+  generatorAreaM2: number
+  transformerAreaM2: number
+  switchgearM2PerMw: number
+  coolingM2PerMw: number
+  targetMw: number
+  supplyDate: string
+  phasing: string
+}
+export type AssetProperties = Record<string, unknown> & { power?: string; voltage?: string; name?: string; operator?: string; highway?: string }
+export type Assets = FeatureCollection<Geometry, AssetProperties>
+export type UtilityArea = 'kanto' | 'kansai' | 'chubu' | 'hokkaido' | 'kyushu'
+export type Region = { id: string; utilityArea?: UtilityArea; bbox: number[]; file: string; roadFiles?: { file: string; bbox: number[] }[]; retrievedAt: string; osmBase: string; counts: Record<string, number>; endpoint: string }
+export type PowerData = { assets: Assets; region?: Region; retrievedAt: string; state: 'bundled' | 'live' | 'unavailable'; reason?: Text; roadsUnknown?: boolean; roadsPending?: boolean; roadReason?: Text }
+export type TileRecord = { url: string; status: number; retrievedAt: string; path?: string; error?: string }
+export type TileManifest = { retrievedAt: string; catalog: string; tiles: Record<string, TileRecord> }
+export type PixelSample = { rgba?: ArrayLike<number>; status: 'ok' | 'outside' | 'error' }
+export type RasterStats = {
+  state: 'ok' | 'outside' | 'partial' | 'error'
+  total: number
+  known: number
+  classified: number
+  outside: number
+  unknown: number
+  affected: number
+  severe: number
+  unclassified: number
+  maxLower: number | null
+  maxUpper: number | null
+  meanLower: number | null
+  meanUpper: number | null
+  urls: string[]
+  retrievedAt: string
+  reason?: Text
+}
+export type TerrainPoint = { x: number; y: number; elevation: number | null }
+export type TerrainStats = {
+  noData?: number
+  mean: number | null
+  relief: number | null
+  meanSlope: number | null
+  maxSlope: number | null
+  count: number
+  requested: number
+  urls: string[]
+  retrievedAt: string
+}
+export type HazardKey = 'flood' | 'surge' | 'tsunami' | 'debris' | 'steep' | 'landslip'
+export type ZoningData = { features: FeatureCollection; retrievedAt: string; vintage: string; source: string; reason?: Text }
+export type Evidence = { power: PowerData; hazards: Record<HazardKey, RasterStats>; terrain: TerrainStats; zoning: ZoningData; sampledAt: string; pending?: string[] }
+export type Metric = {
+  id: string
+  label: Text
+  value: Text
+  verdict: Verdict
+  detail: Text
+  source: Text
+  sourceUrl: string
+  retrievedAt: string
+  formula: Text
+  confidence: Confidence
+  partial?: boolean
+  knownFraction?: number
+  knownVerdict?: Verdict
+  scored?: boolean
+  decisive?: boolean
+  reportValue?: Text
+}
+export type CategoryKey = 'power' | 'hazards' | 'site' | 'regulation' | 'surroundings' | 'connectivity'
+export type Category = { id: CategoryKey; score: number; weight: number; verdict: Verdict; metrics: Metric[] }
+export type Nearest = { name: string; id: string; km: number; voltage: number | null; voltages?: number[]; maxVoltage?: number | null; coordinates: Position; operator?: string }
+export type Discipline = 'all' | 'power' | 'cooling' | 'building' | 'civil' | 'access'
+export type LayoutProperties = { id: string; role: 'hall' | 'substation' | 'generator' | 'cooling' | 'admin' | 'road'; discipline: Discipline; height: number; color: string; units?: number }
+export type FindingCode = 'no-fit' | 'flood' | 'surge' | 'tsunami' | 'landslide' | 'area' | 'residential' | 'grid-unconfirmed' | 'hazards-insufficient' | 'land-unverified' | 'grading-unverified' | 'zoning-unknown' | 'pending'
+export type Finding = Text & { code?: FindingCode; category?: CategoryKey; metricId?: string; summary?: Text }
+export type TestFit = {
+  features: FeatureCollection<Polygon, LayoutProperties>
+  hallFootprintM2: number
+  floorAreaM2: number
+  footprintM2: number
+  innerAreaM2: number
+  itMw: number
+  mva: number
+  supplyKw: number
+  voltage: string
+  transformers: number
+  generators: number
+  requiredAreaM2: number | null
+  targetFits: boolean
+  reason?: Text
+  angle: number
+  rackPotentialMw: number
+  equipmentLimitMw: number
+  requiredParcel: Feature<Polygon> | null
+  platformWarning?: Text
+}
+export type Evaluation = {
+  score: number
+  verdict: Verdict
+  completeness: number
+  knockouts: Finding[]
+  categories: Category[]
+  fit: TestFit
+  nearest66: Nearest | null
+  nearest154: Nearest | null
+  nearestLine: Nearest | null
+  nearestDc: Nearest | null
+  nearestSupply: Nearest | null
+  hazardCompleteness: number
+  evidenceWarnings: Finding[]
+  areaM2: number
+  evaluatedAt: string
+}
+export type SavedSite = { site: Site; assumptions: Assumptions; evaluation: Evaluation; savedAt: string }

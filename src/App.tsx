@@ -1,0 +1,302 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { area, centroid } from '@turf/turf'
+import type { Position } from 'geojson'
+import { DEFAULTS, HAZARD_CATALOG } from './config'
+import { collectEvidence, loadPower, searchAddress, setExternalServices, SAMPLES } from './data'
+import { jstDate } from './format'
+import { evaluate } from './engine/evaluate'
+import { polygonFromVertices, rectangle } from './engine/geometry'
+import { tr } from './i18n'
+import type { UiKey } from './i18n'
+import { clearLocalSiteData, readExternalServices, readLanguage, readSaved, writeExternalServices, writeLanguage, writeSaved } from './storage'
+import type { Assumptions, Discipline, Evidence, PowerData, Sample, SavedSite, Site } from './types'
+import { text } from './types'
+import { FLOOD_LEGEND } from './engine/raster'
+import { MapView } from './components/MapView'
+import type { DrawMode, Layers, MapHandle } from './components/MapView'
+import { EvaluationPanel } from './components/EvaluationPanel'
+import { CoordinateField, Icon, Modal, RecoveryBoundary } from './components/ui'
+
+const AssumptionsEditor = lazy(() => import('./components/Assumptions').then(module => ({ default: module.AssumptionsEditor })))
+const Comparison = lazy(() => import('./components/Comparison').then(module => ({ default: module.Comparison })))
+const Report = lazy(() => import('./components/Report').then(module => ({ default: module.Report })))
+
+export default function App() {
+  const [languagePreference] = useState(readLanguage)
+  const [lang, setLang] = useState(languagePreference.lang)
+  const [leftTab, setLeftTab] = useState<'sites' | 'layers'>('sites')
+  const [site, setSite] = useState<Site | null>(null)
+  const [evidence, setEvidence] = useState<Evidence | null>(null)
+  const [power, setPower] = useState<PowerData | null>(null)
+  const [assumptions, setAssumptions] = useState<Assumptions>({ ...DEFAULTS })
+  const [mode, setMode] = useState<DrawMode>('none')
+  const [vertices, setVertices] = useState<Position[]>([])
+  const [rectangleHa, setRectangleHa] = useState(6)
+  const [rectangleInput, setRectangleInput] = useState('6')
+  const [rectangleValid, setRectangleValid] = useState(true)
+  const [loading, setLoading] = useState(false)
+  const [stages, setStages] = useState<string[]>([])
+  const [notice, setNotice] = useState<UiKey | null>(null)
+  const [basemap, setBasemap] = useState<'pale' | 'std' | 'seamlessphoto'>('pale')
+  const [layers, setLayers] = useState<Layers>({ flood: false, surge: false, tsunami: false, landslide: false, lines: true, substations: true, dc: true })
+  const [discipline, setDiscipline] = useState<Discipline>('all')
+  const [modal, setModal] = useState<'assumptions' | 'compare' | 'report' | 'sources' | null>(null)
+  const [snapshot, setSnapshot] = useState<string | null>(null)
+  const [capturing, setCapturing] = useState(false)
+  const [reportTab, setReportTab] = useState<'report' | 'draft'>('report')
+  const [externalPreference] = useState(() => {
+    const preference = readExternalServices()
+    setExternalServices(preference.enabled)
+    return preference
+  })
+  const [external, setExternal] = useState(externalPreference.enabled)
+  const [boundaryEdited, setBoundaryEdited] = useState(false)
+  const [initialStorage] = useState(readSaved)
+  const [saved, setSaved] = useState(initialStorage.sites)
+  const sequence = useRef(Math.max(0, ...initialStorage.sites.map(s => Number(s.site.name.en.match(/^Parcel (\d+)/)?.[1] ?? 0))) + 1)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [query, setQuery] = useState('')
+  const [searchState, setSearchState] = useState<'idle' | 'loading' | 'empty' | 'error' | 'invalid'>('idle')
+  const [addresses, setAddresses] = useState<Awaited<ReturnType<typeof searchAddress>>>([])
+  const map = useRef<MapHandle>(null)
+  const request = useRef(0)
+  const controller = useRef<AbortController | null>(null)
+  const searchController = useRef<AbortController | null>(null)
+  const result = useMemo(() => site && evidence ? evaluate(site.polygon, assumptions, evidence) : null, [site, assumptions, evidence])
+  const drawingPolygon = useMemo(() => polygonFromVertices(vertices), [vertices])
+  const drawnArea = drawingPolygon ? area(drawingPolygon) / 10000 : null
+  useEffect(() => {
+    document.documentElement.lang = lang
+    document.title = `SiteCheck — ${tr('appTitle', lang)}`
+  }, [lang])
+  useEffect(() => {
+    let active = true
+    if (initialStorage.error || externalPreference.error || languagePreference.error) setNotice('storageError')
+    loadPower(rectangle(SAMPLES[0].center, 280, 220)).then(value => { if (active) setPower(value) })
+    return () => { active = false }
+  }, [initialStorage.error, externalPreference.error, languagePreference.error])
+  useEffect(() => () => { controller.current?.abort(); searchController.current?.abort() }, [])
+  useEffect(() => {
+    if (mode === 'none' || modal) return
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); setMode('none'); setVertices([]); setNotice(null) }
+    }
+    document.addEventListener('keydown', cancel)
+    return () => document.removeEventListener('keydown', cancel)
+  }, [mode, modal])
+
+  const invalidate = (next: Site) => {
+    controller.current?.abort()
+    request.current++
+    setSite(next); setEvidence(null); setLoading(false); setNotice(null)
+  }
+  const runEvaluation = async (next: Site, nextAssumptions?: Assumptions, allowLive = false) => {
+    controller.current?.abort()
+    const abort = new AbortController()
+    controller.current = abort
+    const id = ++request.current
+    setSite(next); setEvidence(null); setLoading(true); setStages([]); setMode('none'); setVertices([]); setNotice(null); setDiscipline('all')
+    if (nextAssumptions) setAssumptions(nextAssumptions)
+    const signal = abort.signal
+    const started = performance.now()
+    const complete = new Set<string>()
+    let fast = false
+    const presentation = (async () => {
+      for (const stage of ['power', 'hazards', 'site', 'regulation', 'fit']) {
+        while (!complete.has(stage)) {
+          if (fast || id !== request.current || signal.aborted) return
+          await new Promise(resolve => setTimeout(resolve, 25))
+        }
+        if (fast || id !== request.current || signal.aborted) return
+        setStages(previous => [...previous, stage])
+        if (performance.now() - started < 7500) await new Promise(resolve => setTimeout(resolve, 360))
+      }
+    })()
+    const publish = (collected: Evidence) => {
+      if (id !== request.current || signal.aborted) return
+      setEvidence(collected); setPower(collected.power)
+    }
+    try {
+      const collected = await collectEvidence(next.polygon, stage => complete.add(stage), signal, allowLive, publish)
+      evaluate(next.polygon, nextAssumptions ?? assumptions, collected)
+      complete.add('fit')
+      fast = !!collected.pending?.length || performance.now() - started >= 7500
+      if (!fast) await presentation
+      if (id !== request.current) return
+      setStages([...complete])
+      publish(collected)
+      setBasemap('seamlessphoto')
+    } catch {
+      if (id === request.current && !abort.signal.aborted) { abort.abort(); setNotice('evaluateError') }
+    } finally { fast = true; if (id === request.current) setLoading(false) }
+  }
+  const chooseSample = (sample: Sample) => {
+    setModal(null)
+    setBoundaryEdited(false)
+    const next = { id: sample.id, name: text(sample.ja, sample.en), location: text(sample.locationJa, sample.locationEn), polygon: rectangle(sample.center, sample.width, sample.height) }
+    void runEvaluation(next)
+  }
+  const makeCustom = (polygon: Site['polygon']): Site => {
+    const number = String(sequence.current++).padStart(2, '0')
+    const [lon, lat] = centroid(polygon).geometry.coordinates
+    const ha = (area(polygon) / 10000).toFixed(2)
+    return {
+      id: `parcel-${crypto.randomUUID()}`, name: text(`候補地 ${number} · ${ha} ha`, `Parcel ${number} · ${ha} ha`),
+      location: text(`緯度 ${lat.toFixed(5)} · 経度 ${lon.toFixed(5)}（所在地未確認）`, `Lat ${lat.toFixed(5)} · lon ${lon.toFixed(5)} (address unverified)`), polygon,
+    }
+  }
+  const placeRectangle = (position: Position) => {
+    if (mode === 'rectangle' && !rectangleValid) { setNotice('invalidRectangle'); return }
+    const width = Math.sqrt(rectangleHa * 10000 * 1.25)
+    const next = makeCustom(rectangle(position, width, width / 1.25))
+    setBoundaryEdited(false)
+    invalidate(next); setMode('none'); setVertices([])
+    const id = request.current
+    loadPower(next.polygon).then(value => { if (id === request.current) setPower(value) })
+  }
+  const mapClick = (position: Position) => {
+    if (mode === 'polygon') setVertices(previous => [...previous, position])
+    else if (mode === 'rectangle') placeRectangle(position)
+  }
+  const finishDrawing = () => {
+    const polygon = polygonFromVertices(vertices)
+    if (!polygon) { setNotice('invalidPolygon'); return }
+    invalidate(makeCustom(polygon)); setBoundaryEdited(false); setVertices([]); setMode('none'); setNotice(null)
+  }
+  const editVertex = (index: number, position: Position | null) => {
+    if (!site) return
+    const points = site.polygon.geometry.coordinates[0].slice(0, -1)
+    const next = points.flatMap((p, i) => i === index ? position ? [position] : [] : [p])
+    const polygon = polygonFromVertices(next)
+    if (!polygon) { setNotice('invalidPolygon'); return }
+    invalidate(makeCustom(polygon)); setBoundaryEdited(true); setNotice(null)
+  }
+  const persist = (next: SavedSite[]) => {
+    try { writeSaved(next); setSaved(next); return true }
+    catch { setNotice('saveFailed'); return false }
+  }
+  const changeExternal = (enabled: boolean) => {
+    setExternalServices(enabled)
+    setExternal(enabled)
+    if (!enabled) {
+      searchController.current?.abort()
+      setSearchState('idle')
+      setAddresses([])
+    }
+    try { writeExternalServices(enabled) }
+    catch { setNotice('preferenceSaveFailed') }
+  }
+  const save = () => {
+    if (!site || !result || mode !== 'none') return
+    const next = [...saved.filter(s => s.site.id !== site.id), { site, assumptions, evaluation: result, savedAt: new Date().toISOString() }]
+    if (persist(next)) setNotice('savedToast')
+  }
+  const openSaved = (savedSite: SavedSite) => {
+    setModal(null)
+    void runEvaluation(savedSite.site, { ...DEFAULTS, ...savedSite.assumptions })
+  }
+  const search = async (event: React.FormEvent) => {
+    event.preventDefault()
+    searchController.current?.abort()
+    if (!query.trim()) { setSearchState('invalid'); setAddresses([]); return }
+    if (!external) { setNotice('enableForSearch'); return }
+    const abort = new AbortController()
+    searchController.current = abort
+    setSearchState('loading'); setAddresses([])
+    try {
+      const found = await searchAddress(query.trim(), AbortSignal.any([abort.signal, AbortSignal.timeout(5000)]))
+      if (!abort.signal.aborted) { setAddresses(found.slice(0, 6)); setSearchState(found.length ? 'idle' : 'empty') }
+    } catch { if (!abort.signal.aborted) setSearchState('error') }
+  }
+  const openReport = async (tab: 'report' | 'draft' = 'report') => {
+    if (mode !== 'none') return
+    const id = request.current
+    setCapturing(true)
+    try {
+      const image = await map.current?.capture() ?? null
+      if (id !== request.current) return
+      setSnapshot(image); setReportTab(tab); setModal('report')
+    } finally { setCapturing(false) }
+  }
+  const dataLinks = [
+    { href: '/data/power-manifest.json', label: 'ledgerPower' },
+    { href: '/data/tile-manifest.json', label: 'ledgerTiles' },
+    { href: '/data/zoning-manifest.json', label: 'ledgerZoning' },
+    { href: '/data/flood-legend.png', label: 'ledgerLegend' },
+    { href: HAZARD_CATALOG, label: 'ledgerCatalog' },
+  ] satisfies { href: string; label: UiKey }[]
+  return <main className="app-shell">
+    <header className="app-header"><a className="brand" href="#" onClick={event => event.preventDefault()} aria-label="SiteCheck"><span className="brand-symbol"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13Z" stroke="currentColor" strokeWidth="1.5" /><path d="m9 12 7-4 7 4v8l-7 4-7-4Z" fill="currentColor" opacity=".8" /><path d="m10 16 4 4 8-8" stroke="#17343b" strokeWidth="2" /></svg></span><strong>SiteCheck<span> /</span></strong></a><span className="header-tagline">{tr('tagline', lang)}</span><div className="header-actions"><span className="public-data"><span />{tr(external ? 'externalDataStatus' : 'dataStatus', lang)}</span><button className="header-button" onClick={() => setModal('assumptions')}><Icon name="settings" />{tr('assumptions', lang)}</button><button className="header-button compare-header" onClick={() => setModal('compare')}><Icon name="compare" />{tr('compare', lang)}<span className="count-badge">{saved.length}</span></button><button className="language-toggle" aria-label={lang === 'ja' ? 'Switch to English' : '日本語に切り替え'} onClick={() => {
+      const next = lang === 'ja' ? 'en' : 'ja'
+      setLang(next)
+      try { writeLanguage(next) } catch { setNotice('languageSaveFailed') }
+    }}><Icon name="globe" size={15} /><span className={lang === 'ja' ? 'active' : ''}>JA</span><span className="language-separator">/</span><span className={lang === 'en' ? 'active' : ''}>EN</span></button></div></header>
+    <div className="workspace-grid">
+      <aside className="sidebar">
+        <div className="sidebar-heading"><span className="eyebrow">{tr('workspace', lang)}</span><h2>{tr('screening', lang)}</h2></div>
+        <form className="address-search" onSubmit={search}><Icon name="search" size={16} /><input placeholder={tr('search', lang)} aria-label={tr('search', lang)} value={query} onChange={event => { setQuery(event.target.value); if (!event.target.value) { searchController.current?.abort(); setAddresses([]); setSearchState('idle') } }} /><button type="submit" className="icon-button" aria-label={tr('searchButton', lang)} disabled={searchState === 'loading'}><Icon name="arrow" size={15} /></button></form>
+        {searchState !== 'idle' && <p className={`search-message ${searchState === 'error' || searchState === 'invalid' ? 'error-text' : ''}`} role="status">{tr(searchState === 'loading' ? 'searching' : searchState === 'empty' ? 'searchEmpty' : searchState === 'invalid' ? 'searchRequired' : 'searchError', lang)}</p>}
+        {addresses.length > 0 && <div className="address-results">{addresses.map((address, i) => <button key={i} onClick={() => { map.current?.flyTo(address.geometry.coordinates); setAddresses([]); setMode('rectangle') }}><Icon name="pin" size={14} />{address.properties.title}</button>)}</div>}
+        <div className="tabs sidebar-tabs"><button className={leftTab === 'sites' ? 'active' : ''} onClick={() => setLeftTab('sites')}><Icon name="pin" size={15} />{tr('sites', lang)}</button><button className={leftTab === 'layers' ? 'active' : ''} onClick={() => setLeftTab('layers')}><Icon name="layers" size={15} />{tr('layers', lang)}</button></div>
+        <div className="sidebar-scroll">
+          {leftTab === 'sites' ? <>
+            <div className="section-label"><h3>{tr('samples', lang)}</h3><span className="mono tiny">{String(SAMPLES.length).padStart(2, '0')}</span></div><p className="sidebar-hint">{tr('sampleHint', lang)}</p>
+            <div className="sample-list">{SAMPLES.map((sample, index) => <button className={`sample-card ${site?.id === sample.id ? 'selected' : ''}`} key={sample.id} data-testid={`sample-${sample.id}`} onClick={() => chooseSample(sample)}><span className="sample-number mono">{String(index + 1).padStart(2, '0')}</span><span><strong>{sample[lang]}</strong><small>{lang === 'ja' ? sample.locationJa : sample.locationEn}</small></span><Icon name="chevron" size={13} /></button>)}</div>
+            <p className="sample-disclaimer"><Icon name="info" size={13} />{tr('illustrative', lang)}</p>
+            <div className="section-label saved-heading"><h3>{tr('saved', lang)}</h3><span className="mono tiny">{saved.length}</span></div>
+            {saved.length ? <div className="saved-list">{saved.map(s => <button key={s.site.id} aria-label={`${tr('openSite', lang)} ${s.site.name[lang]} ${s.site.location[lang]}`} onClick={() => openSaved(s)}><span className={`status-dot ${s.evaluation.verdict}`} /><span>{s.site.name[lang]}<small>{s.site.location[lang]}</small></span><strong className="mono">{s.evaluation.score}</strong></button>)}</div> : <p className="sidebar-hint saved-empty">{tr('noSaved', lang)}</p>}
+          </> : <>
+            <div className="section-label"><h3>{tr('basemap', lang)}</h3></div><div className="basemap-options">{(['pale', 'std', 'seamlessphoto'] as const).map(key => <button className={basemap === key ? 'selected' : ''} key={key} aria-pressed={basemap === key} onClick={() => setBasemap(key)}><span className={`basemap-preview ${key}`} /><span>{tr(key, lang)}</span></button>)}</div><p className="sidebar-hint">{tr('aerialFallback', lang)}</p>
+            <div className="layer-list">{(Object.keys(layers) as (keyof Layers)[]).map(key => <div key={key}><label className="layer-row"><span className={`layer-swatch ${key}`} /><span>{tr(key === 'landslide' ? 'landslide' : key === 'substations' ? 'substations' : key, lang)}</span><input type="checkbox" checked={layers[key]} onChange={event => setLayers(previous => ({ ...previous, [key]: event.target.checked }))} /><span className="switch" /></label>
+              {key === 'lines' && layers.lines && <div className="line-legend"><span><i style={{ background: '#9b5b98' }} />≥154kV</span><span><i style={{ background: '#ac7121' }} />≥66kV</span><span><i style={{ background: '#718a8d' }} />&lt;66kV</span><span><i style={{ background: '#9ca5ac' }} />{tr('voltageUnknown', lang)}</span></div>}
+              {(['flood', 'surge', 'tsunami'].includes(key) && layers[key]) && <div className="depth-legends"><p className="small">{tr('depthPalette', lang)}</p><div className="flood-legend">{FLOOD_LEGEND.filter((_, index) => ![0, 2].includes(index)).map(bin => <span key={bin.rgb.join(',')} className={bin.lower >= 3 ? 'severe-bin' : ''}><i style={{ background: `rgb(${bin.rgb.join(',')})` }} /><b className="mono">{bin.upper === null ? '≥20' : `${bin.lower}–${bin.upper}`} m</b></span>)}</div><details><summary>{tr('alternatePalette', lang)}</summary><div className="flood-legend">{FLOOD_LEGEND.filter((_, index) => [0, 2].includes(index)).map(bin => <span key={bin.rgb.join(',')}><i style={{ background: `rgb(${bin.rgb.join(',')})` }} /><b className="mono">{bin.lower}–{bin.upper} m</b></span>)}</div></details><p className="small">{tr('coastalThresholds', lang)}</p></div>}
+              {key === 'landslide' && layers.landslide && <div className="line-legend"><span><i style={{ background: '#f4d45a', height: 7 }} /><i style={{ background: '#df5948', height: 7 }} />{tr('warningZone', lang)}</span></div>}
+              {key === 'dc' && layers.dc && <p className="sidebar-hint">{tr('dcUncommissioned', lang)}</p>}
+            </div>)}</div><p className="sidebar-hint">{tr('hazardLegend', lang)}</p>
+          </>}
+        </div>
+        <div className="privacy-disclosure"><label><input type="checkbox" checked={external} onChange={event => changeExternal(event.target.checked)} />{tr('externalServices', lang)}</label><details><summary>{tr('externalSummary', lang)}</summary><p>{tr('externalNotice', lang)}</p></details>{!external && <p>{tr('bundledOnly', lang)}</p>}</div>
+        <div className="sidebar-footer"><button className="text-button" onClick={() => setModal('sources')}><Icon name="layers" size={15} />{tr('dataSources', lang)}<Icon name="arrow" size={13} /></button><span className="tiny mono">GSI / OSM / MLIT · {jstDate(power?.retrievedAt, lang)} JST</span></div>
+      </aside>
+      <div className="map-column">
+        <MapView ref={map} site={site} vertices={vertices} mode={mode} power={power} evaluation={result} lang={lang} layers={layers} basemap={basemap} discipline={discipline} setDiscipline={setDiscipline} assumptions={assumptions} flood={evidence?.hazards.flood} external={external} onAerial={() => setBasemap('seamlessphoto')} onClick={mapClick} onMoveVertex={editVertex} onCancel={() => { setMode('none'); setVertices([]); setNotice(null) }} onError={key => setNotice(previous => previous === key ? previous : key)} />
+        <div className="drawing-toolbar">
+          <button className={`map-tool ${mode === 'polygon' ? 'active' : ''}`} aria-pressed={mode === 'polygon'} onClick={() => { setMode(mode === 'polygon' ? 'none' : 'polygon'); setVertices([]); setNotice(null) }}><Icon name="draw" size={17} />{tr('draw', lang)}</button>
+          <button className={`map-tool ${mode === 'rectangle' ? 'active' : ''}`} aria-pressed={mode === 'rectangle'} onClick={() => { setMode(mode === 'rectangle' ? 'none' : 'rectangle'); setVertices([]); setNotice(null) }}><Icon name="rectangle" size={17} />{tr('rectangle', lang)}</button>
+          {site && <button className={`map-tool icon-button ${mode === 'edit' ? 'active' : ''}`} aria-label={tr('edit', lang)} title={tr('edit', lang)} aria-pressed={mode === 'edit'} onClick={() => setMode(mode === 'edit' ? 'none' : 'edit')}><Icon name="edit" size={17} /></button>}
+        </div>
+        {(mode === 'polygon' || mode === 'rectangle') && <div className="draw-instructions"><p>{tr(mode === 'polygon' ? 'drawHint' : 'rectangleHint', lang)}</p>{mode === 'polygon' ? <><div className="draw-live"><span>{tr('liveArea', lang)}</span><strong className="mono">{drawnArea === null ? '—' : drawnArea.toFixed(2)} ha</strong><span className="tiny">{vertices.length} {tr(vertices.length === 1 ? 'vertexSingular' : 'vertices', lang)}</span></div><div className="draw-actions"><button className="button secondary small-button" disabled={!vertices.length} onClick={() => setVertices(previous => previous.slice(0, -1))}>{tr('undo', lang)}</button><button className="button primary small-button" disabled={vertices.length < 3} onClick={finishDrawing}>{tr('finish', lang)}<Icon name="check" size={15} /></button></div><button className="text-button center-vertex" onClick={() => map.current && mapClick(map.current.center())}>{tr('addCenter', lang)}</button></> : <><label className="rectangle-input">{tr('rectangleArea', lang)}<input type="number" value={rectangleInput} min={.1} max={100} step={.1} required aria-invalid={!rectangleValid} onChange={event => {
+          setRectangleInput(event.target.value)
+          const valid = event.currentTarget.validity.valid && Number.isFinite(event.currentTarget.valueAsNumber)
+          setRectangleValid(valid)
+          if (valid) { setRectangleHa(event.currentTarget.valueAsNumber); if (notice === 'invalidRectangle') setNotice(null) }
+          else setNotice('invalidRectangle')
+        }} />ha</label><button className="button primary small-button wide" disabled={!rectangleValid} onClick={() => map.current && placeRectangle(map.current.center())}>{tr('placeCenter', lang)}<Icon name="pin" size={15} /></button></>}<button className="draw-cancel icon-button" aria-label={tr('cancel', lang)} onClick={() => { setMode('none'); setVertices([]); setNotice(null) }}><Icon name="close" size={14} /></button></div>}
+        {mode === 'edit' && site && <div className="vertex-editor"><p className="small">{tr('editHint', lang)}</p>
+          {site.polygon.geometry.coordinates[0].slice(0, -1).map((position, index, list) => <div className="vertex-row" key={`${index}-${position.join(',')}`}>
+            <span className="mono">{index + 1}</span>
+            {position.map((coordinate, axis) => <CoordinateField key={axis} coordinate={coordinate} axis={axis} lang={lang} label={`${tr('vertex', lang)} ${index + 1} ${tr(axis ? 'latitude' : 'longitude', lang)}`} onCommit={value => { const changed = [...position]; changed[axis] = value; editVertex(index, changed) }} />)}
+            <button className="icon-button" aria-label={`${tr('remove', lang)} ${tr('vertex', lang)} ${index + 1}`} disabled={list.length <= 3} onClick={() => editVertex(index, null)}><Icon name="close" size={13} /></button>
+          </div>)}
+          <button className="button secondary small-button wide" onClick={() => setMode('none')}>{tr('close', lang)}</button>
+        </div>}
+        {site && !result && !loading && mode === 'none' && <div className="site-ready-chip"><Icon name="site" /><span><b>{(area(site.polygon) / 10000).toFixed(2)} ha</b><small>{tr('siteArea', lang)}</small></span><button className="button primary small-button" onClick={() => runEvaluation(site)}>{tr('evaluate', lang)}<Icon name="arrow" size={14} /></button></div>}
+        {power && power.state !== 'bundled' && <div className="power-coverage-notice"><Icon name="info" size={14} /><span>{power.reason?.[lang] ?? tr('dataFailed', lang)}{site && external && power.state !== 'live' && <button className="text-button" onClick={() => void runEvaluation(site, undefined, true)}>{tr('fetchOsm', lang)}</button>}</span></div>}
+        {capturing && <div className="capture-status" role="status">{tr('snapshotLoading', lang)}</div>}
+      </div>
+      <EvaluationPanel site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />
+    </div>
+    {notice && <div className={`toast ${notice === 'savedToast' ? 'success' : 'warning'}`} role="status"><Icon name={notice === 'savedToast' ? 'check' : 'info'} /><span>{tr(notice, lang)}</span>{notice === 'tileError' && <button className="text-button" onClick={() => { map.current?.retryTiles(); setNotice(null); if (site) void runEvaluation(site) }}>{tr('retry', lang)}</button>}<button className="icon-button" aria-label={tr('dismiss', lang)} onClick={() => setNotice(null)}><Icon name="close" size={14} /></button></div>}
+    <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
+    {modal === 'assumptions' && <AssumptionsEditor values={assumptions} result={result} onChange={setAssumptions} onClose={() => setModal(null)} lang={lang} />}
+    {modal === 'compare' && <RecoveryBoundary lang={lang} onClose={() => setModal(null)}><Comparison saved={saved} onOpen={openSaved} onRemove={id => { persist(saved.filter(s => s.site.id !== id)) }} onClose={() => setModal(null)} lang={lang} /></RecoveryBoundary>}
+    {modal === 'report' && site && result && <Report site={site} result={result} evidence={evidence} assumptions={assumptions} onChange={setAssumptions} snapshot={snapshot} lang={lang} initialTab={reportTab} external={external} onClose={() => setModal(null)} />}
+    </Suspense>
+    {modal === 'sources' && <Modal title={tr('dataSources', lang)} lang={lang} onClose={() => setModal(null)} className="sources-dialog"><div className="dialog-content"><p>{tr('evidenceLed', lang)}</p><div className="source-links">{dataLinks.map(link => <a key={link.href} href={link.href} target="_blank" rel="noreferrer"><Icon name="report" />{tr(link.label, lang)}<Icon name="arrow" size={15} /></a>)}</div>
+      {evidence && <div className="evidence-ledger">{Object.entries(evidence.hazards).map(([key, stats]) => <details key={key}><summary>{tr(key as 'flood' | 'surge' | 'tsunami' | 'debris' | 'steep' | 'landslip', lang)} · <span className="mono">{stats.known}/{stats.total}</span> · {tr(stats.state === 'ok' ? 'available' : stats.state === 'partial' ? 'partialData' : stats.state === 'outside' ? 'unpublished' : 'dataFailed', lang)}</summary>{stats.urls.map(url => <a key={url} href={url} target="_blank" rel="noreferrer">{url}</a>)}<p className="mono small">{jstDate(stats.retrievedAt, lang)} JST</p></details>)}</div>}
+      <p className="small muted">{tr('disclaimer', lang)}</p><details className="local-data-controls"><summary>{tr('localData', lang)}</summary><p>{tr('clearDataWarning', lang)}</p>{confirmClear ? <button className="button secondary" onClick={() => {
+        try { clearLocalSiteData(); setSaved([]); setConfirmClear(false); setNotice('dataCleared') }
+        catch { setNotice('saveFailed') }
+      }}>{tr('confirmClearData', lang)}</button> : <button className="button secondary" onClick={() => setConfirmClear(true)}>{tr('clearData', lang)}</button>}</details></div></Modal>}
+  </main>
+}

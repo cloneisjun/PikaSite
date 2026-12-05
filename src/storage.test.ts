@@ -1,0 +1,130 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DEFAULTS } from './config'
+import { clearLocalSiteData, isSaved, readExternalServices, readLanguage, readSaved, writeExternalServices, writeLanguage, writeSaved } from './storage'
+import { rectangle } from './engine/geometry'
+import { evaluate } from './engine/evaluate'
+import { summarizeRaster, summarizeTerrain } from './engine/raster'
+import type { SavedSite } from './types'
+import { text } from './types'
+
+function valid(): SavedSite {
+  const polygon = rectangle([140.138, 35.801], 280, 220)
+  const unknown = summarizeRaster([{ status: 'outside' }])
+  return {
+    site: { id: 'test', name: text('試験', 'Test'), location: text('未確認', 'Unverified'), polygon },
+    assumptions: { ...DEFAULTS }, savedAt: '2026-12-04T18:00:00Z',
+    evaluation: evaluate(polygon, DEFAULTS, {
+      sampledAt: '2026-12-04T18:00:00Z',
+      power: { assets: { type: 'FeatureCollection', features: [] }, state: 'unavailable', retrievedAt: '' },
+      hazards: { flood: unknown, surge: unknown, tsunami: unknown, debris: unknown, steep: unknown, landslip: unknown },
+      terrain: summarizeTerrain([], 10), zoning: { features: { type: 'FeatureCollection', features: [] }, retrievedAt: '', vintage: '2019', source: '' },
+    }),
+  }
+}
+afterEach(() => vi.unstubAllGlobals())
+describe('external service preference', () => {
+  it('defaults to Japanese and persists the chosen interface language separately', () => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) })
+    expect(readLanguage()).toEqual({ lang: 'ja', error: false })
+    writeLanguage('en')
+    expect(readLanguage()).toEqual({ lang: 'en', error: false })
+    store.set('sitecheck:language:v1', 'invalid')
+    expect(readLanguage()).toEqual({ lang: 'ja', error: true })
+  })
+  it('defaults off and round-trips both explicit choices', () => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) })
+    expect(readExternalServices()).toEqual({ enabled: false, error: false })
+    for (const enabled of [false, true]) {
+      writeExternalServices(enabled)
+      expect(readExternalServices()).toEqual({ enabled, error: false })
+    }
+  })
+  it('surfaces unreadable preferences without silently enabling coordinate disclosure', () => {
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('Storage blocked') }, setItem: () => { throw new Error('Storage blocked') } })
+    expect(readExternalServices()).toEqual({ enabled: false, error: true })
+    expect(() => writeExternalServices(false)).toThrow('Storage blocked')
+  })
+})
+describe('persisted shortlist boundary', () => {
+  it('explicitly clears the shortlist and all precise-coordinate recovery copies, not unrelated data', () => {
+    const store = new Map([['sitecheck:shortlist:v1', 'coordinates'], ['sitecheck:shortlist:v1:recovery', 'backup'], ['sitecheck:shortlist:v1:recovery:123', 'backup2'], ['sitecheck:external-services:v1', 'false'], ['another-app', 'keep']])
+    vi.stubGlobal('localStorage', { get length() { return store.size }, key: (index: number) => [...store.keys()][index], removeItem: (key: string) => store.delete(key) })
+    clearLocalSiteData()
+    expect([...store.keys()]).toEqual(['sitecheck:external-services:v1', 'another-app'])
+  })
+  it('accepts and round-trips the complete current schema', () => {
+    const saved = valid()
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key), setItem: (key: string, value: string) => store.set(key, value) })
+    expect(isSaved(saved)).toBe(true)
+    writeSaved([saved])
+    expect(readSaved()).toEqual({ sites: JSON.parse(JSON.stringify([saved])), error: false })
+  })
+  it.each(['pass', 'fail'] as const)('caps legacy saved means on every reload without promoting a %s verdict', verdict => {
+    const saved = valid()
+    for (const category of saved.evaluation.categories) {
+      category.score = category.weight
+      category.verdict = 'pass'
+      for (const metric of category.metrics) metric.verdict = 'pass'
+    }
+    const hazards = saved.evaluation.categories.find(category => category.id === 'hazards')!
+    hazards.metrics[0].verdict = 'fail'
+    hazards.verdict = 'fail'
+    hazards.score = 20.8
+    const power = saved.evaluation.categories.find(category => category.id === 'power')!
+    power.metrics[0].verdict = 'caution'
+    power.verdict = 'caution'
+    power.score = 30.5
+    saved.evaluation.score = 91
+    saved.evaluation.verdict = verdict
+    const store = new Map([['sitecheck:shortlist:v1', JSON.stringify({ version: 1, sites: [saved] })]])
+    vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) })
+    const restored = readSaved()
+    expect(restored.error).toBe(false)
+    const result = restored.sites[0].evaluation
+    expect(result.categories.find(category => category.id === 'hazards')?.score).toBe(5)
+    expect(result.categories.find(category => category.id === 'power')?.score).toBe(30.5)
+    expect(result.score).toBe(76)
+    expect(result.verdict).toBe(verdict === 'pass' ? 'caution' : 'fail')
+    writeSaved(restored.sites)
+    expect(readSaved()).toEqual(restored)
+  })
+  it.each([
+    (s: SavedSite) => Reflect.deleteProperty(s.evaluation.fit, 'itMw'),
+    (s: SavedSite) => Reflect.set(s.evaluation.fit, 'itMw', Infinity),
+    (s: SavedSite) => Reflect.set(s.evaluation.fit, 'supplyKw', 'bad'),
+    (s: SavedSite) => Reflect.set(s.evaluation, 'categories', [{}]),
+    (s: SavedSite) => Reflect.set(s.evaluation.categories[0], 'metrics', [{ verdict: 'unknown' }]),
+    (s: SavedSite) => Reflect.set(s.evaluation, 'knockouts', [null]),
+    (s: SavedSite) => Reflect.set(s.site.polygon.geometry, 'coordinates', [[[140, 'bad']]]),
+    (s: SavedSite) => Reflect.set(s.evaluation, 'nearestSupply', {}),
+    (s: SavedSite) => Reflect.set(s.evaluation.fit, 'platformWarning', { ja: {}, en: {} }),
+    (s: SavedSite) => Reflect.set(s.evaluation.evidenceWarnings[0], 'summary', { ja: {}, en: {} }),
+    (s: SavedSite) => Reflect.set(s.evaluation.categories[0].metrics[0], 'reportValue', { ja: {}, en: {} }),
+  ])('rejects malformed or old nested fields without narrowing to SavedSite', mutate => {
+    const saved = valid()
+    mutate(saved)
+    expect(isSaved(saved)).toBe(false)
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ version: 1, sites: [saved] }) })
+    expect(readSaved()).toEqual({ sites: [], error: true })
+  })
+  it('salvages valid entries, preserves the original corruption before saving and fills missing assumption defaults', () => {
+    const good = valid()
+    Reflect.deleteProperty(good.assumptions, 'generatorAreaM2')
+    const bad = valid()
+    bad.site.id = 'bad'
+    Reflect.set(bad.evaluation.fit, 'platformWarning', { ja: {}, en: {} })
+    const raw = JSON.stringify({ version: 1, sites: [bad, good] })
+    const store = new Map([['sitecheck:shortlist:v1', raw]])
+    vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) })
+    const recovered = readSaved()
+    expect(recovered.error).toBe(true)
+    expect(recovered.sites).toHaveLength(1)
+    expect(recovered.sites[0].assumptions.generatorAreaM2).toBe(DEFAULTS.generatorAreaM2)
+    writeSaved([...recovered.sites, { ...valid(), site: { ...valid().site, id: 'new' } }])
+    expect(readSaved().sites.map(s => s.site.id)).toEqual(['test', 'new'])
+    expect(store.get('sitecheck:shortlist:v1:recovery')).toBe(raw)
+  })
+})

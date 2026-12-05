@@ -1,0 +1,129 @@
+import { useState } from 'react'
+import type { Assumptions, Evaluation, Lang, Metric, Site, Verdict } from '../types'
+import { CATEGORY_LABELS, CONFIDENCE, METRIC_VERDICTS, tr, VERDICTS } from '../i18n'
+import { SCORING_EXPLANATION } from '../engine/evaluate'
+import type { UiKey } from '../i18n'
+import { Icon } from './ui'
+import { jstDate } from '../format'
+
+export function MetricRow({ metric, lang }: { metric: Metric; lang: Lang }) {
+  return <details className="metric-row" data-testid={`metric-${metric.id}`}>
+    <summary><span className={`status-dot ${metric.verdict}`} /><span className="metric-main"><span className="metric-label">{metric.label[lang]}</span><strong>{metric.value[lang]}</strong></span><Icon name="chevron" size={14} /></summary>
+    <div className="metric-detail">
+      <span className={`badge ${metric.verdict}`}>{METRIC_VERDICTS[metric.verdict][lang]}</span>
+      <p>{metric.detail[lang]}</p>
+      <dl><dt>{tr('method', lang)}</dt><dd>{metric.formula[lang]}</dd><dt>{tr('source', lang)}</dt><dd><a href={metric.sourceUrl} target="_blank" rel="noreferrer">{metric.source[lang]} ↗</a></dd><dt>{tr('retrieved', lang)}</dt><dd className="mono">{jstDate(metric.retrievedAt, lang)} JST</dd><dt>{tr('confidence', lang)}</dt><dd>{CONFIDENCE[metric.confidence][lang]}</dd></dl>
+    </div>
+  </details>
+}
+
+export function FitDetails({ result, assumptions, lang }: { result: Evaluation; assumptions: Assumptions; lang: Lang }) {
+  const f = result.fit
+  const [rackScenario, setRackScenario] = useState(false)
+  const rows: { label: UiKey; value: string }[] = [
+    { label: 'hallFloorArea', value: `${f.floorAreaM2.toFixed(0)} m²` },
+    { label: 'footprint', value: `${f.footprintM2.toFixed(0)} m²` },
+    { label: 'receiving', value: `${f.mva.toFixed(1)} MVA` },
+    { label: 'receivingDemand', value: `${Math.round(f.supplyKw).toLocaleString(lang)} kW` },
+    { label: 'voltage', value: f.voltage },
+    { label: 'transformers', value: `${f.transformers} × ${assumptions.transformerMva} MVA` },
+    { label: 'generators', value: `${f.generators} × ${assumptions.generatorMw} MW` },
+    { label: 'target', value: `${assumptions.targetMw} MW` },
+    { label: 'requiredArea', value: f.requiredAreaM2 === null ? '—' : `${(f.requiredAreaM2 / 10000).toFixed(2)} ha` },
+  ]
+  return <div className="fit-details">
+    <div className="section-kicker"><Icon name="cube" /><span>{tr('layout', lang)}</span><span className="tag">{tr('concept', lang)}</span></div>
+    <div className="capacity-hero"><span>{tr('capacity', lang)}</span><strong data-testid="fit-mw">{f.itMw.toFixed(1)}<small>MW</small></strong></div>
+    {f.itMw > 0 && f.itMw < f.rackPotentialMw - .01 && <p className="capacity-bottleneck">{tr('plantBottleneck', lang)} ({f.rackPotentialMw.toFixed(1)} MW → {f.itMw.toFixed(1)} MW)</p>}
+    {f.reason && <div className="notice warning">{f.reason[lang]}</div>}
+    <p className="muted small">{tr('testFitHint', lang)}</p>
+    <p className="muted small">{tr('emergencyUnknown', lang)}</p>
+    <p className={f.platformWarning ? 'capacity-bottleneck' : 'muted small'}>{f.platformWarning?.[lang] ?? tr('terrainAssumption', lang)}</p>
+    <dl className="fit-values">
+      {rows.map(({ label, value }) => <div key={label}><dt>{tr(label, lang)}</dt><dd className="mono">{value}</dd></div>)}
+    </dl>
+    <div className={`notice ${f.targetFits ? 'success' : 'warning'}`}><Icon name={f.targetFits ? 'check' : 'info'} /><span>{tr(f.targetFits ? 'targetFits' : 'targetNoFit', lang)}</span></div>
+    <details className="method-details" open={rackScenario} onToggle={event => setRackScenario(event.currentTarget.open)}><summary>{tr('method', lang)}<Icon name="chevron" size={14} /></summary>
+      <p>{tr('fitMethod', lang)}</p>
+      <p className="mono small">min({f.rackPotentialMw.toFixed(2)} MW, {f.equipmentLimitMw.toFixed(2)} MW) = {f.itMw.toFixed(2)} MW</p>
+      <p>{tr('voltageHint', lang)}</p><p>{tr('equipmentHint', lang)}</p>
+      <p>{tr('officialCoverage', lang)}</p>
+      <p className="small">{tr('fitSources', lang)}</p>
+    </details>
+  </div>
+}
+
+type Props = {
+  site: Site | null; result: Evaluation | null; assumptions: Assumptions; lang: Lang; loading: boolean; stages: string[]
+  boundaryEdited: boolean; capturing: boolean; drawing: boolean
+  onRename: (name: string) => void
+  onEvaluate: () => void; onSample: () => void; onSave: () => void; onReport: () => void; onDraft: () => void; onFlood: () => void; onAssumptions: () => void
+}
+export function EvaluationPanel({ site, result, assumptions, lang, loading, stages, boundaryEdited, capturing, drawing, onRename, onEvaluate, onSample, onSave, onReport, onDraft, onFlood, onAssumptions }: Props) {
+  const [tab, setTab] = useState<'evidence' | 'fit'>('evidence')
+  if (drawing) return <aside className="evaluation-panel drawing-panel">{site && <div className="panel-title"><span className="eyebrow">{tr('drawingNewParcel', lang)}</span><h1>{site.name[lang]}</h1><p className="location-line">{site.location[lang]}</p></div>}<div className="not-evaluated" role="status"><Icon name="draw" size={36} /><h2>{tr('drawingNewParcel', lang)}</h2><p>{tr('drawingPreviousHidden', lang)}</p></div></aside>
+  if (!site) return <aside className="evaluation-panel empty-panel">
+    <div className="empty-illustration" aria-hidden="true"><div className="iso-grid" /><div className="iso-site"><span /><span /><span /></div><div className="illustration-pin"><Icon name="pin" size={23} /></div></div>
+    <span className="eyebrow">{tr('screening', lang)}</span><h1>{tr('emptyTitle', lang)}</h1><p>{tr('emptyBody', lang)}</p>
+    <button className="button primary wide" onClick={onSample}>{tr('startSample', lang)}<Icon name="arrow" /></button>
+    <div className="trust-line"><Icon name="check" size={15} />{tr('evidenceLed', lang)}</div>
+    <div className="empty-footer"><Icon name="info" /><p>{tr('disclaimer', lang)}</p></div>
+  </aside>
+  const flood = result?.categories.find(c => c.id === 'hazards')?.metrics.find(m => m.id === 'flood')
+  const floodBlocker = result?.knockouts.some(reason => reason.code === 'flood') ?? false
+  const reasons: { label: string; detail: string; verdict: Verdict }[] = result ? [
+    ...result.knockouts.map(reason => ({ label: reason.code === 'residential' ? tr('residentialShort', lang) : reason.code === 'flood' ? tr('floodBlockerShort', lang) : reason.code === 'no-fit' ? tr('noFitShort', lang) : reason.code === 'area' ? tr('areaShort', lang) : reason.code === 'landslide' ? tr('landslideShort', lang) : reason[lang], detail: reason[lang], verdict: 'fail' as const })),
+    ...result.evidenceWarnings.map(warning => ({ label: warning[lang], detail: warning[lang], verdict: 'caution' as const })),
+    ...result.categories.flatMap(c => c.metrics).filter(m => m.verdict === 'fail' && !result.knockouts.some(reason => reason.metricId === m.id)).map(m => ({ label: `${m.label[lang]} · ${m.value[lang]}`, detail: m.detail[lang], verdict: m.verdict })),
+    ...(flood && !floodBlocker && !result.evidenceWarnings.some(w => w.code === 'hazards-insufficient') ? [{ label: tr(flood.verdict === 'pass' ? 'floodOutsideShort' : flood.verdict === 'unknown' ? 'insufficientEvidence' : 'floodMappedShort', lang), detail: flood.detail[lang], verdict: flood.verdict === 'unknown' ? 'caution' as const : flood.verdict }] : []),
+    { label: `${tr('gridDistance', lang)} · ${result.nearest66 ? `${result.nearest66.km.toFixed(2)} km` : tr('dataFailed', lang)}`, detail: tr('gridWarning', lang), verdict: result.nearest66 && result.nearest66.km <= 5 ? 'pass' : 'caution' },
+    { label: `${tr('siteArea', lang)} · ${(result.areaM2 / 10000).toFixed(2)} ha`, detail: tr('illustrative', lang), verdict: result.areaM2 >= assumptions.minAreaHa * 10000 ? 'pass' : 'fail' },
+  ] : []
+  return <aside className="evaluation-panel" aria-label={tr('results', lang)}>
+    <div className="panel-title"><span className="eyebrow">{tr('summary', lang)}</span><h1>{site.name[lang]}</h1><div className="location-line"><Icon name="pin" size={13} /><span>{site.location[lang]}</span></div>{site.id.startsWith('parcel-') && <label className="candidate-name">{tr('candidateName', lang)}<input value={site.name[lang]} maxLength={100} onChange={event => onRename(event.target.value)} /></label>}</div>
+    {loading ? <div className="loading-state" role="status" aria-live="polite">
+      <div className="loader-ring" /><h2>{tr('evaluating', lang)}</h2><p>{tr('progressHint', lang)}</p>
+      {(['power', 'hazards', 'site', 'regulation', 'fit'] as const).map(stage => <div className={`loading-step ${stages.includes(stage) ? 'complete' : ''}`} key={stage} data-stage={stage}><span>{stages.includes(stage) ? <Icon name="check" size={14} /> : <span className="step-pulse" />}</span>{stage === 'fit' ? tr('fitStage', lang) : CATEGORY_LABELS[stage][lang]}</div>)}
+    </div> : !result ? <div className="not-evaluated"><Icon name="draw" size={36} /><h2>{tr(boundaryEdited ? 'boundaryChanged' : 'parcelReady', lang)}</h2><button className="button primary wide" onClick={onEvaluate}>{tr('evaluate', lang)}<Icon name="arrow" /></button></div> : <>
+      <div className="panel-scroll">
+        <div className={`result-overview ${result.verdict}`} data-testid="evaluation-result" data-verdict={result.verdict}>
+          <div className="result-line"><span className={`verdict-label ${result.verdict}`}><span className="status-dot" />{VERDICTS[result.verdict][lang]}</span><span className="tiny mono">{jstDate(result.evaluatedAt, lang)} JST</span></div>
+          <div className={`score-line ${result.knockouts.length ? 'reference-score' : ''}`}><div className="score-number"><strong data-testid="score">{result.score}</strong><span>/ 100</span></div><div className="score-caption">{tr(result.knockouts.length ? 'referenceScore' : 'score', lang)}</div></div>
+          <div className="top-reasons" data-testid="top-reasons">
+            {reasons.slice(0, 3).map((reason, index) => <p className={reason.verdict} key={index} title={reason.detail}><span className={`status-dot ${reason.verdict}`} /><span>{reason.label}</span></p>)}
+          </div>
+        </div>
+        <div className="grid-consult-line" title={tr('gridWarning', lang)}><span>{tr('gridWarningCompact', lang)}</span><button className="text-button" aria-label={tr('prepareDraft', lang)} disabled={capturing || result.fit.itMw <= 0} onClick={onDraft}>{tr('draftLink', lang)}</button></div>
+        <div className="tabs panel-tabs"><button onClick={() => setTab('evidence')} aria-selected={tab === 'evidence'} className={tab === 'evidence' ? 'active' : ''}>{tr('results', lang)}</button><button onClick={() => setTab('fit')} aria-selected={tab === 'fit'} className={tab === 'fit' ? 'active' : ''}><Icon name="cube" size={15} />{tr('layout', lang)}</button></div>
+        {tab === 'fit' ? <FitDetails result={result} assumptions={assumptions} lang={lang} /> : <div className="evidence-groups">
+          <section className="category-card evidence-summary">
+            <div className="completeness-line"><span title={tr('completenessHelp', lang)}>{tr('completeness', lang)}<Icon name="info" size={12} /></span><strong className="mono">{result.completeness}%</strong></div><div className="completeness-track"><div style={{ width: `${result.completeness}%` }} /></div>
+            <div className="hazard-completeness"><span>{tr('hazardCompleteness', lang)}</span><strong className="mono" data-testid="hazard-coverage">{result.hazardCompleteness}%</strong></div>
+            <div className="headline-stats">
+              <div><span title={tr('capacityHelp', lang)}>{tr('capacity', lang)}</span><strong><span data-testid="headline-mw">{result.fit.itMw.toFixed(1)}</span><small>MW</small></strong></div>
+              <div><span>{tr('siteArea', lang)}</span><strong>{(result.areaM2 / 10000).toFixed(2)}<small>ha</small></strong></div>
+            </div>
+            <details className="summary-definitions"><summary>{tr('coverageAndCapacityHelp', lang)}</summary>
+              <p>{tr('completenessHelp', lang)}</p>
+              <p>{tr('unknownCoverage', lang)}: {100 - result.hazardCompleteness}%</p>
+              <p className="capacity-explainer">{tr(result.knockouts.length ? 'conceptCapacity' : 'capacityHelp', lang)}</p>
+              {result.fit.itMw > 0 && result.fit.itMw < result.fit.rackPotentialMw - .01 && <p className="capacity-bottleneck">{tr('plantBottleneck', lang)}</p>}
+              {result.fit.platformWarning && <p className="capacity-bottleneck">{result.fit.platformWarning[lang]}</p>}
+            </details>
+            {result.knockouts.length > 0 && <details className="method-details"><summary>{tr('critical', lang)}<Icon name="chevron" size={14} /></summary>{result.knockouts.map((reason, i) => <p className="blocker-detail" key={i}>{reason[lang]}</p>)}</details>}
+          </section>
+          {result.categories.map(category => <section className="category-card" key={category.id}>
+            <div className="category-heading"><Icon name={category.id} size={17} /><h2>{CATEGORY_LABELS[category.id][lang]}</h2><span className="category-score mono">{category.score}<small>/{category.weight}</small></span></div>
+            {result.evidenceWarnings.filter(warning => category.id === warning.category).map((warning, i) => <p className="evidence-warning" key={i}>{warning[lang]}</p>)}
+            {category.id === 'hazards' && floodBlocker && <button className="text-button flood-evidence-link" onClick={onFlood}>{tr('showFlood', lang)} →</button>}
+            {category.metrics.map(metric => <MetricRow key={metric.id} metric={metric} lang={lang} />)}
+            {category.id === 'power' && <button className="text-button" onClick={onAssumptions}>{tr('supplyDate', lang)} / {tr('phasing', lang)} →</button>}
+          </section>)}
+          <details className="method-details"><summary>{tr('scoring', lang)}<Icon name="chevron" size={14} /></summary><p>{SCORING_EXPLANATION[lang]}</p><div className="weight-list">{result.categories.map(c => <span key={c.id}>{CATEGORY_LABELS[c.id][lang]} <b className="mono">{c.weight}</b></span>)}</div></details>
+        </div>}
+        <button className="text-button assumptions-link" onClick={onAssumptions}><Icon name="settings" size={15} />{tr('assumptions', lang)}<Icon name="arrow" size={14} /></button>
+      </div>
+      <div className="panel-actions"><button className="button secondary" onClick={onSave}><Icon name="save" />{tr('save', lang)}</button><button className="button primary" disabled={capturing} onClick={onReport}><Icon name="report" />{tr('report', lang)}</button></div>
+    </>}
+  </aside>
+}

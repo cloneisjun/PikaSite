@@ -1,0 +1,84 @@
+import { Component, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { Lang } from '../types'
+import { tr } from '../i18n'
+
+export function Icon({ name, size = 18 }: { name: string; size?: number }) {
+  const paths: Record<string, ReactNode> = {
+    search: <><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></>,
+    layers: <><path d="m12 3 10 5-10 5L2 8Z" /><path d="m2 12 10 5 10-5M2 16l10 5 10-5" /></>,
+    pin: <><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" /><circle cx="12" cy="10" r="2" /></>,
+    draw: <><path d="m4 6 14-2 2 15-13 1Z" /><path d="M2 4h4v4H2zm14-2h4v4h-4zm2 15h4v4h-4zM5 18h4v4H5z" fill="currentColor" stroke="none" /></>,
+    rectangle: <><rect x="3" y="5" width="18" height="14" rx="1" /><path d="M8 3v4m8-4v4M8 17v4m8-4v4" /></>,
+    settings: <><path d="M3 6h18M3 12h18M3 18h18" /><circle cx="8" cy="6" r="2" fill="currentColor" /><circle cx="16" cy="12" r="2" fill="currentColor" /><circle cx="10" cy="18" r="2" fill="currentColor" /></>,
+    compare: <><path d="M3 3h7v18H3zM14 3h7v18h-7zM6 8h1m-1 5h1m10-5h1m-1 5h1" /></>,
+    arrow: <><path d="M4 12h15m-5-5 5 5-5 5" /></>,
+    chevron: <path d="m8 5 7 7-7 7" />,
+    check: <path d="m5 12 4 4L19 6" />,
+    close: <path d="m6 6 12 12M6 18 18 6" />,
+    power: <path d="m13 2-9 12h7l-1 8 10-12h-7Z" />,
+    hazards: <><path d="m12 3 10 18H2Z" /><path d="M12 9v5m0 3v1" /></>,
+    site: <><path d="m3 8 9-5 9 5v8l-9 5-9-5Z" /><path d="m3 8 9 5 9-5M12 13v8" /></>,
+    regulation: <><path d="M4 21h16M6 21V8m6 13V8m6 13V8M3 8h18L12 3Z" /></>,
+    surroundings: <><path d="M3 21V9h7v12m0 0V3h8v18m0-9h3v9M2 21h20M6 12v2m7-7v2m2 3v2" /></>,
+    connectivity: <><circle cx="12" cy="18" r="1" /><path d="M8 14a6 6 0 0 1 8 0M5 10a10 10 0 0 1 14 0M2 6a15 15 0 0 1 20 0" /></>,
+    report: <><path d="M5 3h10l4 4v14H5Z" /><path d="M14 3v5h5M8 12h8m-8 4h6" /></>,
+    save: <><path d="M5 3h14v18l-7-4-7 4Z" /></>,
+    cube: <><path d="m12 2 9 5v10l-9 5-9-5V7Z" /><path d="m3 7 9 5 9-5m-9 5v10" /></>,
+    focus: <><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5" /><circle cx="12" cy="12" r="3" /></>,
+    edit: <><path d="m4 16 12-12 4 4L8 20H4Z" /><path d="m13 7 4 4" /></>,
+    info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-11v1" /></>,
+    copy: <><rect x="8" y="7" width="12" height="14" rx="1" /><path d="M15 7V3H4v14h4" /></>,
+    print: <><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7Z" /><path d="M17 11h1" /></>,
+    globe: <><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18" /></>,
+    cooling: <><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M8 4l4 4 4-4M8 20l4-4 4 4" /></>,
+    building: <><path d="M4 21V7l8-4 8 4v14ZM8 10h2m4 0h2m-8 4h2m4 0h2m-5 7v-4h2v4" /></>,
+    civil: <><path d="m2 18 6-9 5 6 4-4 5 7M2 21h20M6 5l2-2 2 2" /></>,
+    access: <><path d="m8 2-4 20m12-20 4 20M12 3v4m0 3v4m0 3v4" /></>,
+    all: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
+  }
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] ?? paths.info}</svg>
+}
+
+export function Modal({ title, children, onClose, lang, className = '' }: { title: string; children: ReactNode; onClose: () => void; lang: Lang; className?: string }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current
+    const previous = document.activeElement
+    dialog?.showModal()
+    return () => { dialog?.close(); if (previous instanceof HTMLElement) previous.focus() }
+  }, [])
+  return <dialog ref={ref} className={`dialog ${className}`} onCancel={event => { event.preventDefault(); onClose() }} aria-label={title}>
+    <div className="dialog-heading no-print"><h2>{title}</h2><button className="icon-button" aria-label={tr('close', lang)} onClick={onClose}><Icon name="close" /></button></div>
+    {children}
+  </dialog>
+}
+
+export class RecoveryBoundary extends Component<{ children: ReactNode; lang: Lang; onClose: () => void }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() {
+    return this.state.failed ? <Modal title={tr('storageError', this.props.lang)} lang={this.props.lang} onClose={this.props.onClose}><p className="dialog-content" role="alert">{tr('storageError', this.props.lang)}</p></Modal> : this.props.children
+  }
+}
+
+export class WorkspaceBoundary extends Component<{ children: ReactNode }, { failed: boolean; attempt: number }> {
+  state = { failed: false, attempt: 0 }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() {
+    return this.state.failed
+      ? <main className="workspace-recovery" role="alert"><h1>SiteCheck</h1><p>{tr('workspaceError', 'ja')}</p><p>{tr('workspaceError', 'en')}</p><button className="button primary" onClick={() => this.setState(state => ({ failed: false, attempt: state.attempt + 1 }))}>{tr('retry', 'ja')} / {tr('retry', 'en')}</button></main>
+      : <div key={this.state.attempt}>{this.props.children}</div>
+  }
+}
+
+export function CoordinateField({ coordinate, axis, label, lang, onCommit }: { coordinate: number; axis: number; label: string; lang: Lang; onCommit: (coordinate: number) => void }) {
+  const [invalid, setInvalid] = useState(false)
+  const limit = axis ? 85 : 180
+  return <span className="coordinate-field"><input aria-label={label} type="number" step=".000001" min={-limit} max={limit} required defaultValue={coordinate.toFixed(6)} aria-invalid={invalid} onChange={event => setInvalid(!event.currentTarget.validity.valid)} onBlur={event => {
+    const value = event.currentTarget.valueAsNumber
+    const valid = event.currentTarget.validity.valid && Number.isFinite(value)
+    setInvalid(!valid)
+    if (valid && Math.abs(value - coordinate) > .0000005) onCommit(value)
+  }} />{invalid && <small className="error-text" role="alert">{tr(axis ? 'invalidLatitude' : 'invalidLongitude', lang)}</small>}</span>
+}

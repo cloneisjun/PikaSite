@@ -1,0 +1,88 @@
+import { useEffect, useState } from 'react'
+import { centroid } from '@turf/turf'
+import type { Assumptions, Evaluation, Evidence, Lang, Site } from '../types'
+import { ASSUMPTION_FIELDS, GSI_DEM_DOC, HAZARD_CATALOG, ZONING_CATALOG } from '../config'
+import { CATEGORY_LABELS, METRIC_VERDICTS, tr, VERDICTS } from '../i18n'
+import { consultationDraft } from '../engine/draft'
+import { reportMetrics } from '../engine/evaluate'
+import { reverseAddress } from '../data'
+import { Icon, Modal } from './ui'
+import { coordinates, jstDate, planSummary } from '../format'
+
+type Props = { site: Site; result: Evaluation; evidence: Evidence | null; assumptions: Assumptions; onChange: (values: Assumptions) => void; snapshot: string | null; lang: Lang; initialTab: 'report' | 'draft'; external: boolean; onClose: () => void }
+export function Report({ site, result, evidence, assumptions, onChange, snapshot, lang, initialTab, external, onClose }: Props) {
+  const [tab, setTab] = useState<'report' | 'draft'>(initialTab)
+  const [address, setAddress] = useState<string | null>(null)
+  const [addressState, setAddressState] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle')
+  const [lookup, setLookup] = useState(0)
+  const [copiedDraft, setCopiedDraft] = useState<string | null>(null)
+  const [copyError, setCopyError] = useState(false)
+  const fit = result.fit
+  const draft = consultationDraft(site, result, assumptions, lang, address, addressState === 'ok')
+  const plan = planSummary(assumptions.phasing)
+  useEffect(() => {
+    if (!lookup || !external) return
+    const controller = new AbortController()
+    reverseAddress(centroid(site.polygon).geometry.coordinates, AbortSignal.any([controller.signal, AbortSignal.timeout(4500)]))
+      .then(value => { if (!controller.signal.aborted) { setAddress(value); setAddressState('ok') } })
+      .catch(() => { if (!controller.signal.aborted) setAddressState('error') })
+    return () => controller.abort()
+  }, [site, lookup, external])
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(draft); setCopiedDraft(draft); setCopyError(false) }
+    catch { setCopyError(true) }
+  }
+  const unknownMetrics = result.categories.flatMap(c => c.metrics).filter(m => m.verdict === 'unknown' || m.partial)
+  const sources = [
+    { title: tr('gsiSource', lang), url: GSI_DEM_DOC, date: evidence?.terrain.retrievedAt },
+    { title: tr('hazardSource', lang), url: HAZARD_CATALOG, date: evidence?.hazards.flood.retrievedAt },
+    { title: '© OpenStreetMap contributors · ODbL', url: 'https://www.openstreetmap.org/copyright', date: evidence?.power.retrievedAt },
+    { title: tr('zoningSource', lang), url: ZONING_CATALOG, date: evidence?.zoning.retrievedAt },
+  ]
+  return <Modal title={tr('reportTitle', lang)} lang={lang} onClose={onClose} className="report-dialog">
+    <div className="report-toolbar no-print"><div className="tabs"><button className={tab === 'report' ? 'active' : ''} onClick={() => setTab('report')}><Icon name="report" />{tr('report', lang)}</button><button className={tab === 'draft' ? 'active' : ''} onClick={() => setTab('draft')}><Icon name="power" />{tr('draft', lang)}</button></div>{tab === 'report' ? <button className="button primary small-button" onClick={() => window.print()}><Icon name="print" />{tr('print', lang)}</button> : <button className="button primary small-button" disabled={fit.itMw <= 0} onClick={copy}><Icon name="copy" />{tr('copy', lang)}</button>}</div>
+    <div className={tab === 'report' ? 'report-document' : 'report-document print-only'}>
+      <article className="report-page">
+        <div className="report-brand"><strong>SiteCheck<span> / {tr('summary', lang)}</span></strong><span className="mono">{jstDate(result.evaluatedAt, lang)} JST · 01 / 02</span></div>
+        <p className="report-kicker">{tr('reportTitle', lang)}</p><h1>{site.name[lang]}</h1><p className="report-location">{site.location[lang]} · {coordinates(centroid(site.polygon).geometry.coordinates, lang)} · {(result.areaM2 / 10000).toFixed(2)} ha</p>
+        <div className="report-summary"><div><span className={`badge ${result.verdict}`}>{VERDICTS[result.verdict][lang]}</span><strong className="report-score mono">{result.score}<small>/100</small></strong></div><div><span>{tr('capacity', lang)}</span><strong className="mono">{fit.itMw.toFixed(1)} MW</strong></div><div><span>{tr('receiving', lang)}</span><strong className="mono">{fit.mva.toFixed(1)} MVA</strong></div><div><span>{tr('completeness', lang)}</span><strong className="mono">{result.completeness}%</strong></div></div>
+        {result.knockouts.length > 0 && <div className="report-hero-blocker">{result.knockouts.map((reason, i) => <p key={i}>{(reason.summary ?? reason)[lang]}</p>)}<b>{tr('scoreOverridden', lang)}</b></div>}
+        <div className="report-warning-summary">{result.evidenceWarnings.map((reason, i) => <p className="report-evidence-warning" key={i}>{(reason.summary ?? reason)[lang]}</p>)}</div>
+        {snapshot ? <figure className="report-map" data-site-id={site.id}><img src={snapshot} alt={tr('reportMap', lang)} /><figcaption>{tr('gsiSource', lang)} · {tr('hazardSource', lang)} · © OpenStreetMap contributors</figcaption></figure> : <div className="notice warning">{tr('mapSnapshotError', lang)}</div>}
+        <h2>{tr('results', lang)}</h2>
+        <table className="report-table"><thead><tr><th>{tr('results', lang)}</th><th>{tr('score', lang)}</th><th>{tr('details', lang)}</th></tr></thead><tbody>{result.categories.map(category => <tr key={category.id}><th>{CATEGORY_LABELS[category.id][lang]}<a className="report-source-ref" href={category.metrics[0]?.sourceUrl}>{category.id === 'hazards' || category.id === 'site' ? 'GSI' : category.id === 'regulation' ? 'MLIT A29' : 'OSM'}</a></th><td className="mono">{category.score}/{category.weight}</td><td>{reportMetrics(category).map(m => <span key={m.id} className={`report-metric ${m.verdict}`} data-metric-id={m.id}><b>{m.label[lang]}</b>: {(m.reportValue ?? m.value)[lang]} · {METRIC_VERDICTS[m.verdict][lang]}{m.id === 'fiber' && <> · {m.formula[lang]}</>}{m.id === 'terrain' && <span> · {m.detail[lang]}</span>}<br /></span>)}</td></tr>)}</tbody></table>
+        <p className="report-small scoring-note">{tr('reportScoring', lang)} {tr('gridWarning', lang)}</p>
+      </article>
+      <article className="report-page">
+        <div className="report-brand"><strong>SiteCheck<span> / {tr('method', lang)}</span></strong><span className="mono">02 / 02</span></div>
+        <h2>{tr('layout', lang)}</h2>
+        <div className="report-fit-grid">{[
+          [tr('hallFloorArea', lang), `${fit.floorAreaM2.toFixed(0)} m²`],
+          [tr('footprint', lang), `${fit.footprintM2.toFixed(0)} m²`],
+          [tr('capacity', lang), `${fit.itMw.toFixed(2)} MW`],
+          [tr('receiving', lang), `${fit.mva.toFixed(2)} MVA`],
+          [tr('voltage', lang), fit.voltage],
+          [tr('transformers', lang), `${fit.transformers} × ${assumptions.transformerMva} MVA`],
+          [tr('generators', lang), `${fit.generators} × ${assumptions.generatorMw} MW`],
+          [tr('target', lang), `${assumptions.targetMw} MW · ${fit.targetFits ? '✓' : '×'}`],
+          [tr('requiredArea', lang), fit.requiredAreaM2 === null ? '—' : `${(fit.requiredAreaM2 / 10000).toFixed(2)} ha`],
+        ].map(([label, value]) => <div key={label}><span>{label}</span><strong className="mono">{value}</strong></div>)}</div>
+        {fit.reason && <p className="report-hero-blocker">{fit.reason[lang]}</p>}
+        <p className={fit.platformWarning ? 'report-evidence-warning' : 'report-small'}>{fit.platformWarning?.[lang] ?? tr('terrainAssumption', lang)}</p>
+        <p className="report-small">{tr('reportFitMethod', lang)}</p>
+        <p className="report-small">{tr('emergencyUnknown', lang)}</p>
+        <h2>{tr('assumptions', lang)}</h2>
+        <div className="report-assumptions">{ASSUMPTION_FIELDS.map(field => <div key={field.key}><span>{field.label[lang]}</span><strong className="mono">{assumptions[field.key]} {field.unit}</strong></div>)}</div>
+        <p className="report-small report-plan">{tr('supplyDate', lang)}: {assumptions.supplyDate || tr('unspecified', lang)} · {tr('phasing', lang)}: {plan.summary || tr('unspecified', lang)}</p>
+        {plan.shortened && <p className="report-small report-plan-appendix">{tr('fullPlanInDraft', lang)}</p>}
+        <h2>{tr('unknowns', lang)}</h2><p className="report-small">{unknownMetrics.map(m => m.label[lang]).join(' / ')}.</p>
+        <h2>{tr('dataSources', lang)}</h2><div className="report-sources">{sources.map(source => <p key={source.url}><a href={source.url}>{source.title}</a><span className="mono"> · {jstDate(source.date ?? result.evaluatedAt, lang)} JST</span></p>)}</div>
+        <p className="report-small">{tr('reportDataMethod', lang)}</p>
+        <footer className="report-small">{tr('illustrative', lang)} {tr('disclaimer', lang)}</footer>
+      </article>
+    </div>
+    {tab === 'draft' && <div className="draft-content no-print"><div className="notice info"><Icon name="info" /><p>{tr(addressState === 'ok' ? 'locationVerified' : 'draftHint', lang)}</p></div>
+      <details className="draft-input-editor"><summary>{tr('draftInputs', lang)}</summary><div className="consultation-inputs"><label>{tr('supplyDate', lang)}<input type="date" value={assumptions.supplyDate} onChange={event => onChange({ ...assumptions, supplyDate: event.target.value })} /></label><label>{tr('phasing', lang)}<textarea rows={2} placeholder={tr('phasingPlaceholder', lang)} value={assumptions.phasing} onChange={event => onChange({ ...assumptions, phasing: event.target.value })} /></label></div></details>
+      <p className={`small ${addressState === 'error' ? 'error-text' : 'muted'}`} role="status">{addressState === 'loading' ? tr('reverseLoading', lang) : addressState === 'error' ? tr('reverseError', lang) : addressState === 'ok' ? address : tr('locationUnverified', lang)}</p><button className="button secondary small-button" disabled={!external || addressState === 'loading'} onClick={() => { setAddressState('loading'); setLookup(value => value + 1) }}>{tr('lookupLocation', lang)}</button>{!external && <p className="small">{tr('bundledOnly', lang)}</p>}<textarea className="draft-text" value={draft} readOnly aria-label={tr('draft', lang)} />{(copiedDraft !== null || copyError) && <p role="status" className={copyError ? 'error-text' : 'success-text'}>{tr(copyError ? 'copyFailed' : copiedDraft === draft ? 'copied' : 'draftUpdated', lang)}</p>}</div>}
+  </Modal>
+}
