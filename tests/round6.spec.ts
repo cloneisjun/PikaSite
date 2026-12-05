@@ -103,7 +103,12 @@ test('Japan opens with four islands, five non-overlapping keyboard markers and h
 
 test('all five offline markers fly in, evaluate a real campus and return to Japan; grouped list works too', async ({ page }, info) => {
   const errors = collectErrors(page), external: string[] = []
-  page.on('request', request => { if (request.url().startsWith('https:')) external.push(request.url()) })
+  page.on('request', request => {
+    // beforeEach intercepts the optional voice health probe; all other HTTPS
+    // requests would escape the offline map's bundled data and must still fail.
+    const url = request.url()
+    if (url.startsWith('https:') && url !== 'https://pikasite-voice.fly.dev/health') external.push(url)
+  })
   await offline(page)
   for (const [region, id] of regions) {
     await page.getByTestId(`region-marker-${region}`).click()
