@@ -6,14 +6,14 @@ The [hackathon brief](https://luma.com/tptokyo2026_c0mpiled15) asks for an AI ag
 
 ## Run one iteration
 
-1. Record the user's request and observable acceptance in `factory/requests/`. Start with [map-first site selection](requests/001-map-first.md).
+1. Record the user's request and observable acceptance in `factory/requests/`. The current iteration is [Impeccable first-screen distillation](requests/002-impeccable-first-screen.md); [map-first site selection](requests/001-map-first.md) records the preceding iteration.
 2. Give that request to Clone with this repository as its workspace. The agent implements the change on `feature-minchan`, opens the app and uses failures/screenshots to refine it.
 3. Run the reproducible check:
 
    ```sh
    npm ci
    npm exec -- playwright install chromium
-   npm run factory:check -- factory/requests/001-map-first.md
+   npm run factory:check -- factory/requests/002-impeccable-first-screen.md
    ```
 
 4. Inspect `factory/runs/latest.json`, the linked run's `result.json` and stage logs. Review Playwright screenshots in `test-results/` and its HTML report in `playwright-report/`.
@@ -36,7 +36,7 @@ The check stops on the first failing stage. It records the request hash, commit,
 
 Use this prompt with Clone:
 
-> Read `factory/requests/001-map-first.md` and the current diff. Implement only the accepted scope on `feature-minchan`. Run `npm run factory:check`. Inspect failures and the resulting UI before reporting. Return the exact run manifest and preview. Stop for the owner's UI review before merging to main.
+> Read `factory/requests/002-impeccable-first-screen.md` and the current diff. Implement only the accepted scope on `feature-minchan`. Run `npm run factory:check`. Inspect failures and the resulting UI before reporting. Return the exact run manifest and preview. Stop for the owner's UI review before merging to main.
 
 ## Demo
 

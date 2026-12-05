@@ -9,6 +9,7 @@ async function start(page: Page) {
   await page.goto('/')
   if (await page.locator('html').getAttribute('lang') !== 'en') await page.getByRole('button', { name: 'Switch to English' }).click()
   await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
+  await expect(page.getByTestId('map')).toHaveAttribute('data-basemap-loaded', 'true')
 }
 async function choose(page: Page, id: string) {
   await page.getByTestId('open-sites').click()
@@ -30,6 +31,14 @@ test('map-first entry, centered search, JA/EN and keyboard drawer dismissal', as
   expect(search.width).toBeGreaterThan(500)
   await expect(page.locator('[data-testid^="region-marker-"]')).toHaveCount(5)
   await page.screenshot({ path: `test-results/map-first-entry-${info.project.name}.png` })
+  await expect(page.locator('.japan-control')).toHaveCount(0)
+  const initialZoom = Number(await page.getByTestId('map').getAttribute('data-camera-zoom'))
+  await page.getByRole('button', { name: 'Zoom in', exact: true }).click()
+  await expect(page.locator('.japan-control')).toBeVisible()
+  await page.locator('.japan-control').click()
+  await expect(page.locator('.japan-control')).toHaveCount(0)
+  await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
+  expect(Number(await page.getByTestId('map').getAttribute('data-camera-zoom'))).toBeCloseTo(initialZoom, 2)
   await page.getByTestId('open-sites').click()
   await expect(page.locator('.site-drawer')).toBeVisible()
   await expect(page.getByTestId('sample-inzai-upland')).toBeVisible()
@@ -75,7 +84,10 @@ test('address search validates input, reports failure and lets a result define a
   await start(page)
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await expect(page.locator('.search-message')).toContainText('Enter an address')
-  await page.getByTestId('open-layers').click()
+  await page.getByRole('textbox', { name: 'Search an address or place' }).fill('Inzai')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await page.getByRole('button', { name: 'Search settings', exact: true }).click()
+  await expect(page.getByRole('checkbox', { name: 'Enable external public services', exact: true })).not.toBeChecked()
   await page.getByRole('checkbox', { name: 'Enable external public services', exact: true }).check()
   await page.getByRole('button', { name: 'Close', exact: true }).click()
   // Only the address transport is mocked; these responses are QA fixtures.
@@ -103,4 +115,78 @@ test('narrow first screen keeps the search and both drawers reachable without ho
   await expect(page.getByTestId('sample-inzai-upland')).toBeVisible()
   await page.getByRole('button', { name: 'Close', exact: true }).click()
   await page.screenshot({ path: `test-results/map-first-mobile-${info.project.name}.png` })
+})
+
+test('parcel tools are reachable on demand, name the active mode, and cancel with Escape', async ({ page }, info) => {
+  await start(page)
+  for (const viewport of [page.viewportSize()!, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    const toggle = page.locator('.parcel-tools-toggle')
+    await expect(toggle).toHaveText('Select parcel')
+    await expect(page.getByRole('button', { name: 'Pick block', exact: true })).toHaveCount(0)
+    // A real pointer click catches the former map-canvas interception bug.
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const options = page.getByRole('group', { name: 'Select parcel', exact: true })
+    await expect(options.getByRole('button')).toHaveCount(3)
+    await page.keyboard.press('Escape')
+    await expect(options).toHaveCount(0)
+    await expect(toggle).toBeFocused()
+    await toggle.press('Enter')
+    await options.getByRole('button', { name: 'Place rectangle', exact: true }).click()
+    await expect(toggle).toHaveText('Place rectangle')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByRole('button', { name: 'Place at center', exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.draw-instructions')).toHaveCount(0)
+    await expect(toggle).toHaveText('Select parcel')
+    await expect(toggle).toBeFocused()
+    await toggle.click()
+    await options.getByRole('button', { name: 'Pick block', exact: true }).click()
+    await expect(page.locator('.block-message')).toContainText('not a cadastral lot')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.block-message')).toHaveCount(0)
+    await toggle.click()
+    await page.screenshot({ path: `test-results/parcel-tools-${viewport.width}-${info.project.name}.png` })
+    await page.keyboard.press('Escape')
+  }
+})
+
+test('compact region labels do not collide and every region remains selectable on desktop and phone', async ({ page }, info) => {
+  await start(page)
+  for (const viewport of [page.viewportSize()!, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    for (const lang of ['en', 'ja']) {
+      if (lang === 'ja') await page.getByRole('button', { name: '日本語に切り替え' }).click()
+      const markers = page.locator('[data-testid^="region-marker-"]')
+      await expect(markers).toHaveCount(5)
+      await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
+      const boxes = await markers.evaluateAll(elements => elements.map(element => {
+        const rect = element.getBoundingClientRect()
+        return { id: (element as HTMLElement).dataset.testid, x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height }
+      }))
+      for (const [index, box] of boxes.entries()) {
+        expect(box.x, box.id).toBeGreaterThanOrEqual(0)
+        expect(box.right, box.id).toBeLessThanOrEqual(viewport.width)
+        expect(box.height, box.id).toBeGreaterThanOrEqual(44)
+        for (const other of boxes.slice(index + 1)) {
+          const overlap = box.x < other.right && box.right > other.x && box.y < other.bottom && box.bottom > other.y
+          expect(overlap, `${box.id} overlaps ${other.id}`).toBe(false)
+        }
+      }
+      // Match visible map entry to the corresponding region's sample markers.
+      for (const id of ['ishikari', 'inzai', 'tama', 'osaka', 'kitakyushu']) {
+        await page.getByTestId(`region-marker-${id}`).click()
+        await expect(page.locator('.region-marker')).toHaveCount(0)
+        await expect(page.locator('.region-sample-marker').first()).toBeVisible()
+        await page.locator('.japan-control').click()
+        await expect(markers).toHaveCount(5)
+        await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
+      await expect(page.getByTestId('map')).toHaveAttribute('data-basemap-loaded', 'true')
+      await page.screenshot({ path: `test-results/distilled-entry-${viewport.width}-${lang}-${info.project.name}.png` })
+      if (lang === 'ja') await page.getByRole('button', { name: 'Switch to English' }).click()
+    }
+  }
 })

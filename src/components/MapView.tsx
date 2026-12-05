@@ -233,6 +233,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
   const [ready, setReady] = useState(false)
   const [tilted, setTilted] = useState(false)
   const [overview, setOverview] = useState(false)
+  const [nationalViewMoved, setNationalViewMoved] = useState(false)
   const [inspection, setInspection] = useState<LayoutProperties | null>(null)
   const [mapFailed, setMapFailed] = useState(false)
   const [waterVisible, setWaterVisible] = useState(true)
@@ -282,7 +283,10 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       if (container.current) container.current.dataset.basemapLoaded = String(!!map.getSource(latest.current.basemap) && map.isSourceLoaded(latest.current.basemap))
     })
     map.on('error', () => latest.current.onError('tileError'))
-    map.on('movestart', () => { if (container.current) container.current.dataset.cameraMoving = 'true' })
+    map.on('movestart', event => {
+      if (container.current) container.current.dataset.cameraMoving = 'true'
+      if (latest.current.view === 'japan' && 'originalEvent' in event && event.originalEvent) setNationalViewMoved(true)
+    })
     map.on('load', () => {
       for (const layer of DISPLAY_LAYERS) {
         const basemap = ['pale', 'std', 'seamlessphoto'].includes(layer)
@@ -446,6 +450,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
   useEffect(() => {
     const map = mapRef.current
     if (!ready || !map || props.mode !== 'none') return
+    setNationalViewMoved(false)
     setInspection(null); setOverview(false)
     setAutoRotate(false)
     if (props.view === 'japan') frameJapan(map)
@@ -465,25 +470,33 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       const element = document.createElement('button')
       element.className = `region-marker region-${region.id}`
       element.dataset.testid = `region-marker-${region.id}`
-      const count = SAMPLES.filter(s => s.region === region.id).length
-      const label = `${region.name[props.lang]} · ${count} ${tr('regionSamples', props.lang)}`
-      element.setAttribute('aria-label', label)
-      const title = document.createElement('strong'); title.textContent = region.name[props.lang]
-      const subtitle = document.createElement('span'); subtitle.textContent = `${count} ${tr('regionSamples', props.lang)}`
-      element.append(title, subtitle)
+      const fullLabel = `${region.name[props.lang]} · ${tr('regionSamples', props.lang)}`
+      element.setAttribute('aria-label', fullLabel)
+      element.title = fullLabel
+      const label = document.createElement('span')
+      label.className = 'region-marker-label'
+      label.textContent = region.shortName[props.lang]
+      label.setAttribute('aria-hidden', 'true')
+      element.append(label)
       element.onclick = event => { event.stopPropagation(); latest.current.onRegion(region.id) }
+      // Keep the dot on the real location; offset only its label so nearby
+      // regions remain separate, readable touch targets on a narrow map.
       const anchor = document.createElement('div')
       anchor.className = 'region-marker-anchor'
-      const dot = document.createElement('span'); dot.className = 'region-marker-dot'; dot.setAttribute('aria-hidden', 'true')
-      const x = region.id === 'tama' || region.id === 'ishikari' ? -12 : 12
-      const y = region.id === 'ishikari' ? -55 : region.id === 'tama' ? -130 : region.id === 'kitakyushu' ? 35 : region.id === 'inzai' ? -65 : -30
-      element.style.position = 'absolute'
+      const dot = document.createElement('span')
+      dot.className = 'region-marker-dot'
+      dot.setAttribute('aria-hidden', 'true')
+      const x = region.id === 'tama' ? -14 : region.id === 'kitakyushu' ? 0 : 14
+      const y = region.id === 'tama' ? -66 : region.id === 'inzai' ? -44 : region.id === 'osaka' ? 16 : region.id === 'kitakyushu' ? 28 : -22
       element.style.top = `${y}px`
       element.style[x < 0 ? 'right' : 'left'] = `${Math.abs(x)}px`
-      const leader = document.createElement('span'); leader.className = 'region-marker-leader'; leader.setAttribute('aria-hidden', 'true')
-      const endpointY = y + 30
-      leader.style.width = `${Math.hypot(x, endpointY)}px`
-      leader.style.transform = `rotate(${Math.atan2(endpointY, x)}rad)`
+      if (x === 0) element.style.transform = 'translateX(-50%)'
+      const leader = document.createElement('span')
+      leader.className = 'region-marker-leader'
+      leader.setAttribute('aria-hidden', 'true')
+      const endY = x === 0 ? y : y + 22
+      leader.style.width = `${Math.hypot(x, endY)}px`
+      leader.style.transform = `rotate(${Math.atan2(endY, x)}rad)`
       anchor.append(leader, dot, element)
       return new maplibregl.Marker({ element: anchor, anchor: 'center' }).setLngLat(region.center as [number, number]).addTo(map)
     }) : samples.map(sample => {
@@ -708,7 +721,11 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
   }, [ready, props.discipline, hasEvaluation, props.lang])
   return <section className="map-stage" aria-label={tr('mapLabel', props.lang)}>
     <div ref={container} className={`map-canvas ${overview ? 'overview' : ''} ${tilted ? '' : 'flat'}`} data-testid="map" />
-    <button className="japan-control map-tool" onClick={props.onJapan}><Icon name="globe" size={16} />{tr('japanView', props.lang)}</button>
+    {(props.view !== 'japan' || props.mode !== 'none' || nationalViewMoved) && <button className="japan-control map-tool" onClick={() => {
+      setNationalViewMoved(false)
+      if (mapRef.current && props.view === 'japan') frameJapan(mapRef.current)
+      props.onJapan()
+    }}><Icon name="globe" size={16} />{tr('japanView', props.lang)}</button>}
     {mapFailed && <div className="map-failed"><Icon name="hazards" size={32} /><p>{tr('mapError', props.lang)}</p></div>}
     {props.site && <div className="map-view-tools">
       <button className="map-tool" aria-label={tr(tilted ? 'switch2d' : 'switch3d', props.lang)} onClick={() => { if (mapRef.current && props.site) { if (mapRef.current.getPitch() <= 1) props.onAerial(); frame(mapRef.current, props.site, mapRef.current.getPitch() <= 1) } }}><Icon name="cube" />{tilted ? '2D' : '3D'}</button>

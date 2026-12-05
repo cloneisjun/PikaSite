@@ -3,7 +3,8 @@ import { text } from './types'
 import { SCREENING, WORST_METRIC_CAP } from './config'
 
 export const UI = {
-  mapSearchHint: text('住所を検索するか、地図から地域を選択', 'Search a location or choose a region on the map.'),
+  parcelTools: text('区画を指定', 'Select parcel'),
+  searchSettings: text('検索の設定', 'Search settings'),
   japanView: text('日本 / 全地域', 'Japan / all regions'),
   nationwideCoverage: text('5地域をオフラインデモ用に同梱。他の国内地点は実行時の公開データを利用。', 'Five regions bundled for offline demo; other locations in Japan use live public data.'),
   regionSamples: text('サンプル区画', 'sample sites'),

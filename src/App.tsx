@@ -29,6 +29,8 @@ export default function App() {
   const [lang, setLang] = useState(languagePreference.lang)
   const [leftTab, setLeftTab] = useState<'sites' | 'layers'>('sites')
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [parcelToolsOpen, setParcelToolsOpen] = useState(false)
+  const parcelToolsToggle = useRef<HTMLButtonElement>(null)
   const [site, setSite] = useState<Site | null>(null)
   const [view, setView] = useState('japan')
   const [layout, setLayout] = useState<LayoutInput>({ option: 'A', rotation: 0, edited: false })
@@ -88,13 +90,24 @@ export default function App() {
   }, [initialStorage.error, externalPreference.error, languagePreference.error])
   useEffect(() => () => { controller.current?.abort(); searchController.current?.abort() }, [])
   useEffect(() => {
-    if (mode === 'none' || modal || drawerOpen) return
+    if ((mode === 'none' && !parcelToolsOpen) || modal || drawerOpen) return
     const cancel = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); setMode('none'); setVertices([]); setNotice(null) }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        if (parcelToolsOpen) setParcelToolsOpen(false)
+        else { setMode('none'); setVertices([]); setNotice(null) }
+        parcelToolsToggle.current?.focus()
+      }
     }
     document.addEventListener('keydown', cancel)
     return () => document.removeEventListener('keydown', cancel)
-  }, [mode, modal, drawerOpen])
+  }, [mode, modal, drawerOpen, parcelToolsOpen])
+
+  const chooseDrawMode = (next: DrawMode) => {
+    setMode(mode === next ? 'none' : next)
+    setVertices([]); setBlockMessage(null); setNotice(null); setParcelToolsOpen(false)
+    parcelToolsToggle.current?.focus()
+  }
 
   const invalidate = (next: Site) => {
     controller.current?.abort()
@@ -145,6 +158,7 @@ export default function App() {
   }
   const chooseSample = (sample: Sample) => {
     setDrawerOpen(false)
+    setParcelToolsOpen(false)
     setModal(null)
     setBoundaryEdited(false)
     setLayout({ option: 'A', rotation: 0, edited: false }); setLayoutReason(null); setEditingLayout(false); removedHalls.current = []
@@ -156,12 +170,14 @@ export default function App() {
     void runEvaluation(next)
   }
   const japan = () => {
+    setParcelToolsOpen(false)
     controller.current?.abort(); request.current++
     setView('japan'); setSite(null); setEvidence(null); setLoading(false); setMode('none'); setVertices([]); setBasemap('pale')
     setEditingLayout(false); setBlockMessage(null); setLayoutReason(null); setDiscipline('all')
   }
   const chooseRegion = (region: string) => {
     setDrawerOpen(false)
+    setParcelToolsOpen(false)
     controller.current?.abort()
     const id = ++request.current
     setView(region); setSite(null); setEvidence(null); setLoading(false); setMode('none'); setVertices([]); setBasemap('pale'); setNotice(null); setBlockMessage(null)
@@ -258,6 +274,7 @@ export default function App() {
   }
   const openSaved = (savedSite: SavedSite) => {
     setDrawerOpen(false)
+    setParcelToolsOpen(false)
     setModal(null)
     setLayout(savedSite.layout ?? { option: 'A', rotation: 0, edited: false })
     setBasemap('seamlessphoto')
@@ -294,7 +311,7 @@ export default function App() {
     { href: HAZARD_CATALOG, label: 'ledgerCatalog' },
   ] satisfies { href: string; label: UiKey }[]
   return <main className="app-shell">
-    <header className="app-header"><a className="brand" href="#" onClick={event => event.preventDefault()} aria-label="PikaSite"><span className="brand-symbol"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13Z" stroke="currentColor" strokeWidth="1.5" /><path d="m9 12 7-4 7 4v8l-7 4-7-4Z" fill="currentColor" opacity=".8" /><path d="m10 16 4 4 8-8" stroke="var(--header)" strokeWidth="2" /></svg></span><strong>PikaSite<span> /</span></strong></a><nav className="workspace-nav" aria-label={tr('workspace', lang)}><button data-testid="open-sites" aria-expanded={drawerOpen && leftTab === 'sites'} onClick={() => { setLeftTab('sites'); setDrawerOpen(true) }}><Icon name="pin" size={17} />{tr('sites', lang)}</button><button data-testid="open-layers" aria-expanded={drawerOpen && leftTab === 'layers'} onClick={() => { setLeftTab('layers'); setDrawerOpen(true) }}><Icon name="layers" size={17} />{tr('layers', lang)}</button></nav><div className="header-actions"><button className="language-toggle" aria-label={lang === 'ja' ? 'Switch to English' : '日本語に切り替え'} onClick={() => {
+    <header className="app-header"><a className="brand" href="#" onClick={event => event.preventDefault()} aria-label="PikaSite"><span className="brand-symbol"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13Z" stroke="currentColor" strokeWidth="1.5" /><path d="m9 12 7-4 7 4v8l-7 4-7-4Z" fill="currentColor" opacity=".8" /><path d="m10 16 4 4 8-8" stroke="var(--header)" strokeWidth="2" /></svg></span><strong>PikaSite<span> /</span></strong></a><nav className="workspace-nav" aria-label={tr('workspace', lang)}><button data-testid="open-sites" aria-expanded={drawerOpen && leftTab === 'sites'} onClick={() => { setLeftTab('sites'); setParcelToolsOpen(false); setDrawerOpen(true) }}><Icon name="pin" size={17} />{tr('sites', lang)}</button><button data-testid="open-layers" aria-expanded={drawerOpen && leftTab === 'layers'} onClick={() => { setLeftTab('layers'); setParcelToolsOpen(false); setDrawerOpen(true) }}><Icon name="layers" size={17} />{tr('layers', lang)}</button></nav><div className="header-actions"><button className="language-toggle" aria-label={lang === 'ja' ? 'Switch to English' : '日本語に切り替え'} onClick={() => {
       const next = lang === 'ja' ? 'en' : 'ja'
       setLang(next)
       try { writeLanguage(next) } catch { setNotice('languageSaveFailed') }
@@ -327,22 +344,24 @@ export default function App() {
       </aside>
       </Modal>}
       <div className="map-column">
-        {notice && <div className={`toast ${notice === 'savedToast' ? 'success' : 'warning'}`} role="status"><Icon name={notice === 'savedToast' ? 'check' : 'info'} /><span>{tr(notice, lang)}</span>{notice === 'tileError' && <button className="text-button" onClick={() => { map.current?.retryTiles(); setNotice(null); if (site) void runEvaluation(site) }}>{tr('retry', lang)}</button>}<button className="icon-button" aria-label={tr('dismiss', lang)} onClick={() => setNotice(null)}><Icon name="close" size={14} /></button></div>}
+        {notice && <div className={`toast ${notice === 'savedToast' ? 'success' : 'warning'}`} role="status"><Icon name={notice === 'savedToast' ? 'check' : 'info'} /><span>{tr(notice, lang)}</span>{notice === 'enableForSearch' && <button className="text-button" onClick={() => { setLeftTab('layers'); setParcelToolsOpen(false); setDrawerOpen(true); setNotice(null) }}>{tr('searchSettings', lang)}</button>}{notice === 'tileError' && <button className="text-button" onClick={() => { map.current?.retryTiles(); setNotice(null); if (site) void runEvaluation(site) }}>{tr('retry', lang)}</button>}<button className="icon-button" aria-label={tr('dismiss', lang)} onClick={() => setNotice(null)}><Icon name="close" size={14} /></button></div>}
         <div className="map-workspace">
         <div className="map-search">
         <form className="address-search" role="search" onSubmit={search}><Icon name="search" size={22} /><input placeholder={tr('search', lang)} aria-label={tr('search', lang)} value={query} onChange={event => { setQuery(event.target.value); if (!event.target.value) { searchController.current?.abort(); setAddresses([]); setSearchState('idle') } else if (event.target.value.trim() && searchState === 'invalid') setSearchState('idle') }} /><button type="submit" className="search-submit" aria-label={tr('searchButton', lang)} disabled={searchState === 'loading'}>{tr('searchButton', lang)}</button></form>
         {searchState !== 'idle' && <p className={`search-message ${searchState === 'error' || searchState === 'invalid' ? 'error-text' : ''}`} role="status">{tr(searchState === 'loading' ? 'searching' : searchState === 'empty' ? 'searchEmpty' : searchState === 'invalid' ? 'searchRequired' : 'searchError', lang)}</p>}
-        {addresses.length > 0 && <div className="address-results">{addresses.map((address, i) => <button key={i} onClick={() => { map.current?.flyTo(address.geometry.coordinates); setAddresses([]); setMode('rectangle') }}><Icon name="pin" size={14} />{address.properties.title}</button>)}</div>}
-        {!site && mode === 'none' && searchState === 'idle' && addresses.length === 0 && <div className="map-search-support"><span>{tr('mapSearchHint', lang)}</span><button className="text-button" onClick={() => chooseSample(SAMPLES[0])}>{tr('startSample', lang)}</button></div>}
+        {addresses.length > 0 && <div className="address-results">{addresses.map((address, i) => <button key={i} onClick={() => { map.current?.flyTo(address.geometry.coordinates); setAddresses([]); setVertices([]); setParcelToolsOpen(false); setMode('rectangle') }}><Icon name="pin" size={14} />{address.properties.title}</button>)}</div>}
         </div>
         <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
         <MapView ref={map} view={view} onRegion={chooseRegion} onJapan={japan} onSample={chooseSample} editingLayout={editingLayout} onMoveModule={(id, to, preview) => layoutAction({ type: 'move', id, to, snapToGrid: true }, preview)} terrain={evidence?.terrain} site={site} vertices={vertices} mode={mode} power={power} evaluation={result} lang={lang} layers={layers} basemap={basemap} discipline={discipline} setDiscipline={setDiscipline} assumptions={assumptions} flood={evidence?.hazards.flood} external={external} onAerial={() => setBasemap('seamlessphoto')} onClick={mapClick} onMoveVertex={editVertex} onCancel={() => { setMode('none'); setVertices([]); setNotice(null) }} onError={key => setNotice(previous => previous === key ? previous : key)} />
         </Suspense>
-        <div className="drawing-toolbar">
-          <button className={`map-tool ${mode === 'block' ? 'active' : ''}`} aria-pressed={mode === 'block'} onClick={() => { setMode(mode === 'block' ? 'none' : 'block'); setBlockMessage(null); setNotice(null) }}><Icon name="pin" size={17} />{tr('pickBlock', lang)}</button>
-          <button className={`map-tool ${mode === 'polygon' ? 'active' : ''}`} aria-pressed={mode === 'polygon'} onClick={() => { setMode(mode === 'polygon' ? 'none' : 'polygon'); setVertices([]); setNotice(null) }}><Icon name="draw" size={17} />{tr('draw', lang)}</button>
-          <button className={`map-tool ${mode === 'rectangle' ? 'active' : ''}`} aria-pressed={mode === 'rectangle'} onClick={() => { setMode(mode === 'rectangle' ? 'none' : 'rectangle'); setVertices([]); setNotice(null) }}><Icon name="rectangle" size={17} />{tr('rectangle', lang)}</button>
-          {site && <button className={`map-tool icon-button ${mode === 'edit' ? 'active' : ''}`} aria-label={tr('edit', lang)} title={tr('edit', lang)} aria-pressed={mode === 'edit'} onClick={() => setMode(mode === 'edit' ? 'none' : 'edit')}><Icon name="edit" size={17} /></button>}
+        <div className="parcel-tools" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setParcelToolsOpen(false) }}>
+          <button ref={parcelToolsToggle} className={`map-tool parcel-tools-toggle ${mode !== 'none' ? 'active' : ''}`} aria-expanded={parcelToolsOpen} aria-controls="parcel-tools-options" onClick={() => setParcelToolsOpen(open => !open)}><Icon name="draw" size={17} />{tr(mode === 'block' ? 'pickBlock' : mode === 'polygon' ? 'draw' : mode === 'rectangle' ? 'rectangle' : mode === 'edit' ? 'edit' : 'parcelTools', lang)}<Icon name="chevron" size={14} /></button>
+          {parcelToolsOpen && <div className="drawing-toolbar" id="parcel-tools-options" role="group" aria-label={tr('parcelTools', lang)}>
+          <button className={`map-tool ${mode === 'block' ? 'active' : ''}`} aria-pressed={mode === 'block'} onClick={() => chooseDrawMode('block')}><Icon name="pin" size={17} />{tr('pickBlock', lang)}</button>
+          <button className={`map-tool ${mode === 'polygon' ? 'active' : ''}`} aria-pressed={mode === 'polygon'} onClick={() => chooseDrawMode('polygon')}><Icon name="draw" size={17} />{tr('draw', lang)}</button>
+          <button className={`map-tool ${mode === 'rectangle' ? 'active' : ''}`} aria-pressed={mode === 'rectangle'} onClick={() => chooseDrawMode('rectangle')}><Icon name="rectangle" size={17} />{tr('rectangle', lang)}</button>
+          {site && <button className={`map-tool ${mode === 'edit' ? 'active' : ''}`} aria-pressed={mode === 'edit'} onClick={() => chooseDrawMode('edit')}><Icon name="edit" size={17} />{tr('edit', lang)}</button>}
+          </div>}
         </div>
         {(mode === 'block' || blockLoading || blockMessage && mode !== 'polygon' && mode !== 'edit') && <div className="block-message" role="status">{blockLoading ? tr('blockLoading', lang) : blockMessage?.[lang] ?? tr('pickBlockHint', lang)}</div>}
         {(mode === 'polygon' || mode === 'rectangle') && <div className="draw-instructions">{blockMessage && <p className="block-message inline-block-message" role="status">{blockMessage[lang]}</p>}<p>{tr(mode === 'polygon' ? 'drawHint' : 'rectangleHint', lang)}</p>{mode === 'polygon' ? <><div className="draw-live"><span>{tr('liveArea', lang)}</span><strong className="mono">{drawnArea === null ? '—' : drawnArea.toFixed(2)} ha</strong><span className="tiny">{vertices.length} {tr(vertices.length === 1 ? 'vertexSingular' : 'vertices', lang)}</span></div><div className="draw-actions"><button className="button secondary small-button" disabled={!vertices.length} onClick={() => setVertices(previous => previous.slice(0, -1))}>{tr('undo', lang)}</button><button className="button primary small-button" disabled={vertices.length < 3} onClick={finishDrawing}>{tr('finish', lang)}<Icon name="check" size={15} /></button></div><button className="text-button center-vertex" onClick={() => map.current && mapClick(map.current.center())}>{tr('addCenter', lang)}</button></> : <><label className="rectangle-input">{tr('rectangleArea', lang)}<input type="number" value={rectangleInput} min={.1} max={100} step={.1} required aria-invalid={!rectangleValid} onChange={event => {

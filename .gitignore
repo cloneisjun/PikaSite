@@ -15,3 +15,6 @@ research/inzai/*.log
 
 # Local software factory evidence (uploaded as CI artifacts, not source)
 factory/runs/
+
+# Local Impeccable critique archives
+.impeccable/critique/
