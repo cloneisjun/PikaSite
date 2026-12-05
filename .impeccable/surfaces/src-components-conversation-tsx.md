@@ -5,7 +5,10 @@ primary_target: "src/components/Conversation.tsx"
 related_targets: ["src/conversation.css","src/components/ResearchMap.tsx"]
 ---
 
-# Composer-first PikaSite and latest-main integration
+# Optional online research conversation
+
+## Route scope
+This retained light surface is served at `?workspace=research`. It is not the default route after the team integration; see `src-components-agenthome-tsx.md` and `factory/requests/004-team-integration.md`. Preserve its map and citations flow.
 
 ## User decisions
 - Merge latest main into feature-minchan, preserving unfinished files and the existing workspace.
@@ -17,7 +20,7 @@ related_targets: ["src/conversation.css","src/components/ResearchMap.tsx"]
 - Real OpenAI conversation and public web research, with citations. API key is provided by the user through a private local form, never chat/source code. No institution outreach during this work.
 
 ## Acceptance
-- Default route contains the composer, small Pika brand and language/connection controls; no persistent map or result panels.
+- The online-research route contains the composer, small Pika brand and language/connection controls; no persistent map or result panels.
 - Country/location replies and research results come from the server. Missing key and failed requests do not create fake replies; drafts survive.
 - A location from the conversation opens a real MapLibre view; retain a usable arrangement in a narrow desktop panel.
 - Research topics show separate progress, source links and explicit unresolved states. Retrying failed topics preserves successful results.

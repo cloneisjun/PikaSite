@@ -99,8 +99,8 @@
 .agent-state.waiting { color: var(--a-amber) } .agent-state.scheduled { color: var(--a-gold) }
 .agent-note { color: var(--a-faint); font-size: 12.5px }
 .agent-follow { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--a-line) }
-.agent-follow button { width: 100%; text-align: left; padding: 12px 4px; color: #d9d7d0; border-bottom: 1px solid #1f1e1c; min-height: 44px }
-.agent-follow button:hover { color: #fff; background: #151515 }
+.agent-follow :is(button, a) { display: block; width: 100%; text-align: left; padding: 12px 4px; color: #d9d7d0; border-bottom: 1px solid #1f1e1c; min-height: 44px }
+.agent-follow :is(button, a):hover { color: #fff; background: #151515 }
 
 .agent-dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 26px 16px 16px; background: linear-gradient(transparent, var(--a-bg) 34%); z-index: 3 }
 .agent-dock > * { width: min(760px, 100%); margin-left: auto; margin-right: auto }
@@ -145,8 +145,8 @@
 .agent-run.running { box-shadow: 0 16px 45px -24px #d4b55750; }
 .agent-run, .agent-site, .agent-outreach > li { --a-ink: #f5f2eb; --a-mute: #bdb6aa; --a-faint: #b2aa9c; --a-line: #49453e; color: var(--a-ink); background: #252423; }
 .agent-bubble { background: #e8e1d5; border-color: #d4cbbd; }
-.agent-say, .agent-follow button { color: var(--a-ink); }
-.agent-follow button { border-color: var(--a-line); }
+.agent-say, .agent-follow :is(button, a) { color: var(--a-ink); }
+.agent-follow :is(button, a) { border-color: var(--a-line); }
 .agent-primary { background: var(--a-gold); color: #292725; }
 .agent-primary:hover { background: #ffe3a0; }
 .agent-graph .hub { fill: #393123; }
@@ -163,6 +163,6 @@
 @media (max-width: 1100px) { .agent-top { padding-inline: 24px; }.agent-hero { padding-bottom: 8vh; }.agent-hero h1 { font-size: 36px; } }
 @media (prefers-reduced-motion: reduce) { .agent-send { transform: none; transition: none; } }
 
-.agent-follow button:hover { background: #e8e1d5; color: #292725; }
+.agent-follow :is(button, a):hover { background: #e8e1d5; color: #292725; }
 .agent-composer .agent-send:focus-visible { outline-color: #f2ce78; }
 @media (max-width: 640px) { .agent-run-body { grid-template-columns: minmax(0, 1fr) } .agent-graph { max-width: 260px; justify-self: center; order: -1 } .agent-facts { grid-template-columns: minmax(0, 1fr) } .agent-ask { grid-template-columns: minmax(0, 1fr); gap: 2px } .agent-ask dd { margin-bottom: 8px } .agent-bubble { max-width: 92% } }

@@ -1,6 +1,6 @@
 ---
 name: "PikaSite"
-description: "Warm charcoal and gold for a quiet desktop site-research conversation."
+description: "A bright neutral agent entry with a charcoal composer and dark evidence cards, joined to light research and map surfaces."
 colors:
   gold: "#ffd66a"
   gold-hover: "#f5c350"
@@ -20,6 +20,31 @@ colors:
   agent-yellow: "#FFD35A"
   agent-black: "#29251F"
   agent-eyes: "#FFF9E7"
+  a-bg: "#f4f1eb"
+  a-ink: "#292725"
+  a-mute: "#625e57"
+  a-faint: "#6d675e"
+  a-card: "#252423"
+  a-line: "#d6cfc3"
+  a-gold: "#f2ce78"
+  a-red: "#ff8a80"
+  a-amber: "#f2c46d"
+  a-green: "#8fd6a8"
+  agent-placeholder: "#c9c4bb"
+  agent-focus: "#807566"
+  agent-send-hover: "#ffe4a4"
+  agent-disabled: "#57524a"
+  agent-bubble: "#e8e1d5"
+  agent-panel: "#252423"
+  agent-say: "#292725"
+  survey-top: "#f4f1eb"
+  survey-bottom: "#eeeae4"
+  survey-dot: "rgb(126, 113, 89)"
+  agent-composer-ink: "#f7f4ee"
+  agent-panel-ink: "#f5f2eb"
+  agent-panel-muted: "#bdb6aa"
+  agent-panel-faint: "#b2aa9c"
+  agent-panel-line: "#49453e"
 typography:
   title:
     fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif"
@@ -56,6 +81,41 @@ typography:
     fontSize: "21px"
     fontWeight: 650
     letterSpacing: "-.6px"
+  agent-display:
+    fontFamily: "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, \"Hiragino Mincho ProN\", \"Yu Mincho\", Georgia, serif"
+    fontSize: "clamp(32px, 3vw, 43px)"
+    fontWeight: 400
+    lineHeight: 1.15
+    letterSpacing: "-.025em"
+  agent-body:
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif"
+    fontSize: "15px"
+    lineHeight: 1.7
+  agent-label:
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif"
+    fontSize: "14px"
+  agent-metadata:
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif"
+    fontSize: "12.5px"
+  agent-card-title:
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif"
+    fontSize: "18px"
+    fontWeight: 600
+  agent-score:
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif"
+    fontSize: "34px"
+    fontWeight: 600
+  agent-brand:
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif"
+    fontSize: "20px"
+    fontWeight: 650
+    letterSpacing: "-.035em"
+  agent-display-compact:
+    fontFamily: "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, \"Hiragino Mincho ProN\", \"Yu Mincho\", Georgia, serif"
+    fontSize: "36px"
+    fontWeight: 400
+    lineHeight: 1.15
+    letterSpacing: "-.025em"
 rounded:
   button: "4px"
   search-action: "6px"
@@ -65,6 +125,10 @@ rounded:
   dialog: "16px"
   composer: "24px"
   circle: "50%"
+  agent-composer: "22px"
+  agent-card: "16px"
+  agent-inquiry: "12px"
+  agent-pill: "99px"
 spacing:
   "6": "6px"
   "8": "8px"
@@ -74,6 +138,8 @@ spacing:
   "24": "24px"
   "28": "28px"
   "32": "32px"
+  "18": "18px"
+  "22": "22px"
 components:
   button-primary:
     backgroundColor: "{colors.gold}"
@@ -144,154 +210,139 @@ components:
   pika-hero:
     width: "106px"
     height: "120px"
+  agent-composer:
+    textColor: "{colors.agent-composer-ink}"
+    rounded: "{rounded.agent-composer}"
+    padding: "20px 18px 16px 22px"
+    height: "148px"
+  agent-send:
+    backgroundColor: "{colors.a-gold}"
+    textColor: "{colors.a-ink}"
+    rounded: "{rounded.circle}"
+    height: "40px"
+    width: "40px"
+  agent-primary:
+    backgroundColor: "{colors.a-gold}"
+    textColor: "{colors.a-ink}"
+    rounded: "{rounded.agent-pill}"
+    padding: "10px 18px"
+  agent-result:
+    backgroundColor: "{colors.agent-panel}"
+    textColor: "{colors.agent-panel-ink}"
+    rounded: "{rounded.agent-card}"
+    padding: "18px"
+  agent-step:
+    textColor: "{colors.agent-panel-ink}"
+    typography: "{typography.agent-label}"
+    padding: "6px 0"
+  agent-inquiry:
+    backgroundColor: "{colors.agent-panel}"
+    textColor: "{colors.agent-panel-ink}"
+    rounded: "{rounded.agent-inquiry}"
+    padding: "14px 16px"
 ---
 
 # Design System: PikaSite
 
 ## Overview
 
-**Creative North Star: "One useful question at a time"**
+**Creative North Star: "Operate — a quiet survey field"**
 
-PikaSite gives a desktop research conversation a quiet neutral ground. Charcoal text and send controls, selective gold actions, restrained dividers and a compact yellow-and-black agent carry the identity. The agent provides the expressive detail; the surrounding interface stays sparse and legible.
+PikaSite opens on a bright warm-neutral field with dark text, a single Pika, one sentence and a charcoal composer. The light ground separates the black ear tips clearly. Restrained abstract survey geometry occupies the lower background and leaves the action area quiet.
 
-Density follows the task. Controls use short labels, information opens when requested, and conversation and map evidence share the same light chrome. Japanese and English use the same control geometry. The supported design scope for this pass is desktop; existing narrow-screen fallback code is not a phone-product commitment.
+The merged system preserves the teammates’ established contexts. AgentHome pairs its light entry with dark run, candidate and inquiry cards and Yu’s evaluation choreography; online research and the parcel workspace retain their light surfaces, stable bilingual controls and Hyeongjun’s compact explanations, tooltips and result hierarchy. Desktop and narrow desktop panels are the supported target.
 
 **Key Characteristics:**
 
-- A neutral entry ground, white composer, charcoal text and selective gold emphasis.
-- A round yellow-and-black agent, drawn as a flat mark and a softly shaded hero.
-- Quiet controls, thin dividers and selective map overlays.
-- Stable Japanese and English control dimensions on desktop.
+- Bright neutral AgentHome, dark heading, charcoal composer and restrained gold.
+- One centered action before submission; four-agent progress and evidence afterward.
+- Light research and map surfaces remain intentional route-specific variants.
+- Abstract survey geometry is decoration, never geographic evidence.
 
-This record describes the source at this documentation pass: `src/conversation.css`, the root tokens and shared controls in `src/styles.css`, `src/components/PikaAvatar.tsx`, `public/pika.svg`, and `src/components/Conversation.tsx`. The simplified entry was visually checked in `test-results/conversation-entry-1440-1440x900.png` (English, 1440 × 844), `.impeccable/review/desktop.png` (Japanese, 1440 × 900) and `.impeccable/review/user-1000.png` (Japanese, 1000 × 800). The earlier `test-results/conversation-map-fixture-1440x900.png` was also inspected for its left-map/right-conversation arrangement; the updated source controls the final composer and map-control treatments. The map conversation and connected English capture use fixtures; these images do not verify live AI, live research or calls. Final personal review remains pending. This is an extracted implementation record, not a claim of production readiness.
+This merges the previous light-surface record with the finalized team source. Evidence inspected: `src/agent.css` including its final overrides, `src/components/AgentHome.tsx`, `src/components/SiteBackdrop.tsx`, `src/App.tsx`, `src/main.tsx`, `PRODUCT.md`, `factory/requests/004-team-integration.md`, and the AgentHome findings in `../artifacts/team-integration/detector.json`, and the merged Who/Why/Ask inquiry source. The latest neutral-light overrides are conflict-free in the inspected stylesheet. Earlier white-entry screenshots are obsolete evidence for the default route. This record does not claim live-provider verification or final user approval.
 
 ## Colors
 
-The palette is warm and low in saturation around a concentrated gold accent. Frontmatter owns exact primitive values; token names below describe their use.
-
 ### Primary
 
-- **Action Gold** (`gold`, `gold-hover`): shared primary buttons, active map controls and the location pin. The composer send action uses Charcoal Ink with Paper text.
-- **Gold Edge** (`gold-edge`): primary-action borders and visible keyboard focus.
-- **Amber Ink** (`accent-ink`, `accent-dark`): links, caret color and selected text treatments. Gold itself is not the default text color.
-- **Pale Gold** (`accent-soft`): selected and focused workspace accents.
-- **Agent Yellow, Agent Black and Warm Eyes** (`agent-yellow`, `agent-black`, `agent-eyes`): the flat SVG identity. Keep these asset colors distinct from the shared action palette.
+AgentHome uses the final root `a-*` values, not overridden historical declarations. **Neutral Field** (`a-bg`) forms the base and **Charcoal Text** (`a-ink`) carries headings and conversation. **Agent Gold** (`a-gold`) marks send, primary actions and active/completed graph states. Root muted/faint text uses `a-mute` and `a-faint`; verdicts retain `a-green`, `a-amber` and `a-red`. The charcoal composer uses `agent-composer-ink` for light text. Dark run, candidate and inquiry cards use separately recorded `agent-panel-ink`, `agent-panel-muted`, `agent-panel-faint` and `agent-panel-line` overrides: these must not overwrite the light entry’s root tokens.
 
 ### Neutral
 
-- **Charcoal Ink** (`ink`) and **Muted Umber** (`muted`): primary and secondary content.
-- **Neutral Ground** (`canvas`): the entry shell and its transparent header.
-- **Warm Map Surface** (`map-surface`): the conversation pane beside the map, shared parcel-workspace header and map overlays.
-- **Paper** (`paper`): composer, fields and secondary actions.
-- **Soft Paper** (`soft`): secondary-action hover and existing workspace surfaces.
-- **Quiet Fill** (`quiet-fill`): user messages and quiet-control hover.
-- **Warm Divider** (`line`): section and panel separation.
-- **Deep Charcoal** (`header`): inherited token name, currently used for primary-action text; the final shared header is light.
+The earlier `ink`, `muted`, `line`, `paper`, `soft`, `canvas`, `map-surface` and gold-family tokens remain normative for light online research and parcel controls. The supplied agent-yellow/agent-black/agent-eyes values remain the identity asset palette. Map and evidence colors remain semantic, not additional brand colors.
 
-Connected and researched indicators use the source’s restrained green; errors use a warm red surface. Power, planning and risk icons have separate muted category tints. These semantic treatments do not create additional brand palettes.
-
-### Named Rules
-
-**The Gold Action Rule.** Use gold for shared primary actions, active map controls and location emphasis; use charcoal for the composer send action and darker accent ink for text links and caret color.
-
-**The Agent Material Rule.** Keep the agent’s yellow-and-black silhouette. Its soft gradients and inset shading belong to the character, rather than to every interface surface.
+**The Route Context Rule.** Keep AgentHome’s charcoal composer and dark evidence cards scoped to that context; preserve the light research/map surfaces and shared Pika identity.
 
 ## Typography
 
-The body and controls inherit the system UI stack recorded in the frontmatter, including Japanese fallbacks. No downloaded display font is present in the inspected implementation. Use the system stack for interface text; do not infer a separate brand display family from it.
+Yu’s entry retains its serif stack: Iowan Old Style, Palatino, Japanese Mincho fallbacks and Georgia. The final headline is `clamp(32px, 3vw, 43px)`, weight 400, line-height 1.15, tracking −0.025em; at widths up to 1100px it uses 36px. This is an intentional inherited teammate choice. The old 30–46px declaration is overridden and is not a second scale.
 
-### Hierarchy
+The system UI stack continues for controls and evidence: 15px agent body at 1.7 line-height; 14px step labels, facts and primary buttons; 12.5px metadata; 18px candidate titles; and 34px tabular scores. The agent wordmark is 20px, weight 650. Light research retains 17px titles, 15px messages, 13px labels and 16px composer text. Preserve contextual button sizes rather than flattening the routes into one ramp.
 
-- **Title:** the compact conversation heading (17px, weight 600, line-height 1.4).
-- **Body:** messages (15px, weight 400, line-height 1.75); content wraps long words and preserves authored line breaks.
-- **Label:** quiet navigation (13px, weight 400, 20px line-height).
-- **Support:** subtitles and supporting details (12px, weight 400, line-height 1.6).
-- **Field:** composer text (16px, weight 400, 24px line-height).
-- **Button:** existing shared action base (11px, weight 550, line-height 1.4). The connection dialog overrides this to 14px with a 44px minimum height; map search uses 14px, weight 600, with a fixed 44px height. Preserve those contextual overrides.
-- **Wordmark:** PikaSite in the conversation header (21px, weight 650, letter-spacing −0.6px).
+**Yu shimmer exception:** the active step label alone uses a 1.6-second linear text shimmer. It communicates ongoing work and is explicitly retained with the teammate choreography. It is not a general permission for gradient text. Reduced motion restores solid readable text and removes animation.
 
-The welcome heading currently uses the same UI stack with `clamp(25px, 2.25vw, 32px)`, weight 500, line-height 1.25 and letter-spacing −0.03em. This is an observed first-surface exception, not a normative display token. Legacy eyebrow and report-kicker selectors also remain outside this reusable hierarchy.
-
-### Named Rules
-
-**The Stable Control Rule.** Changing Japanese and English changes labels, not the map search’s 62px height or its 44px action height. Preserve the composer’s fixed textarea and toolbar geometry within each conversation state.
+**The Functional Motion Rule.** Preserve Yu’s active-step shimmer, graph flow, node pulse and completion choreography only where they explain progress; stop animation for reduced motion.
 
 ## Layout
 
-Desktop is the confirmed scope. The conversation shell occupies the viewport height with a 540px minimum. Its header is 72px tall with 32px horizontal padding. Before the map is revealed, the centered conversation pane has a maximum width of 720px, including 24px padding on each side. The entry presents one sentence and the composer beneath the small hero agent. Its initial lower padding is 100px, keeping the group above the viewport midpoint. The first surface and its reveal sequence are defined in `.impeccable/surfaces/src-components-conversation-tsx.md`; they are not a required composition for every future screen.
+The ordinary default route and `#agent` show AgentHome, including automated browsers. `?workspace=research` opens the retained conversation; `?workspace=map` and `#map` open the parcel workspace. AgentHome is a fixed full-window layer; the hidden map chrome is inert while it is active.
 
-When location and map focus are available, the map takes the flexible left side and the conversation becomes a fixed right pane separated by a divider. The pane is 440px wide by default, 480px from a 1400px viewport, and 400px at or below 1000px. At 1400px and above, its horizontal padding is 32px. Conversation history scrolls within its pane while the composer remains below it.
+The desktop header has an 80px minimum height and 32px side padding, reduced to 24px at 1100px. The entry is centered in a maximum 720px column with 64px total viewport clearance, a 580px minimum height and 11vh lower padding (8vh on compact desktop). The hero has one Pika, one sentence and one composer. No suggestion row or tagline belongs to this first surface.
 
-Spacing is an observed set rather than a strict mathematical scale. Six- and eight-pixel gaps connect related controls; 12–16px values shape components; 24–32px values separate or inset larger groups. Messages have a 28px bottom gap. The composer’s initial textarea is 52px tall, changing to 48px after the conversation starts; its toolbar stays 40px tall with a 4px top gap. This intentional state change is distinct from a language change.
+The entry composer is 148px high with a 96px textarea and a 40px send control. The run thread is at most 760px wide, with 18px vertical gaps and room for its fixed composer dock. Run content uses a flexible step column plus a 240px graph. The target review widths are 1440px, 1280px and 1000px desktop panels. Existing smaller-screen fallbacks are not a phone-product commitment.
 
-The parcel workspace retains its centered search field (maximum width 580px), fixed search height (62px), and fixed action height (44px). A map-container query at 960px moves the search to another row to keep map controls apart. The existing short-desktop rule at a 740px maximum height reduces the welcome hero’s scale and spacing. Narrow-screen fallback rules also remain in source, but phone layout and validation are outside this desktop record.
+The retained research entry has a 128px composer (52px textarea plus toolbar and padding), changing its textarea to 48px in conversation. Its location-driven map remains left of the conversation. Parcel search stays 62px with a 44px action in both languages. Preserve Hyeongjun’s compact map controls and result hierarchy.
 
 ## Elevation & Depth
 
-Message and research surfaces are mostly flat, separated by tone and thin borders. A soft, diffuse shadow lifts the borderless white composer from the neutral entry ground. Other soft shadows distinguish floating controls from a detailed map. The hero agent alone has shaped light and inset shading; the small SVG mark stays flat. There are no hard offset shadows in the documented components.
+AgentHome uses a white radial light over a warm-neutral vertical gradient. A masked perspective field of muted neutral dots occupies the lower area; it is drawn procedurally by `SiteBackdrop`, not a raster or real map. It pauses in hidden tabs, stops under reduced motion, and becomes quiet during a run. The first action remains the highest-contrast visual group.
 
-### Shadow Vocabulary
+The dark composer uses `inset 0 1px 0 #ffffff19, 0 18px 42px -20px #0009`; focus changes it to `inset 0 1px 0 #ffffff19, 0 20px 44px -20px #000b` and adds a 1px warm-gray outline with a 3px offset. The running group uses `0 16px 45px -24px #d4b55750`. Light research keeps its soft white-composer shadow; map controls keep their existing soft floating shadows.
 
-- **Composer:** `0 10px 28px -16px #28251f38`, deepening on focus to `0 12px 28px -16px #28251f40`.
-- **Map overlay:** `0 4px 18px #28251f15` for the location label and parcel-workspace link.
-- **Map control:** `0 3px 12px #28251f15` for floating map controls.
-- **Map search:** `0 5px 22px #173b3620` for the parcel search field.
-- **Agent body:** `inset -5px -7px 12px #a76f272b, 0 14px 18px -10px #4c3c2345` for the hero only.
-- **Dialog:** the inherited shared dialog uses `0 20px 80px #102e3540` with a dimmed, 2px-blurred backdrop. This is an overlay treatment, not a default panel treatment.
-
-### Named Rules
-
-**The Selective Lift Rule.** Keep message and research surfaces flat. Use soft shadows to lift the white composer, separate controls from the map and model the agent.
+**The Composer Focus Rule.** Show focus on the rounded AgentHome composer; suppress the textarea’s inner rectangle while retaining the outer focus indicator.
 
 ## Shapes
 
-Ordinary controls use modest rounding; the main composer and agent carry the softer silhouettes. Shared buttons use 4px corners; map-search actions use 6px; quiet controls and small fields use 8px; map search uses 10px; map labels use 12px; the connection dialog uses 16px; and the desktop composer uses 24px. Send controls and category icons are circles.
+The AgentHome composer has 22px corners; run and candidate containers use 16px; draft inquiry rows use 12px; navigation uses 8px; primary actions use 99px capsules; send and graph nodes are circular. Preserve these distinct roles. Earlier agent composer radii of 18px and 20px are overridden by 22px, not additional canonical variants.
 
-The user-message bubble uses an asymmetric `16px 16px 4px 16px` radius. Assistant messages have no enclosing bubble. Borders are generally one pixel. The agent keeps its two ears, round body, dark face and paired light eyes; its hero proportions and gradients are a character-specific construction.
+The light system remains intact: 24px research composer, 10px parcel search, 8px controls, 16px connection dialog, and asymmetric `16px 16px 4px 16px` user-message bubbles. Pika’s supplied flat mark and shaded CSS hero retain their established silhouette.
 
 ## Components
 
 ### Buttons
 
-Gold actions are compact and direct. The shared primary and secondary variants use 12px × 14px padding, 4px rounding and a 40px minimum height. Primary uses Gold with Deep Charcoal text and a Gold Edge border; secondary uses Paper with Charcoal Ink and a Warm Divider border. Hover shifts to `gold-hover` or `soft` over 150ms. Disabled shared actions use 0.48 opacity. Keyboard focus retains the shared 3px Gold Edge outline with a 3px offset.
-
-The circular composer send control is 40px square, filled with Charcoal Ink and a white arrow; hover lightens its charcoal. It becomes a square stop glyph during work. An empty draft uses an opaque quiet gray disabled treatment rather than the shared opacity rule. Its arrow is the existing SVG rotated upward.
-
-### Cards / Containers
-
-Keep the conversation surface continuous. The site brief uses horizontal dividers and disclosure; research topics use divider-separated rows rather than detached cards. Topic summaries have a 72px minimum height and a 36px circular category icon. A subdued status and optional check indicate the research state, while expansion reveals the answer and source links.
-
-The floating map location label uses a warm surface, 12px corners, 14px × 18px padding and the map-overlay shadow. It identifies an approximate location, not a parcel boundary. The conversation’s connection dialog is 440px wide with 16px corners and 24px content padding.
+AgentHome send is a 40px gold circle with a charcoal arrow, a lighter hover and a one-pixel upward hover movement. Disabled send uses muted charcoal-gray with no opacity fade. Its primary result action is a gold capsule with 10px × 18px padding and a 42px minimum height. Other focusable controls retain the scoped visible gold outline. The light primary and secondary variants remain in their existing contexts.
 
 ### Inputs / Fields
 
-The white composer is borderless, with a 24px radius, 18px × 18px × 14px padding and a diffuse shadow. Focus adds a muted 2px outline with a 3px offset and slightly deepens the shadow. The textarea keeps a fixed height, allows internal scrolling and disables manual resize. Its toolbar contains only the right-aligned send/stop control. An initial pending message appears above the composer with `role="status"`; the current busy state also disables the textarea.
-
-The parcel search field keeps its 62px height and 44px input/action geometry. The connection key field is a conventional 48px-high white input with 8px corners and 12px padding. Error copy appears in a warm red block above the composer or inside the dialog; its text wraps.
+AgentHome’s borderless composer uses 20px × 18px × 16px × 22px padding and an 18px internal gap. Focus belongs to the rounded outer shell; the textarea has no inner focus rectangle. Preserve the fixed entry geometry across languages. The light research composer remains white and distinct; the parcel search remains its own compact field.
 
 ### Navigation
 
-The transparent entry header, and warm light parcel-workspace header, pair the small agent and wordmark at left with quiet workspace, connection and language controls at right. Navigation controls use a 44px minimum height, 8px corners and muted text; hover adds Quiet Fill and Charcoal Ink. Connection status combines a dot and a text label. The conversation language control reserves at least 62px, preventing short-label jitter. Source SVG icons remain small and subordinate to text.
+AgentHome uses a small Pika and wordmark, with only language switching in the idle header. Muted 13px ghost controls have a 40px minimum height and a low-contrast hover fill. New search appears after a request starts; research and map actions belong with results or recovery. Light research and map headers keep their quiet controls. Retain Hyeongjun’s tooltips and concise labels instead of expanding explanatory chrome.
 
-### Pika Agent
+### Run, Graph and Results
 
-The small agent is the supplied inline-compatible SVG, displayed at 36px in the header and 28px beside assistant messages. The hero is constructed with CSS at 106px × 120px and displayed at 0.82 scale with −10px block margins: two tipped ears, a shaded round yellow body and a dark inset face with two light eyes. Busy hero eyes blink over 1.6 seconds; the separate thinking dots animate over one second with staggered delays. Both stop under `prefers-reduced-motion: reduce`. These two renderings are established identity assets; do not replace them with generic icon-font characters.
+The dark run container presents a step list and the four-agent SVG graph. Active edges flow over 0.6 seconds; nodes pulse over one second; spinners turn over 0.8 seconds; result groups rise over 0.5 seconds. These states reflect the bundled evaluation sequence. Candidate cards show a title, score and separated facts. Yu’s latest drafted-inquiry blocks retain a channel/status header and explicit Who, Why and Ask details. Their 14px body uses a 4.5em label column and a flexible content column, with 8px × 12px gaps and 14px × 16px padding. These useful details are not removed by the compact-entry rule. Preserve source-specific completion, unknown and failure states. No card or animation may imply a real call or reply.
+
+### Pika and Survey Field
+
+Reuse the existing yellow/black SVG and CSS hero. The field is abstract perspective geometry with a quiet center, not geographic evidence. The backdrop uses a 54 × 92 procedural dot field and an approximately 20fps paint cadence; it is dimmed outside the idle entry. No raster asset is introduced.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- Do reuse the shared ink, gold, paper and divider tokens before introducing another interface color.
-- Do preserve the yellow-and-black agent silhouette and its two established renderings.
-- Do retain visible keyboard focus and the reduced-motion treatment for blinking states.
-- Do keep Japanese and English search and composer geometry stable within the same state.
-- Do distinguish user messages with a quiet fill and keep assistant messages on the conversation surface.
-- Do use the desktop surface brief for the composer-to-map transition and detailed placement.
+- Do preserve the teammate-owned agent flow and the existing light workspace controls.
+- Do keep AgentHome’s composer at 148px, parcel search at 62px and the initial research composer at 128px across Japanese and English.
+- Do use the bright neutral field and dark heading; keep the charcoal composer’s text light.
+- Do keep the survey field abstract and visually subordinate to the centered action.
+- Do retain unknown evidence states and label inquiries as drafts.
 
 ### Don't:
 
-- Don’t spread the agent’s decorative gradients or shadows across ordinary panels.
-- Don’t turn every information group into a separate card or an always-open panel.
-- Don’t introduce glyph or emoji substitutes for the existing SVG icon system.
-- Don’t treat the map’s geographic colors as new brand accent colors.
-- Don’t promote inherited eyebrow styles or the welcome system-font display treatment into new reusable display rules.
+- Don’t add a yellow rectangular focus outline inside the AgentHome textarea.
+- Don’t turn the active-step shimmer into decorative headline or body styling.
+- Don’t recolor the light research and parcel workspaces to match AgentHome indiscriminately.
+- Don’t present the survey field, sample evaluation or drafted inquiries as live geographic discovery or completed outreach.
+- Don’t add phone-specific design commitments to this desktop scope.

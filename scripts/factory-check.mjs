@@ -5,7 +5,7 @@ import { resolve, relative, sep } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
 process.chdir(root)
-const requestPath = resolve(root, process.argv[2] ?? 'factory/requests/001-map-first.md')
+const requestPath = resolve(root, process.argv[2] ?? 'factory/requests/004-team-integration.md')
 if (!requestPath.startsWith(resolve(root, 'factory/requests') + sep) || !existsSync(requestPath)) {
   console.error('Provide an existing request under factory/requests/.')
   process.exit(2)
@@ -23,12 +23,13 @@ const report = {
   trackedDiffSha256: hash(execFileSync('git', ['diff', 'HEAD', '--binary'], { cwd: root })),
   untracked: untracked.map(path => ({ path, sha256: hash(readFileSync(path)) })),
   startedAt: new Date().toISOString(), status: 'running', steps: [],
-  scope: 'Unit and local agent suites, production build, map-first, conversation and inquiry acceptance suites; no automatic code generation, merge or deployment in this command.',
+  scope: 'Lint, unit and local agent suites, production build, agent, map-first, conversation, inquiry, Round 6 and Round 7 acceptance suites; no automatic code generation, merge or deployment in this command.',
 }
 const save = () => writeFileSync(resolve(directory, 'result.json'), JSON.stringify(report, null, 2) + '\n')
 save()
 const commands = [
   ['diff', 'git', ['diff', '--check']],
+  ['lint', 'npm', ['run', 'lint']],
   ['unit', 'npm', ['test']],
   ['agent', 'npm', ['run', 'test:agent']],
   ['build', 'npm', ['run', 'build']],

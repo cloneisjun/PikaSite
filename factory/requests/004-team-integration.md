@@ -2,12 +2,13 @@
 
 ## Decisions
 - The user prioritizes teammates' behavior and intent over conflicting earlier Minchan UI choices, especially Asano Yu and Hyeongjun Jang.
-- Include latest main (57f4d73, Yu PR #2 and Hyeongjun API PR #4) and Hyeongjun's declutter contribution (PR #3, 2327ef2) in feature-minchan. Prepare for user review before the requested 18:00 KST merge target; main merge follows that review. No main merge is authorized before review. Daiske has no identified PR/branch; the user said to omit it in that case.
+- Include main through 9a62bfc (Yu PR #2/#6, Hyeongjun API PR #4 and team README updates) and Hyeongjun's declutter contribution (PR #3, 2327ef2) in feature-minchan. The requested review target was 18:00 KST; main merge follows review, not the clock. Daiske's Ocean demo was shared, but no matching PR/branch was found in the 18:03 KST repository check; the user said to omit it when none exists.
 - Yu's bundled-data request parser, evaluation engine, animated four-agent graph, candidate results, draft inquiries and map handoff are the default experience. They must not be hidden behind an API-key requirement.
 - Keep Minchan's Pika identity, one-sentence first screen, minimal composer, stable JA/EN sizes and accessible online research route. Keep Hyeongjun's tooltips, result hierarchy, compact controls and bilingual docs.
 - Use a bright neutral background, dark heading and charcoal composer, per the latest user correction; retain the team’s animated survey-field geometry and workflow. It is decorative geometry, not real geographic evidence. Desktop and narrow desktop panels are the target.
 
 - Latest visual corrections: use a bright neutral background for black-ear contrast; remove the green cast and remove the inner yellow textarea rectangle; keep the rounded composer focus indicator.
+- The user selected language switching as the only first-screen upper-right action. Keep web research under the screening result and map access through results or error recovery, rather than restoring header shortcuts.
 
 ## Acceptance
 - The ordinary default route and #agent show Yu's screen, including in automated browsers. #map and ?workspace=map open the parcel workspace; ?workspace=research retains the OpenAI conversation and citation flow.

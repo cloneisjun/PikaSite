@@ -171,9 +171,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
       <a className="agent-brand" href={import.meta.env.BASE_URL}><PikaAvatar />PikaSite</a>
       <div className="agent-top-actions">
         {phase !== 'idle' && <button className="agent-ghost" onClick={reset}>{lang === 'ja' ? '＋ 新しい調査' : '+ New search'}</button>}
-        <a className="agent-ghost" href={`${import.meta.env.BASE_URL}?workspace=research`}>{lang === 'ja' ? 'オンライン調査' : 'Web research'}</a>
         <button className="agent-ghost" onClick={onLang}>{lang === 'ja' ? 'English' : '日本語'}</button>
-        <button className="agent-ghost" data-testid="agent-skip" onClick={onSkip}>{lang === 'ja' ? '地図ツールへ' : 'Map tool'} →</button>
       </div>
     </header>
 
@@ -204,7 +202,10 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
           </div>
         </div>
 
-        {phase === 'error' && error && <p className="agent-say" role="alert">{lang === 'ja' ? '評価を完了できませんでした。地図ツールで再試行してください。' : 'The evaluation could not finish. Try again in the map tool.'}</p>}
+        {phase === 'error' && error && <div role="alert">
+          <p className="agent-say">{lang === 'ja' ? '評価を完了できませんでした。地図ツールで再試行してください。' : 'The evaluation could not finish. Try again in the map tool.'}</p>
+          <button className="agent-ghost" data-testid="agent-skip" onClick={onSkip}>{lang === 'ja' ? '地図ツールへ' : 'Map tool'} →</button>
+        </div>}
         {phase === 'done' && result && evaluation && <>
           <div className="agent-section-head"><h2>{lang === 'ja' ? '候補地' : 'Candidate sites'}</h2><span className="agent-count">1</span></div>
           <article className="agent-site">
@@ -237,6 +238,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
             : `The ${result.sample.locationEn} parcel scores ${Math.round(evaluation.score)}. Grid and hazards are checked against public data; zoning and grid capacity still require answers from the city and power utility. No inquiries have been sent.`}</p>
           <ul className="agent-follow">
             <li><button onClick={() => onOpenSite(result.sample, result.assumptions)}>↳ {lang === 'ja' ? '配置図とレポートを開く' : 'Open the layout and report'}</button></li>
+            <li><a href={`${import.meta.env.BASE_URL}?workspace=research`}>{lang === 'ja' ? 'オンライン調査' : 'Web research'}</a></li>
             <li><button onClick={() => void start(lang === 'ja' ? `${request?.mw}MWのコンテナ型データセンターを${result.sample.locationJa}で` : `${request?.mw} MW container data center in ${result.sample.locationEn}`)}>↳ {lang === 'ja' ? 'コンテナ型で再試算' : 'Re-run as a container data center'}</button></li>
             <li><button onClick={reset}>↳ {lang === 'ja' ? '別の地域で探す' : 'Search another region'}</button></li>
           </ul>

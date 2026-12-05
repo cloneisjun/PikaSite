@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-05T08:24:56.651008Z",
+  "generatedAt": "2026-12-05T08:56:12.889105Z",
   "title": "Design System: PikaSite",
   "extensions": {
     "colorMeta": {
@@ -201,8 +201,8 @@
         ]
       },
       "agent-yellow": {
-        "role": "primary",
         "displayName": "Agent Yellow",
+        "role": "neutral",
         "tonalRamp": [
           "oklch(0.15 0.0508 89.0)",
           "oklch(0.26 0.0871 89.0)",
@@ -215,8 +215,8 @@
         ]
       },
       "agent-black": {
-        "role": "neutral",
         "displayName": "Agent Black",
+        "role": "neutral",
         "tonalRamp": [
           "oklch(0.15 0.0043 78.1)",
           "oklch(0.26 0.0074 78.1)",
@@ -229,8 +229,8 @@
         ]
       },
       "agent-eyes": {
+        "displayName": "Agent Eyes",
         "role": "neutral",
-        "displayName": "Warm Eyes",
         "tonalRamp": [
           "oklch(0.15 0.0086 91.6)",
           "oklch(0.26 0.0147 91.6)",
@@ -254,6 +254,356 @@
           "oklch(0.73 0.0035 91.4)",
           "oklch(0.85 0.0023 91.4)",
           "oklch(0.95 0.0008 91.4)"
+        ]
+      },
+      "a-bg": {
+        "displayName": "A Bg",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0030 84.6)",
+          "oklch(0.26 0.0052 84.6)",
+          "oklch(0.37 0.0073 84.6)",
+          "oklch(0.49 0.0086 84.6)",
+          "oklch(0.61 0.0086 84.6)",
+          "oklch(0.73 0.0073 84.6)",
+          "oklch(0.85 0.0047 84.6)",
+          "oklch(0.95 0.0017 84.6)"
+        ]
+      },
+      "a-ink": {
+        "displayName": "A Ink",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0016 67.6)",
+          "oklch(0.26 0.0028 67.6)",
+          "oklch(0.37 0.0040 67.6)",
+          "oklch(0.49 0.0047 67.6)",
+          "oklch(0.61 0.0047 67.6)",
+          "oklch(0.73 0.0040 67.6)",
+          "oklch(0.85 0.0026 67.6)",
+          "oklch(0.95 0.0009 67.6)"
+        ]
+      },
+      "a-mute": {
+        "displayName": "A Mute",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0042 81.8)",
+          "oklch(0.26 0.0073 81.8)",
+          "oklch(0.37 0.0103 81.8)",
+          "oklch(0.49 0.0121 81.8)",
+          "oklch(0.61 0.0121 81.8)",
+          "oklch(0.73 0.0103 81.8)",
+          "oklch(0.85 0.0067 81.8)",
+          "oklch(0.95 0.0024 81.8)"
+        ]
+      },
+      "a-faint": {
+        "displayName": "A Faint",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0055 78.2)",
+          "oklch(0.26 0.0095 78.2)",
+          "oklch(0.37 0.0134 78.2)",
+          "oklch(0.49 0.0158 78.2)",
+          "oklch(0.61 0.0158 78.2)",
+          "oklch(0.73 0.0134 78.2)",
+          "oklch(0.85 0.0087 78.2)",
+          "oklch(0.95 0.0032 78.2)"
+        ]
+      },
+      "a-card": {
+        "displayName": "A Card",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0008 67.7)",
+          "oklch(0.26 0.0014 67.7)",
+          "oklch(0.37 0.0020 67.7)",
+          "oklch(0.49 0.0024 67.7)",
+          "oklch(0.61 0.0024 67.7)",
+          "oklch(0.73 0.0020 67.7)",
+          "oklch(0.85 0.0013 67.7)",
+          "oklch(0.95 0.0005 67.7)"
+        ]
+      },
+      "a-line": {
+        "displayName": "A Line",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0063 81.3)",
+          "oklch(0.26 0.0109 81.3)",
+          "oklch(0.37 0.0154 81.3)",
+          "oklch(0.49 0.0181 81.3)",
+          "oklch(0.61 0.0181 81.3)",
+          "oklch(0.73 0.0154 81.3)",
+          "oklch(0.85 0.0100 81.3)",
+          "oklch(0.95 0.0036 81.3)"
+        ]
+      },
+      "a-gold": {
+        "displayName": "A Gold",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(0.15 0.0395 87.3)",
+          "oklch(0.26 0.0677 87.3)",
+          "oklch(0.37 0.0959 87.3)",
+          "oklch(0.49 0.1128 87.3)",
+          "oklch(0.61 0.1128 87.3)",
+          "oklch(0.73 0.0959 87.3)",
+          "oklch(0.85 0.0621 87.3)",
+          "oklch(0.95 0.0226 87.3)"
+        ]
+      },
+      "a-red": {
+        "displayName": "A Red",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0502 26.1)",
+          "oklch(0.26 0.0861 26.1)",
+          "oklch(0.37 0.1220 26.1)",
+          "oklch(0.49 0.1435 26.1)",
+          "oklch(0.61 0.1435 26.1)",
+          "oklch(0.73 0.1220 26.1)",
+          "oklch(0.85 0.0789 26.1)",
+          "oklch(0.95 0.0287 26.1)"
+        ]
+      },
+      "a-amber": {
+        "displayName": "A Amber",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0412 81.9)",
+          "oklch(0.26 0.0707 81.9)",
+          "oklch(0.37 0.1001 81.9)",
+          "oklch(0.49 0.1178 81.9)",
+          "oklch(0.61 0.1178 81.9)",
+          "oklch(0.73 0.1001 81.9)",
+          "oklch(0.85 0.0648 81.9)",
+          "oklch(0.95 0.0236 81.9)"
+        ]
+      },
+      "a-green": {
+        "displayName": "A Green",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0338 155.2)",
+          "oklch(0.26 0.0580 155.2)",
+          "oklch(0.37 0.0822 155.2)",
+          "oklch(0.49 0.0967 155.2)",
+          "oklch(0.61 0.0967 155.2)",
+          "oklch(0.73 0.0822 155.2)",
+          "oklch(0.85 0.0532 155.2)",
+          "oklch(0.95 0.0193 155.2)"
+        ]
+      },
+      "agent-placeholder": {
+        "displayName": "Agent Placeholder",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0048 82.4)",
+          "oklch(0.26 0.0082 82.4)",
+          "oklch(0.37 0.0116 82.4)",
+          "oklch(0.49 0.0136 82.4)",
+          "oklch(0.61 0.0136 82.4)",
+          "oklch(0.73 0.0116 82.4)",
+          "oklch(0.85 0.0075 82.4)",
+          "oklch(0.95 0.0027 82.4)"
+        ]
+      },
+      "agent-focus": {
+        "displayName": "Agent Focus",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0092 75.7)",
+          "oklch(0.26 0.0157 75.7)",
+          "oklch(0.37 0.0223 75.7)",
+          "oklch(0.49 0.0262 75.7)",
+          "oklch(0.61 0.0262 75.7)",
+          "oklch(0.73 0.0223 75.7)",
+          "oklch(0.85 0.0144 75.7)",
+          "oklch(0.95 0.0052 75.7)"
+        ]
+      },
+      "agent-send-hover": {
+        "displayName": "Agent Send Hover",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0302 87.7)",
+          "oklch(0.26 0.0518 87.7)",
+          "oklch(0.37 0.0733 87.7)",
+          "oklch(0.49 0.0863 87.7)",
+          "oklch(0.61 0.0863 87.7)",
+          "oklch(0.73 0.0733 87.7)",
+          "oklch(0.85 0.0475 87.7)",
+          "oklch(0.95 0.0173 87.7)"
+        ]
+      },
+      "agent-disabled": {
+        "displayName": "Agent Disabled",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0050 79.7)",
+          "oklch(0.26 0.0086 79.7)",
+          "oklch(0.37 0.0122 79.7)",
+          "oklch(0.49 0.0144 79.7)",
+          "oklch(0.61 0.0144 79.7)",
+          "oklch(0.73 0.0122 79.7)",
+          "oklch(0.85 0.0079 79.7)",
+          "oklch(0.95 0.0029 79.7)"
+        ]
+      },
+      "agent-bubble": {
+        "displayName": "Agent Bubble",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0062 81.3)",
+          "oklch(0.26 0.0107 81.3)",
+          "oklch(0.37 0.0151 81.3)",
+          "oklch(0.49 0.0178 81.3)",
+          "oklch(0.61 0.0178 81.3)",
+          "oklch(0.73 0.0151 81.3)",
+          "oklch(0.85 0.0098 81.3)",
+          "oklch(0.95 0.0036 81.3)"
+        ]
+      },
+      "agent-panel": {
+        "displayName": "Agent Panel",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0008 67.7)",
+          "oklch(0.26 0.0014 67.7)",
+          "oklch(0.37 0.0020 67.7)",
+          "oklch(0.49 0.0024 67.7)",
+          "oklch(0.61 0.0024 67.7)",
+          "oklch(0.73 0.0020 67.7)",
+          "oklch(0.85 0.0013 67.7)",
+          "oklch(0.95 0.0005 67.7)"
+        ]
+      },
+      "agent-say": {
+        "displayName": "Agent Say",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0016 67.6)",
+          "oklch(0.26 0.0028 67.6)",
+          "oklch(0.37 0.0040 67.6)",
+          "oklch(0.49 0.0047 67.6)",
+          "oklch(0.61 0.0047 67.6)",
+          "oklch(0.73 0.0040 67.6)",
+          "oklch(0.85 0.0026 67.6)",
+          "oklch(0.95 0.0009 67.6)"
+        ]
+      },
+      "survey-top": {
+        "displayName": "Survey Top",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0030 84.6)",
+          "oklch(0.26 0.0052 84.6)",
+          "oklch(0.37 0.0073 84.6)",
+          "oklch(0.49 0.0086 84.6)",
+          "oklch(0.61 0.0086 84.6)",
+          "oklch(0.73 0.0073 84.6)",
+          "oklch(0.85 0.0047 84.6)",
+          "oklch(0.95 0.0017 84.6)"
+        ]
+      },
+      "survey-bottom": {
+        "displayName": "Survey Bottom",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0032 78.3)",
+          "oklch(0.26 0.0055 78.3)",
+          "oklch(0.37 0.0078 78.3)",
+          "oklch(0.49 0.0091 78.3)",
+          "oklch(0.61 0.0091 78.3)",
+          "oklch(0.73 0.0078 78.3)",
+          "oklch(0.85 0.0050 78.3)",
+          "oklch(0.95 0.0018 78.3)"
+        ]
+      },
+      "survey-dot": {
+        "displayName": "Survey Dot",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0136 82.7)",
+          "oklch(0.26 0.0233 82.7)",
+          "oklch(0.37 0.0330 82.7)",
+          "oklch(0.49 0.0389 82.7)",
+          "oklch(0.61 0.0389 82.7)",
+          "oklch(0.73 0.0330 82.7)",
+          "oklch(0.85 0.0214 82.7)",
+          "oklch(0.95 0.0078 82.7)"
+        ]
+      },
+      "agent-composer-ink": {
+        "displayName": "Agent Composer Ink",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0030 84.6)",
+          "oklch(0.26 0.0052 84.6)",
+          "oklch(0.37 0.0073 84.6)",
+          "oklch(0.49 0.0086 84.6)",
+          "oklch(0.61 0.0086 84.6)",
+          "oklch(0.73 0.0073 84.6)",
+          "oklch(0.85 0.0047 84.6)",
+          "oklch(0.95 0.0017 84.6)"
+        ]
+      },
+      "agent-panel-ink": {
+        "displayName": "Agent Panel Ink",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0034 87.5)",
+          "oklch(0.26 0.0059 87.5)",
+          "oklch(0.37 0.0084 87.5)",
+          "oklch(0.49 0.0098 87.5)",
+          "oklch(0.61 0.0098 87.5)",
+          "oklch(0.73 0.0084 87.5)",
+          "oklch(0.85 0.0054 87.5)",
+          "oklch(0.95 0.0020 87.5)"
+        ]
+      },
+      "agent-panel-muted": {
+        "displayName": "Agent Panel Muted",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0065 81.3)",
+          "oklch(0.26 0.0111 81.3)",
+          "oklch(0.37 0.0157 81.3)",
+          "oklch(0.49 0.0185 81.3)",
+          "oklch(0.61 0.0185 81.3)",
+          "oklch(0.73 0.0157 81.3)",
+          "oklch(0.85 0.0102 81.3)",
+          "oklch(0.95 0.0037 81.3)"
+        ]
+      },
+      "agent-panel-faint": {
+        "displayName": "Agent Panel Faint",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0076 81.8)",
+          "oklch(0.26 0.0130 81.8)",
+          "oklch(0.37 0.0185 81.8)",
+          "oklch(0.49 0.0217 81.8)",
+          "oklch(0.61 0.0217 81.8)",
+          "oklch(0.73 0.0185 81.8)",
+          "oklch(0.85 0.0120 81.8)",
+          "oklch(0.95 0.0043 81.8)"
+        ]
+      },
+      "agent-panel-line": {
+        "displayName": "Agent Panel Line",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(0.15 0.0045 81.8)",
+          "oklch(0.26 0.0076 81.8)",
+          "oklch(0.37 0.0108 81.8)",
+          "oklch(0.49 0.0127 81.8)",
+          "oklch(0.61 0.0127 81.8)",
+          "oklch(0.73 0.0108 81.8)",
+          "oklch(0.85 0.0070 81.8)",
+          "oklch(0.95 0.0025 81.8)"
         ]
       }
     },
@@ -285,6 +635,38 @@
       "wordmark": {
         "displayName": "PikaSite Wordmark",
         "purpose": "Conversation header branding."
+      },
+      "agent-display": {
+        "displayName": "Agent Display",
+        "purpose": "Yu AgentHome role; preserve the final scoped source values."
+      },
+      "agent-body": {
+        "displayName": "Agent Body",
+        "purpose": "Yu AgentHome role; preserve the final scoped source values."
+      },
+      "agent-label": {
+        "displayName": "Agent Label",
+        "purpose": "Yu AgentHome role; preserve the final scoped source values."
+      },
+      "agent-metadata": {
+        "displayName": "Agent Metadata",
+        "purpose": "Yu AgentHome role; preserve the final scoped source values."
+      },
+      "agent-card-title": {
+        "displayName": "Agent Card Title",
+        "purpose": "Yu AgentHome role; preserve the final scoped source values."
+      },
+      "agent-score": {
+        "displayName": "Agent Score",
+        "purpose": "Yu AgentHome role; preserve the final scoped source values."
+      },
+      "agent-brand": {
+        "displayName": "Agent Brand",
+        "purpose": "Yu AgentHome role; preserve the final scoped source values."
+      },
+      "agent-display-compact": {
+        "displayName": "Agent Display Compact",
+        "purpose": "Yu AgentHome role; preserve the final scoped source values."
       }
     },
     "shadows": [
@@ -327,6 +709,21 @@
         "name": "dialog",
         "value": "0 20px 80px #102e3540",
         "purpose": "Inherited shared modal elevation."
+      },
+      {
+        "name": "agent-composer",
+        "value": "inset 0 1px 0 #ffffff19, 0 18px 42px -20px #0009",
+        "purpose": "Dark composer elevation."
+      },
+      {
+        "name": "agent-composer-focus",
+        "value": "inset 0 1px 0 #ffffff19, 0 20px 44px -20px #000b",
+        "purpose": "Dark composer rounded focus."
+      },
+      {
+        "name": "agent-running",
+        "value": "0 16px 45px -24px #d4b55750",
+        "purpose": "Active bundled evaluation group."
       }
     ],
     "motion": [
@@ -344,6 +741,31 @@
         "name": "thinking-dots",
         "value": "1s infinite",
         "purpose": "Thinking dots with .15s and .3s delays; disabled for reduced motion."
+      },
+      {
+        "name": "yu-step-shimmer-exception",
+        "value": "1.6s linear infinite",
+        "purpose": "Explicitly preserved active-step text only; solid text under reduced motion."
+      },
+      {
+        "name": "yu-graph-flow",
+        "value": ".6s linear infinite",
+        "purpose": "Active graph edges."
+      },
+      {
+        "name": "yu-node-pulse",
+        "value": "1s ease-in-out infinite",
+        "purpose": "Active graph node."
+      },
+      {
+        "name": "yu-result-rise",
+        "value": ".5s ease-out",
+        "purpose": "Candidate and draft inquiry arrival."
+      },
+      {
+        "name": "survey-cadence",
+        "value": "50ms",
+        "purpose": "Decorative dot-field paint interval; pauses when hidden or reduced motion."
       }
     ],
     "breakpoints": [
@@ -362,26 +784,14 @@
       {
         "name": "short-desktop-max-height",
         "value": "740px"
+      },
+      {
+        "name": "agent-compact-desktop-max-width",
+        "value": "1100px"
       }
     ]
   },
   "components": [
-    {
-      "name": "Primary Button",
-      "kind": "button",
-      "refersTo": "button-primary",
-      "description": "Existing shared primary action; dialogs override text to 14px and minimum height to 44px.",
-      "html": "<button class=\"ds-button-primary\">Research missing information</button>",
-      "css": ".ds-button-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;padding:12px 14px;border-radius:4px;font-size:11px;font-weight:550;line-height:1.4;min-height:40px;transition:background .15s;cursor:pointer;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;background:var(--gold);color:var(--header);border-color:var(--gold-edge)}.ds-button-primary:hover:not(:disabled){background:var(--gold-hover)}.ds-button-primary:focus-visible{outline:3px solid var(--gold-edge);outline-offset:3px;}.ds-button-primary:disabled{opacity:.48;cursor:not-allowed}"
-    },
-    {
-      "name": "Secondary Button",
-      "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Existing secondary action for retry, cancel or disconnect.",
-      "html": "<button class=\"ds-button-secondary\">Retry unfinished research</button>",
-      "css": ".ds-button-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;padding:12px 14px;border-radius:4px;font-size:11px;font-weight:550;line-height:1.4;min-height:40px;transition:background .15s;cursor:pointer;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;background:var(--paper);color:var(--ink);border-color:var(--line)}.ds-button-secondary:hover:not(:disabled){background:var(--soft)}.ds-button-secondary:focus-visible{outline:3px solid var(--gold-edge);outline-offset:3px;}.ds-button-secondary:disabled{opacity:.48;cursor:not-allowed}"
-    },
     {
       "name": "Conversation Composer",
       "kind": "input",
@@ -399,36 +809,12 @@
       "css": ".ds-quiet-nav{display:flex;align-items:center;gap:12px;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-quiet-control{display:inline-flex;min-height:44px;align-items:center;justify-content:center;gap:8px;padding:8px 10px;border:0;background:none;border-radius:8px;font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap;line-height:20px;cursor:pointer;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-quiet-control:hover{background:#eeece5;color:var(--ink)}.ds-quiet-control:focus-visible{outline:3px solid var(--gold-edge);outline-offset:3px;}.ds-language{min-width:62px;padding-inline:8px}.ds-language svg{transform:rotate(90deg)}.ds-connection-dot{width:6px;height:6px;background:#857f73;border-radius:50%}.ds-connection-dot.ds-connected{background:#326f50}"
     },
     {
-      "name": "Connection Field",
-      "kind": "input",
-      "refersTo": "connection-field",
-      "description": "Existing 48px-high connection field; preview contains no key or connection action.",
-      "html": "<div class=\"ds-connection-field\"><label for=\"ds-openai-key\">OpenAI API key</label><input id=\"ds-openai-key\" type=\"password\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\"sk-…\"></div>",
-      "css": ".ds-connection-field{color:var(--ink);font-size:14px;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-connection-field label{display:block;font-size:13px;margin-bottom:8px;font-weight:550}.ds-connection-field input{display:block;width:100%;height:48px;padding:12px;border:1px solid #c9c1b1;border-radius:8px;background:#fff;margin-bottom:12px;color:var(--ink);font-size:14px;caret-color:var(--accent-ink);font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-connection-field input:focus-visible{outline:2px solid var(--gold-edge);outline-offset:0}"
-    },
-    {
       "name": "Parcel Search",
       "kind": "input",
       "refersTo": "map-search",
       "description": "Existing parcel search keeps its 62px shell and 44px action in both languages.",
       "html": "<div class=\"ds-map-search\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6\"/><path d=\"m15 15 5 5\"/></svg><input aria-label=\"Search a place\" placeholder=\"Search a place\"><button class=\"ds-search-action\" type=\"button\">Search</button></div>",
       "css": ".ds-map-search{display:flex;align-items:center;gap:13px;height:62px;padding:8px 8px 8px 18px;border:1px solid #c5d2cf;border-radius:10px;box-shadow:0 5px 22px #173b3620;background:var(--paper);color:#6d7e83;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-map-search:focus-within{border-color:var(--gold-edge);box-shadow:0 0 0 2px var(--accent-soft)}.ds-map-search input{min-width:0;width:100%;border:0;background:none;outline:0;color:var(--ink);font-size:17px;height:44px;line-height:24px;padding:10px 0;caret-color:var(--accent-ink);font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-map-search input::placeholder{color:#50646b}.ds-search-action{flex:0 0 auto;white-space:nowrap;line-height:20px;height:44px;min-height:44px;padding:12px 20px;background:var(--gold);color:var(--header);border:0;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-search-action:hover:not(:disabled){background:var(--gold-hover)}.ds-search-action:focus-visible{outline:3px solid var(--gold-edge);outline-offset:3px;}.ds-search-action:disabled{opacity:.48;cursor:not-allowed}"
-    },
-    {
-      "name": "Research Topic",
-      "kind": "card",
-      "refersTo": "research-row",
-      "description": "A divider-separated disclosure with category icon and explicit research status. Example copy is illustrative.",
-      "html": "<details class=\"ds-research-row\"><summary><span class=\"ds-task-icon\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m13 2-9 12h7l-1 8 10-12h-7Z\"/></svg></span><span class=\"ds-task-label\"><strong>Power</strong><small>Still to confirm</small></span><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m8 5 7 7-7 7\"/></svg></summary><div class=\"ds-task-body\"><p>Research question and supporting sources appear here.</p></div></details>",
-      "css": ".ds-research-row{border-top:1px solid var(--line);color:var(--ink);font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-research-row summary{display:flex;align-items:center;gap:10px;min-height:72px;padding-block:12px;cursor:pointer}.ds-research-row summary:focus-visible{outline:3px solid var(--gold-edge);outline-offset:3px;}.ds-task-icon{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;border-radius:50%;background:#f1e7cc;color:#76500e}.ds-task-label{flex:1}.ds-task-label strong,.ds-task-label small{display:block;font-size:13px;line-height:1.5}.ds-task-label strong{font-weight:550}.ds-task-label small{font-size:12px;color:var(--muted);margin-top:2px}.ds-research-row summary>svg{color:var(--muted)}.ds-task-body{font-size:13px;line-height:1.7;padding:0 0 18px}.ds-task-body p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}"
-    },
-    {
-      "name": "Map Location Overlay",
-      "kind": "card",
-      "refersTo": "map-overlay",
-      "description": "A quiet lifted location label above map detail; noninteractive in the app.",
-      "html": "<div class=\"ds-map-overlay\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2\"/></svg><div><strong>Inzai, Chiba</strong><span>Approximate location · not a parcel boundary</span></div></div>",
-      "css": ".ds-map-overlay{display:flex;align-items:center;gap:10px;width:fit-content;max-width:100%;background:#fbfaf7;color:var(--ink);border-radius:12px;padding:14px 18px;box-shadow:0 4px 18px #28251f15;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-map-overlay strong{display:block;font-size:15px;font-weight:550;overflow-wrap:anywhere}.ds-map-overlay span{display:block;font-size:11px;color:var(--muted);margin-top:4px}"
     },
     {
       "name": "Pika Mark",
@@ -445,53 +831,87 @@
       "description": "CSS character construction from PikaAvatar. Add ds-pika-busy to preview the existing busy blink.",
       "html": "<span class=\"ds-pika-hero\" role=\"img\" aria-label=\"Pika\"><span class=\"ds-pika-ear ds-pika-ear-left\"></span><span class=\"ds-pika-ear ds-pika-ear-right\"></span><span class=\"ds-pika-body\"><span class=\"ds-pika-face\"><i></i><i></i></span></span></span>",
       "css": ".ds-pika-hero{position:relative;display:inline-block;flex-shrink:0;width:106px;height:120px;transform:scale(.82);margin-block:-10px}.ds-pika-body{position:absolute;bottom:0;left:0;width:106px;height:99px;border-radius:50%;background:radial-gradient(ellipse at 32% 22%,#ffe9a4 0,#ffd35a 47%,#e2a72f 90%);box-shadow:inset -5px -7px 12px #a76f272b,0 14px 18px -10px #4c3c2345}.ds-pika-face{position:absolute;left:20px;top:32px;width:69px;height:45px;border-radius:46%;background:linear-gradient(155deg,#39352e,#191814);display:flex;align-items:center;justify-content:center;gap:18px;box-shadow:inset 0 2px 4px #0007;transform:rotate(-5deg)}.ds-pika-face i{width:7px;height:15px;border-radius:6px;background:#fff6dc}.ds-pika-ear{position:absolute;top:0;width:20px;height:63px;border-radius:80% 80% 35% 35%;background:linear-gradient(#28251f 0 28%,#ffd35a 29%)}.ds-pika-ear-left{left:12px;transform:rotate(-24deg)}.ds-pika-ear-right{right:9px;transform:rotate(25deg)}.ds-pika-busy .ds-pika-face i{animation:ds-pika-blink 1.6s ease-in-out infinite}@keyframes ds-pika-blink{0%,40%,70%,100%{transform:scaleY(1)}50%{transform:scaleY(.2)}}@media(prefers-reduced-motion:reduce){.ds-pika-hero *{animation:none}}"
+    },
+    {
+      "name": "AgentHome Composer",
+      "kind": "input",
+      "refersTo": "agent-composer",
+      "description": "148px default-entry composer; only its rounded shell shows textarea focus.",
+      "html": "<div class=\"ds-agent-composer\"><textarea aria-label=\"Describe your site\" placeholder=\"A 5 MW data center in Hokkaido\"></textarea><button class=\"ds-agent-send\" aria-label=\"Start screening\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" aria-hidden=\"true\"><path d=\"M12 19V5m-6 6 6-6 6 6\"/></svg></button></div>",
+      "css": ".ds-agent-composer{display:flex;align-items:flex-end;gap:18px;height:148px;border:0;border-radius:22px;background:linear-gradient(160deg,#323130,#242322 68%);box-shadow:inset 0 1px 0 #ffffff19,0 18px 42px -20px #0009;padding:20px 18px 16px 22px;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-agent-composer:focus-within{outline:1px solid #807566;outline-offset:3px;box-shadow:inset 0 1px 0 #ffffff19,0 20px 44px -20px #000b}.ds-agent-composer textarea{flex:1;min-width:0;align-self:stretch;height:96px;resize:none;background:none;border:0;outline:none;color:#f7f4ee;font-size:16px;line-height:26px;padding:0;caret-color:#f2ce78;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-agent-composer textarea::placeholder{color:#c9c4bb}.ds-agent-composer textarea:focus-visible{outline:none}.ds-agent-send{display:grid;place-items:center;border:0;border-radius:50%;width:40px;height:40px;flex:0 0 40px;background:#f2ce78;color:#292725;cursor:pointer;transition:background .15s,transform .15s}.ds-agent-send:hover:not(:disabled){background:#ffe4a4;transform:translateY(-1px)}.ds-agent-send:focus-visible{outline:2px solid #f2ce78;outline-offset:2px}.ds-agent-send:disabled{background:#57524a;color:#c3bcb0}@media(prefers-reduced-motion:reduce){.ds-agent-send{transform:none;transition:none}}"
+    },
+    {
+      "name": "Agent Primary Action",
+      "kind": "button",
+      "refersTo": "agent-primary",
+      "description": "Candidate action handing the screened parcel to the map.",
+      "html": "<button class=\"ds-agent-primary\">Open on map</button>",
+      "css": ".ds-agent-primary{background:#f2ce78;color:#292725;font-size:14px;font-weight:600;padding:10px 18px;border:0;border-radius:99px;min-height:42px;cursor:pointer;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-agent-primary:hover{background:#ffe3a0}.ds-agent-primary:focus-visible{outline:2px solid #f2ce78;outline-offset:2px}"
+    },
+    {
+      "name": "Agent Result",
+      "kind": "card",
+      "refersTo": "agent-result",
+      "description": "Candidate container; sample copy is illustrative, not a live result.",
+      "html": "<article class=\"ds-agent-result\"><h3>Sample candidate</h3><p>Bundled evidence screening · unknowns remain explicit</p></article>",
+      "css": ".ds-agent-result{background:#252423;color:#f5f2eb;border:1px solid #49453e;border-radius:16px;padding:18px;display:grid;gap:14px;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-agent-result h3{font-size:18px;font-weight:600;margin:0}.ds-agent-result p{font-size:13px;color:#bdb6aa;margin:0}"
+    },
+    {
+      "name": "Yu Active Step",
+      "kind": "custom",
+      "refersTo": "agent-step",
+      "description": "Explicit functional shimmer exception, limited to active progress text.",
+      "html": "<div class=\"ds-agent-step\"><span class=\"ds-agent-spinner\"></span><span class=\"ds-agent-step-label\">Checking bundled evidence…</span></div>",
+      "css": ".ds-agent-step{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;color:#f5f2eb;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-agent-spinner{width:16px;height:16px;border:1.5px solid #f2ce78;border-top-color:transparent;border-radius:50%;animation:ds-agent-spin .8s linear infinite}.ds-agent-step-label{background:linear-gradient(90deg,#bdb6aa 0%,#fff 50%,#bdb6aa 100%);background-size:200% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:ds-agent-shimmer 1.6s linear infinite}@keyframes ds-agent-spin{to{transform:rotate(360deg)}}@keyframes ds-agent-shimmer{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.ds-agent-spinner,.ds-agent-step-label{animation:none}.ds-agent-step-label{color:#f5f2eb;background:none}}"
+    },
+    {
+      "name": "Draft Inquiry Details",
+      "kind": "card",
+      "refersTo": "agent-inquiry",
+      "description": "Yu’s retained Who/Why/Ask structure; illustrative draft, no sending behavior.",
+      "html": "<article class=\"ds-agent-inquiry\"><div class=\"ds-agent-inquiry-head\"><span>Email</span><span>Drafted</span></div><dl><dt>Who</dt><dd><strong>Utility pre-consultation desk</strong></dd><dt>Why</dt><dd>Confirm the unresolved connection conditions.</dd><dt>Ask</dt><dd><ol><li>Which capacity and timing conditions need review?</li></ol></dd></dl></article>",
+      "css": ".ds-agent-inquiry{display:grid;gap:10px;background:#252423;color:#f5f2eb;border:1px solid #49453e;border-radius:12px;padding:14px 16px;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif}.ds-agent-inquiry-head{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#bdb6aa;font-size:12.5px}.ds-agent-inquiry dl{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:8px 12px;margin:0;font-size:14px;line-height:1.6}.ds-agent-inquiry dt{color:#bdb6aa;font-size:12.5px;padding-top:2px}.ds-agent-inquiry dd{margin:0;color:#d9d7d0}.ds-agent-inquiry strong{font-weight:600}.ds-agent-inquiry ol{margin:0;padding-left:1.3em}.ds-agent-inquiry li{margin-bottom:3px}"
     }
   ],
   "narrative": {
-    "northStar": "One useful question at a time",
-    "overview": "PikaSite gives a desktop research conversation a quiet neutral ground. Charcoal text and send controls, selective gold actions, restrained dividers and a compact yellow-and-black agent carry the identity. The agent provides the expressive detail; the surrounding interface stays sparse and legible.\n\nDensity follows the task. Controls use short labels, information opens when requested, and conversation and map evidence share the same light chrome. Japanese and English use the same control geometry. The supported design scope for this pass is desktop; existing narrow-screen fallback code is not a phone-product commitment.",
+    "northStar": "Operate — a quiet survey field",
+    "overview": "PikaSite opens on a bright warm-neutral field with dark text, a single Pika, one sentence and a charcoal composer. The light ground separates the black ear tips clearly. Restrained abstract survey geometry occupies the lower background and leaves the action area quiet.\n\nThe merged system preserves the teammates’ established contexts. AgentHome pairs its light entry with dark run, candidate and inquiry cards and Yu’s evaluation choreography; online research and the parcel workspace retain their light surfaces, stable bilingual controls and Hyeongjun’s compact explanations, tooltips and result hierarchy. Desktop and narrow desktop panels are the supported target.",
     "keyCharacteristics": [
-      "A neutral entry ground, white composer, charcoal text and selective gold emphasis.",
-      "A round yellow-and-black agent, drawn as a flat mark and a softly shaded hero.",
-      "Quiet controls, thin dividers and selective map overlays.",
-      "Stable Japanese and English control dimensions on desktop."
+      "Bright neutral AgentHome, dark heading, charcoal composer and restrained gold.",
+      "One centered action before submission; four-agent progress and evidence afterward.",
+      "Light research and map surfaces remain intentional route-specific variants.",
+      "Abstract survey geometry is decoration, never geographic evidence."
     ],
     "rules": [
       {
-        "name": "The Gold Action Rule",
-        "body": "Use gold for shared primary actions, active map controls and location emphasis; use charcoal for the composer send action and darker accent ink for text links and caret color.",
+        "name": "The Route Context Rule",
+        "body": "Keep AgentHome’s charcoal composer and dark evidence cards scoped to that context; preserve the light research/map surfaces and shared Pika identity.",
         "section": "colors"
       },
       {
-        "name": "The Agent Material Rule",
-        "body": "Keep the agent’s yellow-and-black silhouette. Its soft gradients and inset shading belong to the character, rather than to every interface surface.",
-        "section": "colors"
-      },
-      {
-        "name": "The Stable Control Rule",
-        "body": "Changing Japanese and English changes labels, not the map search’s 62px height or its 44px action height. Preserve the composer’s fixed textarea and toolbar geometry within each conversation state.",
-        "section": "typography"
-      },
-      {
-        "name": "The Selective Lift Rule",
-        "body": "Keep message and research surfaces flat. Use soft shadows to lift the white composer, separate controls from the map and model the agent.",
+        "name": "The Composer Focus Rule",
+        "body": "Show focus on the rounded AgentHome composer; suppress the textarea’s inner rectangle while retaining the outer focus indicator.",
         "section": "elevation"
+      },
+      {
+        "name": "The Functional Motion Rule",
+        "body": "Preserve Yu’s active-step shimmer, graph flow, node pulse and completion choreography only where they explain progress; stop animation for reduced motion.",
+        "section": "typography"
       }
     ],
     "dos": [
-      "Do reuse the shared ink, gold, paper and divider tokens before introducing another interface color.",
-      "Do preserve the yellow-and-black agent silhouette and its two established renderings.",
-      "Do retain visible keyboard focus and the reduced-motion treatment for blinking states.",
-      "Do keep Japanese and English search and composer geometry stable within the same state.",
-      "Do distinguish user messages with a quiet fill and keep assistant messages on the conversation surface.",
-      "Do use the desktop surface brief for the composer-to-map transition and detailed placement."
+      "Do preserve the teammate-owned agent flow and the existing light workspace controls.",
+      "Do keep AgentHome’s composer at 148px, parcel search at 62px and the initial research composer at 128px across Japanese and English.",
+      "Do use the bright neutral field and dark heading; keep the charcoal composer’s text light.",
+      "Do keep the survey field abstract and visually subordinate to the centered action.",
+      "Do retain unknown evidence states and label inquiries as drafts."
     ],
     "donts": [
-      "Don’t spread the agent’s decorative gradients or shadows across ordinary panels.",
-      "Don’t turn every information group into a separate card or an always-open panel.",
-      "Don’t introduce glyph or emoji substitutes for the existing SVG icon system.",
-      "Don’t treat the map’s geographic colors as new brand accent colors.",
-      "Don’t promote inherited eyebrow styles or the welcome system-font display treatment into new reusable display rules."
+      "Don’t add a yellow rectangular focus outline inside the AgentHome textarea.",
+      "Don’t turn the active-step shimmer into decorative headline or body styling.",
+      "Don’t recolor the light research and parcel workspaces to match AgentHome indiscriminately.",
+      "Don’t present the survey field, sample evaluation or drafted inquiries as live geographic discovery or completed outreach.",
+      "Don’t add phone-specific design commitments to this desktop scope."
     ]
   }
 }
