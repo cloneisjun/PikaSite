@@ -14,7 +14,11 @@
 
 <h2 align="center">Pick a site. See if it fits a <mark>data center</mark>.</h2>
 
-**Map-based data center site screening for Japan.** Built for land-sourcing and permitting teams at small and mid-size developers, including modular and container operators.
+**Screen data center sites in Japan before you commit to the land.**
+
+Can the grid serve the site, and when? Which permits will you need? Is there enough water? The answers sit with the power utility, local authorities, and the water provider. Developers often have to call or email each office to find out.
+
+Pick a parcel on the map. PikaSite checks flood risk, zoning, and nearby power infrastructure, then shows who to contact and drafts the questions to ask. That helps you spot early deal-breakers and focus your calls on the answers you still need.
 
 [Live demo](https://cloneisjun.github.io/PikaSite/) · [Get started](#run) · [Features](#use)
 
