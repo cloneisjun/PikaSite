@@ -161,19 +161,23 @@ test('compact region labels do not collide and every region remains selectable o
       const markers = page.locator('[data-testid^="region-marker-"]')
       await expect(markers).toHaveCount(5)
       await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
-      const boxes = await markers.evaluateAll(elements => elements.map(element => {
-        const rect = element.getBoundingClientRect()
-        return { id: (element as HTMLElement).dataset.testid, x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height }
-      }))
-      for (const [index, box] of boxes.entries()) {
-        expect(box.x, box.id).toBeGreaterThanOrEqual(0)
-        expect(box.right, box.id).toBeLessThanOrEqual(viewport.width)
-        expect(box.height, box.id).toBeGreaterThanOrEqual(44)
-        for (const other of boxes.slice(index + 1)) {
-          const overlap = box.x < other.right && box.right > other.x && box.y < other.bottom && box.bottom > other.y
-          expect(overlap, `${box.id} overlaps ${other.id}`).toBe(false)
+      // MapLibre reframes on ResizeObserver + a render frame; a preceding
+      // camera-moving=false can still describe the previous viewport.
+      await expect(async () => {
+        const boxes = await markers.evaluateAll(elements => elements.map(element => {
+          const rect = element.getBoundingClientRect()
+          return { id: (element as HTMLElement).dataset.testid, x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height }
+        }))
+        for (const [index, box] of boxes.entries()) {
+          expect(box.x, box.id).toBeGreaterThanOrEqual(0)
+          expect(box.right, box.id).toBeLessThanOrEqual(viewport.width)
+          expect(box.height, box.id).toBeGreaterThanOrEqual(44)
+          for (const other of boxes.slice(index + 1)) {
+            const overlap = box.x < other.right && box.right > other.x && box.y < other.bottom && box.bottom > other.y
+            expect(overlap, `${box.id} overlaps ${other.id}`).toBe(false)
+          }
         }
-      }
+      }).toPass({ timeout: 5000 })
       // Match visible map entry to the corresponding region's sample markers.
       for (const id of ['ishikari', 'inzai', 'tama', 'osaka', 'kitakyushu']) {
         await page.getByTestId(`region-marker-${id}`).click()
