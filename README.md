@@ -1,4 +1,4 @@
-# SiteCheck
+# PikaSite
 
 An evidence-led, bilingual data-center site-screening prototype for Japan. A static Vite + React + TypeScript + MapLibre application: no API keys, backend, account or paid services.
 
