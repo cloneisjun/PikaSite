@@ -13,7 +13,7 @@ concurrency:
 jobs:
   acceptance:
     runs-on: ubuntu-latest
-    # The expanded desktop suite runs 70 browser cases, including WebGL scenes.
+    # Desktop regressions include WebGL scenes and a development-server smoke test.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
@@ -23,7 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm exec -- playwright install --with-deps chromium
-      - run: npm run factory:check -- factory/requests/004-team-integration.md
+      - run: npm run factory:check -- factory/requests/005-user-story-reliability.md
       - uses: actions/upload-artifact@v7
         if: always()
         with:

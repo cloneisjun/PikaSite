@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
+import { randomBytes } from 'node:crypto'
 import { agentApi } from './server/agent-api'
 
 const securityHeaders = {
@@ -10,8 +11,19 @@ const securityHeaders = {
   'Referrer-Policy': 'no-referrer',
 }
 
-export default defineConfig({
+export default defineConfig(({ command, isPreview }) => {
+  // Vite's React refresh preamble is inline. Authorize only Vite's nonced
+  // scripts in development; keep the production policy unchanged.
+  const nonce = command === 'serve' && !isPreview ? randomBytes(24).toString('base64') : undefined
+  const devPolicy = nonce ? securityHeaders['Content-Security-Policy'].replace("script-src 'self'", `script-src 'self' 'nonce-${nonce}'`) : securityHeaders['Content-Security-Policy']
+  return {
+  html: { cspNonce: nonce },
   plugins: [react(), {
+    name: 'development-script-nonce',
+    transformIndexHtml(html) {
+      return nonce ? html.replace("script-src 'self'", `script-src 'self' 'nonce-${nonce}'`) : html
+    },
+  }, {
     name: 'javascript-budgets',
     generateBundle(_options, bundle) {
       let total = 0
@@ -59,7 +71,7 @@ export default defineConfig({
     },
   }, agentApi()],
   preview: { headers: securityHeaders },
-  server: { headers: securityHeaders },
+  server: { headers: { ...securityHeaders, 'Content-Security-Policy': devPolicy } },
   build: {
     minify: 'terser',
     terserOptions: { ecma: 2020, compress: { passes: 3 }, format: { comments: false } },
@@ -71,4 +83,5 @@ export default defineConfig({
     },
   },
   test: { include: ['src/**/*.test.ts', 'server/**/*.test.ts', 'shared/**/*.test.ts'] },
+  }
 })

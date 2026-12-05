@@ -6,14 +6,14 @@ The [hackathon brief](https://luma.com/tptokyo2026_c0mpiled15) asks for an AI ag
 
 ## Run one iteration
 
-1. Record the user's request and observable acceptance in `factory/requests/`. The current iteration is [Team-integrated PikaSite](requests/004-team-integration.md); [composer-first research](requests/003-conversation-polish.md) and [map-first site selection](requests/001-map-first.md) record earlier iterations.
+1. Record the user's request and observable acceptance in `factory/requests/`. The current iteration is [User-story reliability](requests/005-user-story-reliability.md); [team integration](requests/004-team-integration.md), [composer-first research](requests/003-conversation-polish.md) and [map-first site selection](requests/001-map-first.md) record earlier iterations.
 2. Give that request to Clone with this repository as its workspace. The agent implements the change on `feature-minchan`, opens the app and uses failures/screenshots to refine it.
 3. Run the reproducible check:
 
    ```sh
    npm ci
    npm exec -- playwright install chromium
-   npm run factory:check -- factory/requests/004-team-integration.md
+   npm run factory:check -- factory/requests/005-user-story-reliability.md
    ```
 
 4. Inspect `factory/runs/latest.json`, the linked run's `result.json` and stage logs. Review Playwright screenshots in `test-results/` and its HTML report in `playwright-report/`.
@@ -36,7 +36,7 @@ The check stops on the first failing stage. It records the request hash, commit,
 
 Use this prompt with Clone:
 
-> Read `factory/requests/004-team-integration.md` and the current diff. Implement only the accepted scope on `feature-minchan`. Run `npm run factory:check -- factory/requests/004-team-integration.md`. Inspect failures and the resulting UI before reporting. Return the exact run manifest and preview. Stop for the owner's UI review before merging to main.
+> Read `factory/requests/005-user-story-reliability.md` and the current diff. Implement only the accepted scope on `feature-minchan`. Run `npm run factory:check -- factory/requests/005-user-story-reliability.md`. Inspect failures and the resulting UI before reporting. Return the exact run manifest and preview. Stop for the owner's UI review before merging to main.
 
 ## Demo
 
