@@ -1,0 +1,243 @@
+import { useEffect, useRef, useState } from 'react'
+import { area } from '@turf/turf'
+import { DEFAULTS } from '../config'
+import { collectEvidence, REGIONS, samplePolygon, SAMPLES } from '../data'
+import { evaluate } from '../engine/evaluate'
+import type { Assumptions, Evaluation, Evidence, Lang, Nearest, Sample, Text, Verdict } from '../types'
+import { text } from '../types'
+import '../agent.css'
+
+type StepKey = 'read' | 'plan' | 'region' | 'power' | 'hazards' | 'site' | 'regulation' | 'fit' | 'outreach'
+type Phase = 'idle' | 'running' | 'done'
+type Request = { prompt: string; mw: number; region: string; matched: boolean }
+
+const STEPS: { key: StepKey; agent: AgentKey | null; running: Text; done: Text }[] = [
+  { key: 'read', agent: null, running: text('依頼を読んでいます…', 'Reading your request…'), done: text('依頼を読み取りました', 'Read your request') },
+  { key: 'plan', agent: null, running: text('調査を計画しています…', 'Planning the search…'), done: text('調査を計画しました', 'Planned the search') },
+  { key: 'region', agent: 'land', running: text('候補地域を探しています…', 'Finding candidate regions…'), done: text('候補地域を特定しました', 'Matched a region') },
+  { key: 'power', agent: 'grid', running: text('送電線・変電所を確認中…', 'Checking power lines and substations…'), done: text('送電線・変電所を確認しました', 'Checked power lines and substations') },
+  { key: 'hazards', agent: 'hazard', running: text('浸水・津波・土砂災害を確認中…', 'Checking flood, tsunami and landslide maps…'), done: text('災害リスクを確認しました', 'Checked hazard maps') },
+  { key: 'site', agent: 'land', running: text('地形・敷地を確認中…', 'Checking terrain and parcel shape…'), done: text('地形・敷地を確認しました', 'Checked terrain and parcel') },
+  { key: 'regulation', agent: 'land', running: text('用途地域を確認中…', 'Checking zoning…'), done: text('用途地域を確認しました', 'Checked zoning') },
+  { key: 'fit', agent: 'grid', running: text('施設配置を試算中…', 'Test-fitting the facility…'), done: text('施設配置を試算しました', 'Test-fitted the facility') },
+  { key: 'outreach', agent: 'outreach', running: text('自治体・事業者への問い合わせを作成中…', 'Drafting inquiries to departments…'), done: text('問い合わせを作成しました', 'Drafted inquiries to departments') },
+]
+type AgentKey = 'grid' | 'hazard' | 'land' | 'outreach'
+const AGENTS: { key: AgentKey; name: Text; x: number; y: number }[] = [
+  { key: 'grid', name: text('電力', 'Grid'), x: 46, y: 34 },
+  { key: 'hazard', name: text('災害', 'Hazards'), x: 194, y: 34 },
+  { key: 'land', name: text('土地・規制', 'Land & zoning'), x: 46, y: 146 },
+  { key: 'outreach', name: text('問い合わせ', 'Outreach'), x: 194, y: 146 },
+]
+const REGION_WORDS: [string, RegExp][] = [
+  ['ishikari', /hokkaido|ishikari|sapporo|北海道|石狩|札幌/i],
+  ['inzai', /chiba|inzai|shiroi|千葉|印西|白井/i],
+  ['tama', /tokyo|tama|sagamihara|東京|多摩|相模原/i],
+  ['osaka', /osaka|ibaraki|keihanna|kyoto|大阪|茨木|京阪奈|京都/i],
+  ['kitakyushu', /kyushu|fukuoka|kitakyushu|九州|福岡|北九州/i],
+]
+const SUGGESTIONS: Text[] = [
+  text('北海道に5MWのデータセンターを建てたい', 'I would like to build a 5 MW data center in Hokkaido'),
+  text('千葉の印西付近でコンテナ型データセンター', 'A container data center near Inzai, Chiba'),
+  text('大阪近郊に30MWのAIデータセンター', 'A 30 MW AI data center near Osaka'),
+]
+const VERDICT: Record<Verdict, Text> = { pass: text('問題なし', 'Clear'), caution: text('要確認', 'Check'), fail: text('懸念あり', 'Issue'), unknown: text('不明', 'Unknown') }
+
+export function parseRequest(prompt: string): Request {
+  const number = (pattern: RegExp) => { const m = prompt.replace(/,/g, '').match(pattern); return m ? Number(m[1]) : null }
+  const mw = number(/(\d+(?:\.\d+)?)\s*(?:mw|メガ|メガワット)/i)
+    ?? (number(/(\d+(?:\.\d+)?)\s*million\s*(?:w|watts?)\b/i))
+    ?? ((v => v === null ? null : v * 10)(number(/(\d+(?:\.\d+)?)\s*万\s*kw/i)))
+    ?? ((v => v === null ? null : v / 100)(number(/(\d+(?:\.\d+)?)\s*万\s*w/i)))
+    ?? ((v => v === null ? null : v / 1000)(number(/(\d+(?:\.\d+)?)\s*kw/i)))
+  const hit = REGION_WORDS.find(([, pattern]) => pattern.test(prompt))
+  return { prompt, mw: mw && mw > 0 ? Math.min(500, Math.round(mw * 10) / 10) : DEFAULTS.targetMw, region: hit?.[0] ?? 'ishikari', matched: !!hit }
+}
+
+const km = (n: Nearest | null | undefined) => n ? `${n.km.toFixed(1)} km` : null
+const kv = (n: Nearest | null | undefined) => { const v = n?.maxVoltage ?? n?.voltage; return v ? `${v >= 1000 ? Math.round(v / 1000) : v} kV` : '' }
+const elapsed = (ms: number) => `${(ms / 1000).toFixed(1)}s`
+
+export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; onOpenSite: (sample: Sample, assumptions: Assumptions) => void; onSkip: () => void; onLang: () => void }) {
+  const [phase, setPhase] = useState<Phase>('idle')
+  const [input, setInput] = useState('')
+  const [request, setRequest] = useState<Request | null>(null)
+  const [step, setStep] = useState(0)
+  const [times, setTimes] = useState<Partial<Record<StepKey, number>>>({})
+  const [result, setResult] = useState<{ evaluation: Evaluation; evidence: Evidence; sample: Sample; assumptions: Assumptions } | null>(null)
+  const [error, setError] = useState(false)
+  const [clock, setClock] = useState(0)
+  const run = useRef(0)
+  const started = useRef(0)
+  const thread = useRef<HTMLDivElement>(null)
+  const t = (value: Text) => value[lang]
+
+  useEffect(() => () => { run.current++ }, [])
+  useEffect(() => {
+    if (phase !== 'running') return
+    const timer = setInterval(() => setClock(performance.now() - started.current), 100)
+    return () => clearInterval(timer)
+  }, [phase])
+  useEffect(() => { thread.current?.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [step, phase, result])
+
+  const start = async (prompt: string) => {
+    const trimmed = prompt.trim()
+    if (!trimmed) return
+    const id = ++run.current
+    const parsed = parseRequest(trimmed)
+    const sample = SAMPLES.find(s => s.region === parsed.region) ?? SAMPLES[0]
+    const assumptions = { ...DEFAULTS, targetMw: parsed.mw }
+    setRequest(parsed); setInput(''); setPhase('running'); setStep(0); setTimes({}); setResult(null); setError(false)
+    started.current = performance.now()
+    const done = new Set<StepKey>(['read', 'plan', 'region'])
+    const abort = new AbortController()
+    let collected: Evidence | null = null
+    const work = collectEvidence(samplePolygon(sample), stage => done.add(stage as StepKey), abort.signal, false)
+      .then(evidence => {
+        collected = evidence
+        done.add('power'); done.add('hazards'); done.add('site'); done.add('regulation')
+        const evaluation = evaluate(samplePolygon(sample), assumptions, evidence)
+        done.add('fit'); done.add('outreach')
+        return evaluation
+      })
+    work.catch(() => undefined)
+    for (let i = 0; i < STEPS.length; i++) {
+      const key = STEPS[i].key
+      setStep(i)
+      const begin = performance.now()
+      const minimum = key === 'read' ? 700 : key === 'outreach' ? 1400 : 900
+      while (!done.has(key) || performance.now() - begin < minimum) {
+        if (id !== run.current) { abort.abort(); return }
+        await new Promise(resolve => setTimeout(resolve, 60))
+        if (key === 'fit' && !done.has('fit') && performance.now() - begin > 12000) break
+      }
+      setTimes(previous => ({ ...previous, [key]: performance.now() - begin }))
+    }
+    try {
+      const evaluation = await work
+      if (id !== run.current || !collected) return
+      setResult({ evaluation, evidence: collected, sample, assumptions })
+    } catch {
+      if (id === run.current) setError(true)
+    }
+    if (id === run.current) { setStep(STEPS.length); setPhase('done'); setClock(performance.now() - started.current) }
+  }
+  const reset = () => { run.current++; setPhase('idle'); setRequest(null); setResult(null); setStep(0) }
+
+  const evaluation = result?.evaluation
+  const region = REGIONS.find(r => r.id === request?.region)
+  const category = (id: string) => evaluation?.categories.find(c => c.id === id)
+  const supply = evaluation ? evaluation.nearestSupply ?? evaluation.nearest66 ?? evaluation.nearest154 ?? evaluation.nearestLine : null
+  const meta: Partial<Record<StepKey, string>> = request ? {
+    read: `${request.mw} MW · ${region ? t(region.name) : ''}`,
+    plan: lang === 'ja' ? '4エージェント並列' : '4 agents in parallel',
+    region: result ? `${t(region?.name ?? text('', ''))} · ${(area(samplePolygon(result.sample)) / 10000).toFixed(1)} ha` : '',
+    power: evaluation ? [km(supply) && `${km(supply)}${kv(supply) ? ` · ${kv(supply)}` : ''}`, `${result!.evidence.power.assets.features.length} ${lang === 'ja' ? '設備' : 'assets'}`].filter(Boolean).join(' · ') : '',
+    hazards: evaluation ? t(VERDICT[category('hazards')?.verdict ?? 'unknown']) : '',
+    site: evaluation ? t(VERDICT[category('site')?.verdict ?? 'unknown']) : '',
+    regulation: evaluation ? t(VERDICT[category('regulation')?.verdict ?? 'unknown']) : '',
+    fit: evaluation ? `${lang === 'ja' ? '最大' : 'up to'} ${evaluation.fit.itMw.toFixed(1)} MW` : '',
+    outreach: evaluation ? (lang === 'ja' ? `${outreach(evaluation).length}件` : `${outreach(evaluation).length} departments`) : '',
+  } : {}
+  const activeAgent = phase === 'running' ? STEPS[step]?.agent : null
+  const agentDone = (key: AgentKey) => STEPS.filter(s => s.agent === key).every(s => times[s.key] !== undefined)
+  const status = phase === 'running' ? t(STEPS[step]?.running ?? STEPS[0].running) : phase === 'done' ? (lang === 'ja' ? '完了' : 'Done') : ''
+
+  return <div className="agent-home">
+    <header className="agent-top">
+      <span className="agent-brand"><svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13Z" stroke="currentColor" strokeWidth="1.5" /><path d="m9 12 7-4 7 4v8l-7 4-7-4Z" fill="currentColor" opacity=".8" /></svg>PikaSite</span>
+      <div className="agent-top-actions">
+        {phase !== 'idle' && <button className="agent-ghost" onClick={reset}>{lang === 'ja' ? '＋ 新しい調査' : '+ New search'}</button>}
+        <button className="agent-ghost" onClick={onLang}>{lang === 'ja' ? 'English' : '日本語'}</button>
+        <button className="agent-ghost" data-testid="agent-skip" onClick={onSkip}>{lang === 'ja' ? '地図ツールへ' : 'Map tool'} →</button>
+      </div>
+    </header>
+
+    {phase === 'idle' ? <section className="agent-hero">
+      <h1>{lang === 'ja' ? <>どこに<wbr />データセンターを<wbr />建てますか？</> : 'Where do you want to build your data center?'}</h1>
+      <div className="agent-modes" aria-hidden="true"><span className="on">{lang === 'ja' ? 'AI用地調査' : 'AI site search'}</span><span>{lang === 'ja' ? '自治体への確認' : 'Ask departments'}</span></div>
+      <Composer value={input} onChange={setInput} onSubmit={() => void start(input)} lang={lang} big placeholder={t(SUGGESTIONS[0])} />
+      <p className="agent-reach"><span className="agent-dots"><i /><i /><i /><i /></span>{lang === 'ja' ? `4つのエージェントが ${REGIONS.length} 地域・公開データで調査します` : `4 agents can screen ${REGIONS.length} regions with public data`}</p>
+      <ul className="agent-suggest">{SUGGESTIONS.map(s => <li key={s.en}><button onClick={() => { setInput(t(s)); void start(t(s)) }}><span>{t(s)}</span><span aria-hidden="true">›</span></button></li>)}</ul>
+    </section> : <>
+      <section className="agent-thread" ref={thread} aria-live="polite">
+        <p className="agent-bubble">{request?.prompt}</p>
+        <p className="agent-say">{lang === 'ja'
+          ? `${region ? region.name.ja : ''}で${request?.mw} MWの用地を、電力・災害・土地・規制の4エージェントで同時に調べます。オンラインにない情報は、自治体や電力会社への問い合わせを作成します。`
+          : `I'll screen land for a ${request?.mw} MW data center in ${region ? region.name.en : ''} with four agents working at once: grid, hazards, land and zoning, and outreach. Anything that isn't online, I'll ask the departments for.`}
+          {request && !request.matched && <em> {lang === 'ja' ? '（地域名が見つからなかったため北海道から始めます）' : '(No region named, so starting with Hokkaido.)'}</em>}</p>
+
+        <div className={`agent-run ${phase}`}>
+          <div className="agent-run-head"><span className={`agent-spinner ${phase}`} /><strong>{lang === 'ja' ? `データセンター用地 · ${request?.mw} MW` : `Data center sites · ${request?.mw} MW`}</strong><span className="agent-clock">{elapsed(clock)}</span></div>
+          <div className="agent-run-body">
+            <ol className="agent-steps">{STEPS.map((s, i) => {
+              const state = i < step || phase === 'done' ? 'done' : i === step ? 'active' : 'todo'
+              return <li key={s.key} className={state}><span className="agent-check" aria-hidden="true">{state === 'done' ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="m5 12 4 4L19 6" /></svg> : null}</span><span className="agent-step-label">{t(state === 'done' ? s.done : s.running)}</span><span className="agent-step-meta">{state === 'done' ? (meta[s.key] || (times[s.key] ? elapsed(times[s.key]!) : '')) : ''}</span></li>
+            })}</ol>
+            <svg className="agent-graph" viewBox="0 0 240 180" role="img" aria-label={lang === 'ja' ? 'エージェントの稼働状況' : 'Agents at work'}>
+              {AGENTS.map(a => <line key={a.key} x1="120" y1="90" x2={a.x} y2={a.y} className={activeAgent === a.key ? 'live' : agentDone(a.key) ? 'done' : ''} />)}
+              <circle cx="120" cy="90" r="20" className="hub" /><text x="120" y="94" textAnchor="middle" className="hub-label">Pika</text>
+              {AGENTS.map(a => <g key={a.key} className={`node ${activeAgent === a.key ? 'live' : agentDone(a.key) ? 'done' : ''}`}><circle cx={a.x} cy={a.y} r="13" /><text x={a.x} y={a.y + (a.y < 90 ? -20 : 30)} textAnchor="middle">{t(a.name)}</text></g>)}
+            </svg>
+          </div>
+        </div>
+
+        {phase === 'done' && error && <p className="agent-say">{lang === 'ja' ? '評価を完了できませんでした。地図ツールで再試行してください。' : 'The evaluation could not finish. Try again in the map tool.'}</p>}
+        {phase === 'done' && result && evaluation && <>
+          <div className="agent-section-head"><h2>{lang === 'ja' ? '候補地' : 'Candidate sites'}</h2><span className="agent-count">1</span></div>
+          <article className="agent-site">
+            <div className="agent-site-top">
+              <div><h3>{lang === 'ja' ? result.sample.ja.replace(/のサンプル区画$/, '') : result.sample.en}</h3><p>{lang === 'ja' ? result.sample.locationJa : result.sample.locationEn} · {(evaluation.areaM2 / 10000).toFixed(1)} ha · {lang === 'ja' ? '例示区画' : 'illustrative parcel'}</p></div>
+              <div className={`agent-score ${evaluation.verdict}`}><strong>{Math.round(evaluation.score)}</strong><span>/100</span></div>
+            </div>
+            <dl className="agent-facts">
+              <div><dt>{lang === 'ja' ? '電力' : 'Grid'}</dt><dd>{km(supply) ? `${km(supply)} ${lang === 'ja' ? 'の変電所・送電線' : 'to nearest supply'}${kv(supply) ? ` (${kv(supply)})` : ''}` : t(VERDICT.unknown)}</dd></div>
+              <div><dt>{lang === 'ja' ? '災害' : 'Hazards'}</dt><dd className={category('hazards')?.verdict}>{t(VERDICT[category('hazards')?.verdict ?? 'unknown'])}</dd></div>
+              <div><dt>{lang === 'ja' ? '用途地域' : 'Zoning'}</dt><dd className={category('regulation')?.verdict}>{t(VERDICT[category('regulation')?.verdict ?? 'unknown'])}</dd></div>
+              <div><dt>{lang === 'ja' ? '配置' : 'Fit'}</dt><dd className={evaluation.fit.targetFits ? 'pass' : 'caution'}>{lang === 'ja' ? `最大 ${evaluation.fit.itMw.toFixed(1)} MW（目標 ${request?.mw} MW ${evaluation.fit.targetFits ? '達成' : '未達'}）` : `Up to ${evaluation.fit.itMw.toFixed(1)} MW (${request?.mw} MW target ${evaluation.fit.targetFits ? 'fits' : 'does not fit'})`}</dd></div>
+            </dl>
+            <button className="agent-primary" data-testid="agent-open-site" onClick={() => onOpenSite(result.sample, result.assumptions)}>{lang === 'ja' ? '地図で詳しく見る' : 'Open on the map'} →</button>
+          </article>
+
+          <div className="agent-section-head"><h2>{lang === 'ja' ? '問い合わせ' : 'Questions the agents are asking'}</h2><span className="agent-count">{outreach(evaluation).length}</span></div>
+          <ul className="agent-outreach">{outreach(evaluation).map(o => <li key={o.who.en}><span className={`agent-channel ${o.channel}`}>{o.channel === 'call' ? (lang === 'ja' ? '電話' : 'Call') : (lang === 'ja' ? 'メール' : 'Email')}</span><div><strong>{t(o.who)}</strong><p>{t(o.ask)}</p></div><span className={`agent-state ${o.state}`}>{t(STATE[o.state])}</span></li>)}</ul>
+          <p className="agent-note">{lang === 'ja' ? 'デモ：問い合わせは作成のみで、送信していません。回答が届くとレポートに追記されます。' : 'Demo: inquiries are drafted, not sent. When answers arrive, the agents add them to the report.'}</p>
+
+          <p className="agent-say">{lang === 'ja'
+            ? `${result.sample.locationJa}の区画は ${Math.round(evaluation.score)} 点。電力・災害は公開データで確認済みです。用途地域と受電容量は、自治体と電力会社の回答待ちです。`
+            : `The ${result.sample.locationEn} parcel scores ${Math.round(evaluation.score)}. Grid and hazards are checked against public data; zoning and grid capacity wait on answers from the city and the power utility.`}</p>
+          <ul className="agent-follow">
+            <li><button onClick={() => onOpenSite(result.sample, result.assumptions)}>↳ {lang === 'ja' ? '配置図とレポートを開く' : 'Open the layout and report'}</button></li>
+            <li><button onClick={() => void start(lang === 'ja' ? `${request?.mw}MWのコンテナ型データセンターを${result.sample.locationJa}で` : `${request?.mw} MW container data center in ${result.sample.locationEn}`)}>↳ {lang === 'ja' ? 'コンテナ型で再試算' : 'Re-run as a container data center'}</button></li>
+            <li><button onClick={reset}>↳ {lang === 'ja' ? '別の地域で探す' : 'Search another region'}</button></li>
+          </ul>
+        </>}
+      </section>
+      <div className="agent-dock">
+        {status && <p className="agent-status"><span className={`agent-spinner ${phase}`} />{status}</p>}
+        <Composer value={input} onChange={setInput} onSubmit={() => void start(input)} lang={lang} placeholder={lang === 'ja' ? 'PikaSiteに質問・指示…' : 'Ask PikaSite…'} />
+      </div>
+    </>}
+  </div>
+}
+
+type Outreach = { who: Text; ask: Text; channel: 'email' | 'call'; state: 'drafted' | 'scheduled' | 'waiting' }
+const STATE: Record<Outreach['state'], Text> = { drafted: text('下書き済み', 'Drafted'), scheduled: text('架電予定', 'Call scheduled'), waiting: text('回答待ち · 3営業日', 'Awaiting reply · 3 business days') }
+function outreach(evaluation: Evaluation): Outreach[] {
+  const list: Outreach[] = [
+    { who: text('電力会社（系統連系の事前相談）', 'Power utility (grid pre-consultation)'), ask: text('受電可能容量と受電開始時期', 'Available capacity and energization date'), channel: 'email', state: 'waiting' },
+    { who: text('市 都市計画・建築指導課', 'City planning and building division'), ask: text('用途地域でのデータセンター用途の扱い', 'How zoning treats data center use'), channel: 'call', state: 'scheduled' },
+    { who: text('消防本部 予防課', 'Fire department, prevention section'), ask: text('蓄電池・燃料タンクの離隔と届出', 'Battery and fuel tank separation and filings'), channel: 'email', state: 'drafted' },
+    { who: text('水道事業者', 'Water utility'), ask: text('冷却用の給水量と排水の受け入れ', 'Cooling water supply and discharge'), channel: 'email', state: 'drafted' },
+  ]
+  if (evaluation.farmland?.state === 'detected') list.push({ who: text('農業委員会', 'Agricultural committee'), ask: text('農地転用の可否', 'Whether farmland conversion is possible'), channel: 'call', state: 'drafted' })
+  return list
+}
+
+function Composer({ value, onChange, onSubmit, lang, big, placeholder }: { value: string; onChange: (v: string) => void; onSubmit: () => void; lang: Lang; big?: boolean; placeholder: string }) {
+  return <form className={`agent-composer ${big ? 'big' : ''}`} onSubmit={event => { event.preventDefault(); onSubmit() }}>
+    <textarea data-testid="agent-prompt" aria-label={lang === 'ja' ? '依頼内容' : 'Your request'} value={value} placeholder={placeholder} rows={big ? 3 : 1}
+      onChange={event => onChange(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); onSubmit() } }} />
+    <button type="submit" className="agent-send" aria-label={lang === 'ja' ? '送信' : 'Send'} disabled={!value.trim()}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button>
+  </form>
+}

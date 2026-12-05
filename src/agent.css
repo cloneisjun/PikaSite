@@ -1,0 +1,110 @@
+.agent-home { --a-bg: #0f0f10; --a-ink: #ecebe6; --a-mute: #8d8b85; --a-faint: #5c5a55; --a-card: #161617; --a-line: #2a2926; --a-gold: #ffd66a; --a-glow: rgba(255, 214, 106, .16); --a-red: #ff8a80; --a-amber: #f2c46d; --a-green: #8fd6a8;
+  position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: var(--a-bg); color: var(--a-ink); display: flex; flex-direction: column; font-size: 15px }
+.agent-home :focus-visible { outline: 2px solid var(--a-gold); outline-offset: 2px }
+.agent-top { display: flex; align-items: center; gap: 16px; padding: 14px max(16px, 3vw); position: sticky; top: 0; background: linear-gradient(var(--a-bg) 70%, transparent); z-index: 2 }
+.agent-brand { display: flex; align-items: center; gap: 9px; font-weight: 650; font-size: 17px; letter-spacing: -.3px; color: #fff }
+.agent-brand svg { color: var(--a-gold) }
+.agent-top-actions { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end }
+.agent-ghost { color: var(--a-mute); font-size: 13px; padding: 8px 12px; border-radius: 8px; min-height: 36px }
+.agent-ghost:hover { color: var(--a-ink); background: #1c1c1e }
+
+.agent-hero { flex: 1; width: min(720px, calc(100% - 32px)); margin: 0 auto; display: flex; flex-direction: column; justify-content: center; padding: 6vh 0 12vh }
+.agent-hero h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif; font-weight: 400; font-size: clamp(30px, 4.4vw, 46px); line-height: 1.12; letter-spacing: -.02em; text-align: center; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; margin-bottom: 26px }
+.agent-modes { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px }
+.agent-modes span { font-size: 13px; color: var(--a-faint); padding: 6px 12px; border-radius: 99px }
+.agent-modes .on { color: var(--a-ink); background: #1d1d1f; border: 1px solid var(--a-line) }
+
+.agent-composer { position: relative; display: flex; align-items: flex-end; gap: 10px; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 18px; padding: 12px 12px 12px 18px; transition: border-color .2s, box-shadow .2s }
+.agent-composer:focus-within { border-color: #4a463c; box-shadow: 0 0 0 4px var(--a-glow) }
+.agent-composer.big { padding: 18px 14px 14px 20px; border-radius: 20px }
+.agent-composer textarea { flex: 1; resize: none; background: none; border: 0; color: var(--a-ink); font-size: 16px; line-height: 1.5; outline: none; min-height: 24px }
+.agent-composer textarea::placeholder { color: var(--a-faint) }
+.agent-send { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--a-gold); color: #211f1b }
+.agent-send:disabled { background: #2a2926; color: var(--a-faint); opacity: 1 }
+.agent-reach { display: flex; align-items: center; gap: 10px; color: var(--a-mute); font-size: 13px; margin: 12px 4px 18px }
+.agent-dots { display: flex }
+.agent-dots i { width: 16px; height: 16px; border-radius: 50%; background: #2c2a25; border: 2px solid var(--a-bg); margin-left: -5px }
+.agent-dots i:first-child { margin-left: 0; background: var(--a-gold) }
+.agent-suggest { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--a-line) }
+.agent-suggest button { width: 100%; display: flex; justify-content: space-between; gap: 12px; text-align: left; padding: 13px 6px; color: var(--a-ink); border-bottom: 1px solid #1f1e1c; min-height: 44px }
+.agent-suggest button:hover { background: #151515 }
+.agent-suggest button span:last-child { color: var(--a-faint) }
+
+.agent-thread { flex: 1; width: min(760px, calc(100% - 32px)); margin: 0 auto; padding: 18px 0 170px; display: flex; flex-direction: column; gap: 18px }
+.agent-bubble { align-self: flex-end; max-width: 80%; background: #1d1d1f; border: 1px solid var(--a-line); padding: 10px 16px; border-radius: 16px 16px 4px 16px }
+.agent-say { color: #d9d7d0; line-height: 1.7; max-width: 68ch }
+.agent-say em { color: var(--a-mute); font-style: normal }
+.agent-run { background: var(--a-card); border: 1px solid var(--a-line); border-radius: 16px; overflow: hidden; transition: box-shadow .4s }
+.agent-run.running { box-shadow: 0 0 0 1px #3a362c, 0 18px 60px -20px var(--a-glow), 0 0 80px -30px rgba(255, 214, 106, .35) }
+.agent-run-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--a-line) }
+.agent-run-head strong { font-weight: 600 }
+.agent-clock { margin-left: auto; color: var(--a-mute); font-variant-numeric: tabular-nums; font-size: 13px }
+.agent-run-body { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 8px; padding: 10px 18px 14px }
+.agent-steps { list-style: none; margin: 0; padding: 0 }
+.agent-steps li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 0; font-size: 14px; transition: color .3s }
+.agent-steps li.todo { color: var(--a-faint) }
+.agent-steps li.active { color: var(--a-ink) }
+.agent-steps li.active .agent-step-label { background: linear-gradient(90deg, var(--a-mute) 0%, #fff 50%, var(--a-mute) 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: agent-shimmer 1.6s linear infinite }
+.agent-steps li.done { color: #c9c7c0 }
+.agent-check { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--a-faint); display: grid; place-items: center }
+.agent-steps li.done .agent-check { border-color: var(--a-gold); color: var(--a-gold) }
+.agent-steps li.active .agent-check { border-color: var(--a-gold); border-top-color: transparent; animation: agent-spin .8s linear infinite }
+.agent-step-meta { color: var(--a-mute); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right }
+.agent-graph { width: 100%; height: auto; align-self: center }
+.agent-graph line { stroke: #34322d; stroke-width: 1.4 }
+.agent-graph line.live { stroke: var(--a-gold); stroke-dasharray: 4 5; animation: agent-flow .6s linear infinite }
+.agent-graph line.done { stroke: #6d5a2c }
+.agent-graph .hub { fill: #241f12; stroke: var(--a-gold); stroke-width: 1.5 }
+.agent-graph .hub-label { fill: var(--a-gold); font-size: 10px; font-weight: 700 }
+.agent-graph .node circle { fill: #1c1c1e; stroke: #3c3a35; stroke-width: 1.5; transition: fill .3s, stroke .3s }
+.agent-graph .node text { fill: var(--a-mute); font-size: 11px }
+.agent-graph .node.live circle { fill: #3b3016; stroke: var(--a-gold); animation: agent-pulse 1s ease-in-out infinite }
+.agent-graph .node.live text { fill: var(--a-ink) }
+.agent-graph .node.done circle { fill: var(--a-gold); stroke: var(--a-gold) }
+.agent-graph .node.done text { fill: #d9d7d0 }
+.agent-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--a-gold); border-top-color: transparent; animation: agent-spin .8s linear infinite; flex: none }
+.agent-spinner.done { animation: none; border-color: var(--a-green); background: var(--a-green) }
+
+.agent-section-head { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--a-line); padding-bottom: 10px; margin-top: 8px }
+.agent-section-head h2 { font-size: 17px; font-weight: 600 }
+.agent-count { font-size: 12px; background: #26251f; color: var(--a-ink); border-radius: 99px; padding: 1px 8px }
+.agent-site { background: var(--a-card); border: 1px solid var(--a-line); border-radius: 16px; padding: 18px; display: grid; gap: 14px; animation: agent-rise .5s ease-out }
+.agent-site-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start }
+.agent-site h3 { font-size: 18px; font-weight: 600 }
+.agent-site-top p { color: var(--a-mute); font-size: 13px; margin-top: 2px }
+.agent-score { text-align: right; white-space: nowrap }
+.agent-score strong { font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums }
+.agent-score span { color: var(--a-mute); font-size: 13px }
+.agent-score.pass strong { color: var(--a-green) } .agent-score.caution strong { color: var(--a-amber) } .agent-score.fail strong { color: var(--a-red) }
+.agent-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin: 0 }
+.agent-facts div { border-top: 1px solid var(--a-line); padding-top: 8px }
+.agent-facts dt { font-size: 12px; color: var(--a-mute) }
+.agent-facts dd { margin: 2px 0 0; font-size: 14px }
+.agent-facts dd.pass { color: var(--a-green) } .agent-facts dd.caution { color: var(--a-amber) } .agent-facts dd.fail { color: var(--a-red) } .agent-facts dd.unknown { color: var(--a-mute) }
+.agent-primary { justify-self: start; background: var(--a-ink); color: #111; font-weight: 600; font-size: 14px; padding: 10px 18px; border-radius: 99px; min-height: 42px }
+.agent-primary:hover { background: #fff }
+.agent-outreach { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.agent-outreach li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 12px; padding: 12px 14px; animation: agent-rise .5s ease-out both }
+.agent-outreach li:nth-child(2) { animation-delay: .12s } .agent-outreach li:nth-child(3) { animation-delay: .24s } .agent-outreach li:nth-child(4) { animation-delay: .36s } .agent-outreach li:nth-child(5) { animation-delay: .48s }
+.agent-outreach strong { font-weight: 600; font-size: 14px }
+.agent-outreach p { color: var(--a-mute); font-size: 13px }
+.agent-channel { font-size: 12px; text-align: center; padding: 3px 0; border-radius: 6px; background: #22211e; color: var(--a-ink) }
+.agent-channel.call { background: #2e2614; color: var(--a-gold) }
+.agent-state { font-size: 12.5px; white-space: nowrap; color: var(--a-mute) }
+.agent-state.waiting { color: var(--a-amber) } .agent-state.scheduled { color: var(--a-gold) }
+.agent-note { color: var(--a-faint); font-size: 12.5px }
+.agent-follow { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--a-line) }
+.agent-follow button { width: 100%; text-align: left; padding: 12px 4px; color: #d9d7d0; border-bottom: 1px solid #1f1e1c; min-height: 44px }
+.agent-follow button:hover { color: #fff; background: #151515 }
+
+.agent-dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 26px 16px 16px; background: linear-gradient(transparent, var(--a-bg) 34%); z-index: 3 }
+.agent-dock > * { width: min(760px, 100%); margin-left: auto; margin-right: auto }
+.agent-status { display: flex; align-items: center; gap: 10px; color: var(--a-mute); font-size: 13px; margin-bottom: 10px; padding: 0 6px }
+
+@keyframes agent-spin { to { transform: rotate(360deg) } }
+@keyframes agent-shimmer { to { background-position: -200% 0 } }
+@keyframes agent-flow { to { stroke-dashoffset: -9 } }
+@keyframes agent-pulse { 50% { stroke-width: 4 } }
+@keyframes agent-rise { from { opacity: 0; transform: translateY(8px) } }
+@media (prefers-reduced-motion: reduce) { .agent-home *, .agent-home *::before { animation: none !important; transition: none !important } .agent-steps li.active .agent-step-label { color: var(--a-ink); background: none } }
+@media (max-width: 640px) { .agent-run-body { grid-template-columns: minmax(0, 1fr) } .agent-graph { max-width: 260px; justify-self: center; order: -1 } .agent-facts { grid-template-columns: minmax(0, 1fr) } .agent-outreach li { grid-template-columns: minmax(0, 1fr) auto } .agent-channel { display: none } .agent-bubble { max-width: 92% } }

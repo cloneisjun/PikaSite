@@ -20,6 +20,7 @@ import { CoordinateField, Icon, Modal, RecoveryBoundary } from './components/ui'
 const LayoutEditor = lazy(() => import('./components/LayoutEditor').then(module => ({ default: module.LayoutEditor })))
 import { useMunicipalData } from './components/useMunicipalData'
 import { useVoiceAvailability } from './components/useVoiceAvailability'
+import { AgentHome } from './components/AgentHome'
 import { inquiryIds, inquiryProgress } from './engine/inquiryState'
 const Inquiries = lazy(() => import('./components/Inquiries').then(module => ({ default: module.Inquiries })))
 const AnswerLog = lazy(() => import('./components/Inquiries').then(module => ({ default: module.AnswerLog })))
@@ -33,6 +34,7 @@ const MapView = lazy(() => import('./components/MapView').then(module => ({ defa
 export default function App() {
   const [languagePreference] = useState(readLanguage)
   const [lang, setLang] = useState(languagePreference.lang)
+  const [agent, setAgent] = useState(() => location.hash === '#agent' || (!navigator.webdriver && location.hash !== '#map'))
   const [leftTab, setLeftTab] = useState<'sites' | 'layers'>('sites')
   const [site, setSite] = useState<Site | null>(null)
   const [view, setView] = useState('japan')
@@ -160,7 +162,7 @@ export default function App() {
       if (id === request.current && !abort.signal.aborted) { abort.abort(); setNotice('evaluateError') }
     } finally { fast = true; if (id === request.current) setLoading(false) }
   }
-  const chooseSample = (sample: Sample) => {
+  const chooseSample = (sample: Sample, nextAssumptions?: Assumptions) => {
     setModal(null)
     setBoundaryEdited(false)
     setLayout({ option: 'A', rotation: 0, edited: false }); setLayoutReason(null); setEditingLayout(false); removedHalls.current = []
@@ -169,7 +171,12 @@ export default function App() {
       : sample.id === 'sagamihara' ? text('現況は駐車場。再開発・管理者の権利は未確認。', 'Existing parking ground; redevelopment / administrator rights unverified.') : text('現況利用・取得・所有権は未確認。', 'Current use / acquisition / ownership unverified.')
     const next = { id: sample.id, name: text(sample.ja, sample.en), location: text(sample.locationJa, sample.locationEn), polygon: samplePolygon(sample),
       boundaryBasis: text(`GSI航空写真とOSMの道路・地物に沿った例示ブロック。地籍・空き地の証明ではありません。${currentUse.ja}`, `${sample.boundaryBasis ?? 'Illustrative GSI aerial / OSM block, not cadastral.'} ${currentUse.en}`) }
-    void runEvaluation(next)
+    void runEvaluation(next, nextAssumptions)
+  }
+  const toggleLanguage = () => {
+    const next = lang === 'ja' ? 'en' : 'ja'
+    setLang(next)
+    try { writeLanguage(next) } catch { setNotice('languageSaveFailed') }
   }
   const japan = () => {
     controller.current?.abort(); request.current++
@@ -315,12 +322,9 @@ export default function App() {
     { href: HAZARD_CATALOG, label: 'ledgerCatalog' },
   ] satisfies { href: string; label: UiKey }[]
   return <main className="app-shell">
-    <header className="app-header"><a className="brand" href="#" onClick={event => event.preventDefault()} aria-label="PikaSite"><span className="brand-symbol"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13Z" stroke="currentColor" strokeWidth="1.5" /><path d="m9 12 7-4 7 4v8l-7 4-7-4Z" fill="currentColor" opacity=".8" /><path d="m10 16 4 4 8-8" stroke="var(--header)" strokeWidth="2" /></svg></span><strong>PikaSite<span> /</span></strong></a><span className="header-tagline">{tr('tagline', lang)}</span><div className="header-actions"><span className="public-data"><span />{tr(external ? 'externalDataStatus' : 'dataStatus', lang)}</span><button className="header-button" onClick={() => setModal('assumptions')}><Icon name="settings" />{tr('assumptions', lang)}</button><button className="header-button compare-header" onClick={() => setModal('compare')}><Icon name="compare" />{tr('compare', lang)}<span className="count-badge">{saved.length}</span></button><button className="language-toggle" aria-label={lang === 'ja' ? 'Switch to English' : '日本語に切り替え'} onClick={() => {
-      const next = lang === 'ja' ? 'en' : 'ja'
-      setLang(next)
-      try { writeLanguage(next) } catch { setNotice('languageSaveFailed') }
-    }}><Icon name="globe" size={15} /><span className={lang === 'ja' ? 'active' : ''}>JA</span><span className="language-separator">/</span><span className={lang === 'en' ? 'active' : ''}>EN</span></button></div></header>
-    <div className="workspace-grid">
+    {agent && <AgentHome lang={lang} onLang={toggleLanguage} onSkip={() => setAgent(false)} onOpenSite={(sample, next) => { setAgent(false); setAssumptions(next); chooseSample(sample, next) }} />}
+    <header className="app-header" inert={agent || undefined}><a className="brand" href="#" onClick={event => event.preventDefault()} aria-label="PikaSite"><span className="brand-symbol"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13Z" stroke="currentColor" strokeWidth="1.5" /><path d="m9 12 7-4 7 4v8l-7 4-7-4Z" fill="currentColor" opacity=".8" /><path d="m10 16 4 4 8-8" stroke="var(--header)" strokeWidth="2" /></svg></span><strong>PikaSite<span> /</span></strong></a><span className="header-tagline">{tr('tagline', lang)}</span><div className="header-actions"><button className="header-button" data-testid="open-agent" onClick={() => setAgent(true)}><Icon name="search" />{lang === 'ja' ? 'エージェント' : 'Agent'}</button><span className="public-data"><span />{tr(external ? 'externalDataStatus' : 'dataStatus', lang)}</span><button className="header-button" onClick={() => setModal('assumptions')}><Icon name="settings" />{tr('assumptions', lang)}</button><button className="header-button compare-header" onClick={() => setModal('compare')}><Icon name="compare" />{tr('compare', lang)}<span className="count-badge">{saved.length}</span></button><button className="language-toggle" aria-label={lang === 'ja' ? 'Switch to English' : '日本語に切り替え'} onClick={toggleLanguage}><Icon name="globe" size={15} /><span className={lang === 'ja' ? 'active' : ''}>JA</span><span className="language-separator">/</span><span className={lang === 'en' ? 'active' : ''}>EN</span></button></div></header>
+    <div className="workspace-grid" inert={agent || undefined}>
       <aside className="sidebar">
         <div className="sidebar-heading"><span className="eyebrow">{tr('workspace', lang)}</span><h2>{tr('screening', lang)}</h2><button className="text-button" onClick={() => setModal('answers')}>{lang === 'ja' ? '社内回答ログ' : 'Workspace answer log'}</button></div>
         <form className="address-search" onSubmit={search}><Icon name="search" size={16} /><input placeholder={tr('search', lang)} aria-label={tr('search', lang)} value={query} onChange={event => { setQuery(event.target.value); if (!event.target.value) { searchController.current?.abort(); setAddresses([]); setSearchState('idle') } else if (event.target.value.trim() && searchState === 'invalid') setSearchState('idle') }} /><button type="submit" className="icon-button" aria-label={tr('searchButton', lang)} disabled={searchState === 'loading'}><Icon name="arrow" size={15} /></button></form>
