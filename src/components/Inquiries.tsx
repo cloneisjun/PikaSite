@@ -10,9 +10,18 @@ import { OfficeContact, RegulatorySources, SiteRuleChecks } from './InquirySourc
 import { Modal } from './ui'
 import { jstDate } from '../format'
 
-type Props = { site: Site; result: Evaluation; assumptions: Assumptions; records: InquiryRecords; saved: SavedSite[]; lang: Lang; data: MunicipalData | null; sourceError: boolean; voiceAvailable: boolean; probeVoice: () => void; onSupplyDate: (date: string) => void; onChange: (id: string, record: InquiryRecord) => boolean }
-export function Inquiries({ site, result, assumptions, records, saved, lang, data, sourceError, voiceAvailable, probeVoice, onSupplyDate, onChange }: Props) {
+type Props = { target: { id: string } | null; site: Site; result: Evaluation; assumptions: Assumptions; records: InquiryRecords; saved: SavedSite[]; lang: Lang; data: MunicipalData | null; sourceError: boolean; voiceAvailable: boolean; probeVoice: () => void; onSupplyDate: (date: string) => void; onChange: (id: string, record: InquiryRecord) => boolean }
+export function Inquiries({ target, site, result, assumptions, records, saved, lang, data, sourceError, voiceAvailable, probeVoice, onSupplyDate, onChange }: Props) {
   const [feedback, setFeedback] = useState('')
+  useEffect(() => {
+    if (!target) return
+    const card = document.getElementById(`inquiry-${target.id}`)
+    if (card instanceof HTMLDetailsElement) {
+      card.open = true
+      card.querySelector('summary')?.focus({ preventScroll: true })
+      card.scrollIntoView({ block: 'start' })
+    }
+  }, [target])
   useEffect(probeVoice, [probeVoice])
   const items = generateInquiries(site, result, assumptions, data)
   const previous = answerLog(saved, data).filter(entry => entry.candidate.site.id !== site.id && entry.officeKey === (entry.item.id === 'utility' ? utility(site).en : municipality(site).ja))
@@ -33,13 +42,13 @@ export function Inquiries({ site, result, assumptions, records, saved, lang, dat
       const record = records[item.id] ?? emptyRecord()
       const update = (patch: Partial<InquiryRecord>) => onChange(item.id, { ...record, ...patch })
       const updateAnswer = (patch: Partial<InquiryRecord>) => onChange(item.id, updateReply(record, patch, jstDate(new Date().toISOString())))
-      return <details className="inquiry-card" key={item.id} data-testid={`inquiry-${item.id}`} open={item.id === 'fire'}>
+      return <details className="inquiry-card" key={item.id} id={`inquiry-${item.id}`} data-testid={`inquiry-${item.id}`} open={item.id === 'fire'}>
         <summary><strong>{item.topic[lang]}</strong><span>{STATUS_LABELS[record.status][lang]}</span></summary>
         <p className="office-name">{item.office[lang]}</p>
+        <InquiryContact item={item} record={record} voiceAvailable={voiceAvailable} request={inquiryCallRequest(item, site, result, assumptions, lang)} script={inquiryDraft(item, site, result, assumptions, lang, true)} packet={stakeholderPacket(item, site, result, assumptions, lang)} site={site} result={result} requestedDate={assumptions.supplyDate} onRequestedDate={item.id === 'utility' ? onSupplyDate : undefined} lang={lang} onChange={next => onChange(item.id, next)} />
         {item.official && <OfficeContact office={item.official} lang={lang} />}
         {!!item.relatedOffices?.length && <details><summary>{text('相談先候補（担当は要確認）', 'Possible consultation contacts — confirm responsibility')[lang]}</summary>{item.relatedOffices.map(office => <section key={office.id}><strong>{office.name} {office.division}</strong><OfficeContact office={office} lang={lang} /></section>)}</details>}
         {!isInzai(site) && <p className="small">{text('この自治体の連絡先は未収録です。', 'Contact not loaded for this municipality.')[lang]}</p>}
-        <InquiryContact item={item} record={record} voiceAvailable={voiceAvailable} request={inquiryCallRequest(item, site, result, assumptions, lang)} script={inquiryDraft(item, site, result, assumptions, lang, true)} packet={stakeholderPacket(item, site, result, assumptions, lang)} site={site} result={result} requestedDate={assumptions.supplyDate} onRequestedDate={item.id === 'utility' ? onSupplyDate : undefined} lang={lang} onChange={next => onChange(item.id, next)} />
         {record.status === 'asked' && <p className="notice info">{text('照会後は下の回答欄に内容を記録してください。', 'Record the office’s answer below after contacting them.')[lang]}</p>}
         <p><strong>{PUBLIC_PREDICTIONS[lang]}</strong></p>
         <p>{item.why[lang]}</p><p className="small">{item.law[lang]} · {text('適用・未収録基準は窓口確認', 'Confirm applicability and unrecorded rules with the office')[lang]}</p>

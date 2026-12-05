@@ -9,7 +9,8 @@ import { text } from '../types'
 import { DEMO_NOTICE, LiveInquiryCall } from './LiveInquiryCall'
 import { printedContact } from './InquirySources'
 import { PacketContents, StakeholderPacketButton } from './StakeholderPacket'
-import { Modal } from './ui'
+import { tr } from '../i18n'
+import { Icon, Modal } from './ui'
 
 const CANCEL = text('キャンセル', 'Cancel')
 const START_DEMO = text('AIエージェントと通話を開始（デモ）', 'Start AI agent call (demo)')
@@ -65,9 +66,9 @@ export function InquiryContact({ item, record, voiceAvailable, request, script, 
         : text(`${office}（${phone}）に電話しますか？`, `Call ${office} at ${phone}?`)[lang]
   return <>
     <div className="inquiry-action-row">
+      <button className="button primary action-pill" disabled={!voiceAvailable && !phone} onClick={() => setAction(voiceAvailable ? 'demo' : 'phone')}><Icon name="phone" />{tr('callOffice', lang)}</button>
+      <button className="button primary action-pill" disabled={!address} onClick={() => setAction('email')}><Icon name="email" />{tr('emailOffice', lang)}</button>
       <StakeholderPacketButton packet={packet} site={site} result={result} lang={lang} requestedDate={requestedDate} onRequestedDate={onRequestedDate} />
-      <button className="button secondary small-button" disabled={!voiceAvailable && !phone} onClick={() => setAction(voiceAvailable ? 'demo' : 'phone')}>{text('電話', 'Call')[lang]}</button>
-      <button className="button secondary small-button" disabled={!address} onClick={() => setAction('email')}>{text('メール', 'Email')[lang]}</button>
       {!address && item.official && <span className="small">{text('公式資料に引用されたメールアドレスはありません。', 'No email address quoted in the official research.')[lang]}</span>}
     </div>
     {action && <Modal title={title} lang={lang} className="inquiry-contact-dialog" initialFocus="[data-inquiry-cancel]" onClose={session || starting ? undefined : close}>
@@ -80,8 +81,8 @@ export function InquiryContact({ item, record, voiceAvailable, request, script, 
           </> : <p className="notice info">{email
             ? text('お使いのメールアプリで資料本文入りの下書きを開きます。PikaSiteは送信しません。PDFが必要なら資料を印刷・保存して手動で添付してください。', 'This opens an unsent draft with the packet text in your mail app. PikaSite sends nothing. If a PDF is needed, print or save the packet and attach it manually.')[lang]
             : text('お使いの電話アプリを開きます。照会後は回答を記録してください。', 'This opens your phone app. Record the answer after contacting the office.')[lang]}</p>}
-          <h3>{email ? text('メール全文', 'Full email')[lang] : text('電話台本', 'Phone script')[lang]}</h3>
-          <pre className="inquiry-readable-text">{email ? `${text('件名：', 'Subject: ')[lang]}${email.subject}\n\n${email.body}` : script}</pre>
+          <details><summary>{email ? text('メール全文', 'Full email')[lang] : text('電話台本', 'Phone script')[lang]}</summary>
+          <pre className="inquiry-readable-text">{email ? `${text('件名：', 'Subject: ')[lang]}${email.subject}\n\n${email.body}` : script}</pre></details>
           <details className="inquiry-contact-packet">
             <summary>{text('準備済みの窓口別資料（自動添付なし）', 'Prepared stakeholder packet (not automatically attached)')[lang]}</summary>
             <PacketContents packet={packet} site={site} result={result} lang={lang} />

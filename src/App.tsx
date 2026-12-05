@@ -22,6 +22,7 @@ const LayoutEditor = lazy(() => import('./components/LayoutEditor').then(module 
 import { useMunicipalData } from './components/useMunicipalData'
 import { useVoiceAvailability } from './components/useVoiceAvailability'
 import { AgentHome } from './components/AgentHome'
+import { hasRecordedAnswer } from './engine/inquiryAnswers'
 import { inquiryIds, inquiryProgress } from './engine/inquiryState'
 const Inquiries = lazy(() => import('./components/Inquiries').then(module => ({ default: module.Inquiries })))
 const AnswerLog = lazy(() => import('./components/Inquiries').then(module => ({ default: module.AnswerLog })))
@@ -89,7 +90,9 @@ export default function App() {
   const municipal = useMunicipalData(site)
   const voice = useVoiceAvailability()
   const inquiryRecords = saved.find(s => s.site.id === site?.id)?.inquiries ?? {}
-  const progress = site && result ? inquiryProgress(inquiryIds(result, assumptions).map(id => ({ id })), inquiryRecords, lang) : ''
+  const ids = result ? inquiryIds(result, assumptions) : []
+  const pending = ids.filter(id => inquiryRecords[id]?.status !== 'answered' || !hasRecordedAnswer(inquiryRecords[id]))
+  const progress = site && result ? inquiryProgress(ids.map(id => ({ id })), inquiryRecords, lang) : ''
   const drawingPolygon = useMemo(() => polygonFromVertices(vertices), [vertices])
   const drawnArea = drawingPolygon ? area(drawingPolygon) / 10000 : null
   useEffect(() => {
@@ -423,7 +426,7 @@ export default function App() {
         {capturing && <div className="capture-status" role="status">{tr('snapshotLoading', lang)}</div>}
         </div>
       </div>
-{site && <EvaluationPanel inquiryProgress={progress} inquiries={site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceAvailable={voice.available} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={<><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setDrawerOpen(true); setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />}
+{site && <EvaluationPanel pending={pending} inquiryProgress={progress} inquiries={target => site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries target={target} key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceAvailable={voice.available} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={<><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setDrawerOpen(true); setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />}
     </div>
     <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
     {modal === 'assumptions' && <AssumptionsEditor values={assumptions} result={result} onChange={setAssumptions} onClose={() => setModal(null)} lang={lang} />}

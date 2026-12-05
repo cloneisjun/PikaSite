@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Assumptions, Evaluation, Lang, Metric, Site, Verdict } from '../types'
 import { CATEGORY_LABELS, CONFIDENCE, METRIC_VERDICTS, tr, VERDICTS } from '../i18n'
+import { nextActions } from '../engine/nextActions'
 import { SCORING_EXPLANATION } from '../engine/evaluate'
 import type { UiKey } from '../i18n'
 import { Icon, Tip } from './ui'
@@ -60,7 +61,8 @@ export function FitDetails({ result, assumptions, lang }: { result: Evaluation; 
 }
 
 type Props = {
-  inquiries?: React.ReactNode
+  inquiries: (target: { id: string } | null) => React.ReactNode
+  pending: string[]
   inquiryProgress?: string
   layoutTools?: React.ReactNode
   site: Site | null; result: Evaluation | null; assumptions: Assumptions; lang: Lang; loading: boolean; stages: string[]
@@ -68,8 +70,21 @@ type Props = {
   onRename: (name: string) => void
   onEvaluate: () => void; onSample: () => void; onSave: () => void; onReport: () => void; onDraft: () => void; onFlood: () => void; onAssumptions: () => void
 }
-export function EvaluationPanel({ inquiries, inquiryProgress, layoutTools, site, result, assumptions, lang, loading, stages, boundaryEdited, capturing, drawing, onRename, onEvaluate, onSample, onSave, onReport, onDraft, onFlood, onAssumptions }: Props) {
+export function EvaluationPanel({ pending, inquiries, inquiryProgress, layoutTools, site, result, assumptions, lang, loading, stages, boundaryEdited, capturing, drawing, onRename, onEvaluate, onSample, onSave, onReport, onDraft, onFlood, onAssumptions }: Props) {
   const [tab, setTab] = useState<'evidence' | 'fit' | 'inquiries'>('evidence')
+  const [target, setTarget] = useState<{ id: string } | null>(null)
+  const openInquiry = (id?: string) => {
+    setTarget(id ? { id } : null)
+    setTab('inquiries')
+  }
+  const cards = {
+    draft: [tr('nextPower', lang), 'makeDraft', 'power', onDraft],
+    planning: [tr('nextPlanning', lang), 'openPlanning', 'regulation', () => openInquiry('planning')],
+    contact: [`${tr('contactOffices', lang)} · ${inquiryProgress}`, 'aiContact', 'phone', () => openInquiry(pending[0])],
+    done: [tr('nextDone', lang), 'openReplies', 'check', () => openInquiry()],
+    report: [tr('nextReport', lang), 'createReport', 'report', onReport],
+    blocker: [tr('nextBlocker', lang), 'createReport', 'report', onReport],
+  } as const
   if (drawing) return <aside className="evaluation-panel drawing-panel">{site && <div className="panel-title"><span className="eyebrow">{tr('drawingNewParcel', lang)}</span><h1>{site.name[lang]}</h1><p className="location-line">{site.location[lang]}</p></div>}<div className="not-evaluated" role="status"><Icon name="draw" size={36} /><h2>{tr('drawingNewParcel', lang)}</h2><p>{tr('drawingPreviousHidden', lang)}</p></div></aside>
   if (!site) return <aside className="evaluation-panel empty-panel">
     <div className="empty-illustration" aria-hidden="true"><div className="iso-grid" /><div className="iso-site"><span /><span /><span /></div><div className="illustration-pin"><Icon name="pin" size={23} /></div></div>
@@ -81,7 +96,7 @@ export function EvaluationPanel({ inquiries, inquiryProgress, layoutTools, site,
   const floodBlocker = result?.knockouts.some(reason => reason.code === 'flood') ?? false
   const reasons: { label: string; detail: string; verdict: Verdict }[] = result ? [
     ...result.knockouts.map(reason => ({ label: reason.code === 'residential' ? tr('residentialShort', lang) : reason.code === 'flood' ? tr('floodBlockerShort', lang) : reason.code === 'no-fit' ? tr('noFitShort', lang) : reason.code === 'area' ? tr('areaShort', lang) : reason.code === 'landslide' ? tr('landslideShort', lang) : reason[lang], detail: reason[lang], verdict: 'fail' as const })),
-    ...result.evidenceWarnings.map(warning => ({ label: warning[lang], detail: warning[lang], verdict: 'caution' as const })),
+    ...result.evidenceWarnings.map(warning => ({ label: (warning.summary ?? warning)[lang], detail: warning[lang], verdict: 'caution' as const })),
     ...result.categories.flatMap(c => c.metrics).filter(m => m.verdict === 'fail' && !result.knockouts.some(reason => reason.metricId === m.id)).map(m => ({ label: `${m.label[lang]} · ${m.value[lang]}`, detail: m.detail[lang], verdict: m.verdict })),
     ...(flood && !floodBlocker && !result.evidenceWarnings.some(w => w.code === 'hazards-insufficient') ? [{ label: tr(flood.verdict === 'pass' ? 'floodOutsideShort' : flood.verdict === 'unknown' ? 'insufficientEvidence' : 'floodMappedShort', lang), detail: flood.detail[lang], verdict: flood.verdict === 'unknown' ? 'caution' as const : flood.verdict }] : []),
     { label: `${tr('gridDistance', lang)} · ${result.nearest66 ? `${result.nearest66.km.toFixed(2)} km` : tr('dataFailed', lang)}`, detail: tr('gridWarning', lang), verdict: result.nearest66 && result.nearest66.km <= 5 ? 'pass' : 'caution' },
@@ -101,10 +116,21 @@ export function EvaluationPanel({ inquiries, inquiryProgress, layoutTools, site,
             {reasons.slice(0, 3).map((reason, index) => <p className={reason.verdict} key={index} title={reason.detail}><span className={`status-dot ${reason.verdict}`} /><span>{reason.label}</span></p>)}
           </div>
         </div>
-        <div className="grid-consult-line" title={tr('gridWarning', lang)}><span>{tr('gridWarningCompact', lang)}</span><button className="text-button" aria-label={tr('prepareDraft', lang)} disabled={capturing || result.fit.itMw <= 0} onClick={onDraft}>{tr('draftLink', lang)}</button></div>
-        <p className="small inquiry-progress" data-testid="inquiry-progress">{inquiryProgress}</p>
-        <div className="tabs panel-tabs"><button onClick={() => setTab('evidence')} aria-selected={tab === 'evidence'} className={tab === 'evidence' ? 'active' : ''}>{tr('results', lang)}</button><button onClick={() => setTab('fit')} aria-selected={tab === 'fit'} className={tab === 'fit' ? 'active' : ''}><Icon name="cube" size={15} />{tr('layout', lang)}</button><button data-testid="open-inquiries" onClick={() => setTab('inquiries')} aria-selected={tab === 'inquiries'} className={tab === 'inquiries' ? 'active' : ''}>{lang === 'ja' ? '照会' : 'Inquiries'}</button></div>
-        {tab === 'inquiries' ? inquiries : tab === 'fit' ? <>{layoutTools}<FitDetails result={result} assumptions={assumptions} lang={lang} /></> : <div className="evidence-groups">
+        <section className="next-actions">
+          <h2>{tr('nextActions', lang)}</h2>
+          <ol>{nextActions(result, pending).map((action, index) => {
+            const [label, button, icon, click] = cards[action]
+            return <li key={action}>
+              <span className="action-number">{index + 1}</span>
+              <div>{index === 0 && <small>{tr('startHere', lang)}</small>}
+                <span data-testid={action === 'contact' || action === 'done' ? 'inquiry-progress' : undefined}>{label}</span>
+              </div>
+              <button className="button primary action-pill" title={action === 'draft' ? tr('gridWarning', lang) : undefined} disabled={capturing && (action === 'draft' || action === 'report' || action === 'blocker')} onClick={click}><Icon name={icon} size={16} />{tr(button, lang)}</button>
+            </li>
+          })}</ol>
+        </section>
+        <div className="tabs panel-tabs"><button onClick={() => setTab('evidence')} aria-selected={tab === 'evidence'} className={tab === 'evidence' ? 'active' : ''}>{tr('results', lang)}</button><button onClick={() => setTab('fit')} aria-selected={tab === 'fit'} className={tab === 'fit' ? 'active' : ''}><Icon name="cube" size={15} />{tr('layout', lang)}</button><button data-testid="open-inquiries" onClick={() => openInquiry()} aria-selected={tab === 'inquiries'} className={tab === 'inquiries' ? 'active' : ''}>{tr('inquiryCalls', lang)} <span className="inquiry-count">{pending.length}</span></button></div>
+        {tab === 'inquiries' ? inquiries(target) : tab === 'fit' ? <>{layoutTools}<FitDetails result={result} assumptions={assumptions} lang={lang} /></> : <div className="evidence-groups">
           <section className="category-card evidence-summary">
             <div className="headline-stats">
               <div><span className="stat-label">{tr(result.knockouts.length ? 'blockedCapacity' : 'capacity', lang)}<Tip label={tr('capacity', lang)}><p className="capacity-explainer">{tr(result.knockouts.length ? 'conceptCapacity' : 'capacityHelp', lang)}</p>{result.fit.itMw > 0 && result.fit.itMw < result.fit.rackPotentialMw - .01 && <p className="capacity-bottleneck">{tr('plantBottleneck', lang)}</p>}{result.fit.platformWarning && <p className="capacity-bottleneck">{result.fit.platformWarning[lang]}</p>}</Tip></span><strong><span data-testid="headline-mw">{result.fit.itMw.toFixed(1)}</span><small>MW</small></strong></div>

@@ -4,7 +4,7 @@ import { DEFAULTS, FACILITY_MIN_HA } from '../config'
 import { collectEvidence, REGIONS, samplePolygon, SAMPLES } from '../data'
 import { evaluate } from '../engine/evaluate'
 import { agentApiStatus, interpretWithAgentApi } from '../engine/agentApi'
-import type { Assumptions, Evaluation, Evidence, Lang, Nearest, Sample, Text, Verdict } from '../types'
+import type { Assumptions, Evaluation, Evidence, Lang, Nearest, Sample, Text, UtilityArea, Verdict } from '../types'
 import { text } from '../types'
 import { PikaAvatar } from './PikaAvatar'
 import { SiteBackdrop } from './SiteBackdrop'
@@ -146,6 +146,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
   const reset = () => { activeRun.current?.abort(); run.current++; setPhase('idle'); setRequest(null); setResult(null); setStep(0) }
 
   const evaluation = result?.evaluation
+  const asks = result ? outreach(result.evaluation, result.evidence, result.assumptions) : []
   const region = REGIONS.find(r => r.id === request?.region)
   const category = (id: string) => evaluation?.categories.find(c => c.id === id)
   const supply = evaluation ? evaluation.nearestSupply ?? evaluation.nearest66 ?? evaluation.nearest154 ?? evaluation.nearestLine : null
@@ -158,7 +159,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
     site: evaluation ? t(VERDICT[category('site')?.verdict ?? 'unknown']) : '',
     regulation: evaluation ? t(VERDICT[category('regulation')?.verdict ?? 'unknown']) : '',
     fit: evaluation ? `${lang === 'ja' ? '最大' : 'up to'} ${evaluation.fit.itMw.toFixed(1)} MW` : '',
-    outreach: evaluation ? (lang === 'ja' ? `${outreach(evaluation).length}件` : `${outreach(evaluation).length} departments`) : '',
+    outreach: evaluation ? (lang === 'ja' ? `${asks.length}件` : `${asks.length} departments`) : '',
   } : {}
   const activeAgent = phase === 'running' ? STEPS[step]?.agent : null
   const agentDone = (key: AgentKey) => STEPS.filter(s => s.agent === key).every(s => times[s.key] !== undefined)
@@ -220,8 +221,15 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
             <button className="agent-primary" data-testid="agent-open-site" onClick={() => onOpenSite(result.sample, result.assumptions)}>{lang === 'ja' ? '地図で詳しく見る' : 'Open on the map'} →</button>
           </article>
 
-          <div className="agent-section-head"><h2>{lang === 'ja' ? '問い合わせ' : 'Questions the agents prepared'}</h2><span className="agent-count">{outreach(evaluation).length}</span></div>
-          <ul className="agent-outreach">{outreach(evaluation).map(o => <li key={o.who.en}><span className={`agent-channel ${o.channel}`}>{o.channel === 'call' ? (lang === 'ja' ? '電話' : 'Call') : (lang === 'ja' ? 'メール' : 'Email')}</span><div><strong>{t(o.who)}</strong><p>{t(o.ask)}</p></div><span className={`agent-state ${o.state}`}>{t(STATE[o.state])}</span></li>)}</ul>
+          <div className="agent-section-head"><h2>{lang === 'ja' ? '公開情報では分からないことと、問い合わせ先' : 'What public data can\'t tell us, and who to ask'}</h2><span className="agent-count">{asks.length}</span></div>
+          <ul className="agent-outreach">{asks.map(o => <li key={o.key} data-testid={`agent-ask-${o.key}`}>
+            <div className="agent-ask-head"><span className={`agent-channel ${o.channel}`}>{o.channel === 'call' ? (lang === 'ja' ? '電話' : 'Call') : (lang === 'ja' ? 'メール' : 'Email')}</span><span className={`agent-state ${o.state}`}>{t(STATE[o.state])}</span></div>
+            <dl className="agent-ask">
+              <dt>{lang === 'ja' ? '誰に' : 'Who'}</dt><dd><strong>{t(o.who)}</strong></dd>
+              <dt>{lang === 'ja' ? '趣旨' : 'Why'}</dt><dd>{t(o.purpose)}</dd>
+              <dt>{lang === 'ja' ? '聞くこと' : 'Ask'}</dt><dd><ol>{o.questions.map(q => <li key={q.en}>{t(q)}</li>)}</ol></dd>
+            </dl>
+          </li>)}</ul>
           <p className="agent-note">{lang === 'ja' ? 'デモ：問い合わせは作成のみで、送信していません。回答が届くとレポートに追記されます。' : 'Demo: inquiries are drafted, not sent. When answers arrive, the agents add them to the report.'}</p>
 
           <p className="agent-say">{lang === 'ja'
@@ -242,16 +250,70 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
   </div>
 }
 
-type Outreach = { who: Text; ask: Text; channel: 'email' | 'call'; state: 'drafted' | 'scheduled' | 'waiting' }
+type Outreach = { key: string; who: Text; purpose: Text; questions: Text[]; channel: 'email' | 'call'; state: 'drafted' | 'scheduled' | 'waiting' }
 const STATE: Record<Outreach['state'], Text> = { drafted: text('下書き済み', 'Drafted'), scheduled: text('架電予定', 'Call scheduled'), waiting: text('回答待ち · 3営業日', 'Awaiting reply · 3 business days') }
-function outreach(evaluation: Evaluation): Outreach[] {
+const UTILITY: Record<UtilityArea, Text> = {
+  hokkaido: text('北海道電力ネットワーク', 'Hokkaido Electric Power Network'),
+  kanto: text('東京電力パワーグリッド', 'TEPCO Power Grid'),
+  kansai: text('関西電力送配電', 'Kansai Transmission and Distribution'),
+  chubu: text('中部電力パワーグリッド', 'Chubu Electric Power Grid'),
+  kyushu: text('九州電力送配電', 'Kyushu Electric Power Transmission and Distribution'),
+}
+export function outreach(evaluation: Evaluation, evidence: Evidence, assumptions: Assumptions): Outreach[] {
+  const supply = evaluation.nearestSupply ?? evaluation.nearest66 ?? evaluation.nearest154 ?? evaluation.nearestLine
+  const area = evidence.power.region?.utilityArea
+  const utility = area ? UTILITY[area] : text('一般送配電事業者', 'the transmission and distribution utility')
+  const mva = (assumptions.targetMw * assumptions.pue / assumptions.powerFactor).toFixed(1)
+  const supplyJa = supply ? `地図上で最寄りの受電候補「${supply.name || '名称不明の設備'}」（${kv(supply) || '電圧不明'}、約${km(supply)}）またはその周辺の変電所` : '最寄りの変電所'
+  const supplyEn = supply ? `the nearest supply candidate on the map, "${supply.name || 'unnamed asset'}" (${kv(supply) || 'voltage unknown'}, about ${km(supply)} away), or substations near it` : 'the nearest substation'
+  const zoning = VERDICT[evaluation.categories.find(c => c.id === 'regulation')?.verdict ?? 'unknown']
+  const water = assumptions.coolingType === 'water'
   const list: Outreach[] = [
-    { who: text('電力会社（系統連系の事前相談）', 'Power utility (grid pre-consultation)'), ask: text('受電可能容量と受電開始時期', 'Available capacity and energization date'), channel: 'email', state: 'drafted' },
-    { who: text('市 都市計画・建築指導課', 'City planning and building division'), ask: text('用途地域でのデータセンター用途の扱い', 'How zoning treats data center use'), channel: 'call', state: 'drafted' },
-    { who: text('消防本部 予防課', 'Fire department, prevention section'), ask: text('蓄電池・燃料タンクの離隔と届出', 'Battery and fuel tank separation and filings'), channel: 'email', state: 'drafted' },
-    { who: text('水道事業者', 'Water utility'), ask: text('冷却用の給水量と排水の受け入れ', 'Cooling water supply and discharge'), channel: 'email', state: 'drafted' },
+    { key: 'power', channel: 'email', state: 'drafted',
+      who: text(`${utility.ja}（系統連系の事前相談窓口）`, `${utility.en} (grid connection pre-consultation desk)`),
+      purpose: text(`公開の系統図では、変電所の空き容量と受電できる時期は分かりません。ここが決まらないと、この区画で${assumptions.targetMw} MW（受電 約${mva} MVA）を動かせるか判断できません。`,
+        `Public grid maps don't show spare substation capacity or when power can be delivered. Until that is known, we can't tell whether ${assumptions.targetMw} MW (about ${mva} MVA of supply) can run on this parcel.`),
+      questions: [
+        text(`${supplyJa}で、約${mva} MVAを受電できる空き容量はありますか。`, `Is there spare capacity for about ${mva} MVA at ${supplyEn}?`),
+        text('受電できる最短の時期と、必要になる系統の増強工事を教えてください。', 'What is the earliest energization date, and what grid reinforcement would it need?'),
+        text('正式な接続検討の申込方法・費用・回答までの期間を教えてください。', 'How do we apply for a formal connection study, and what are its cost and turnaround?'),
+      ] },
+    { key: 'zoning', channel: 'call', state: 'drafted',
+      who: text('市役所 都市計画課・建築指導課（電話で事前相談を予約）', 'City hall, planning and building divisions (book a pre-consultation by phone)'),
+      purpose: text(`公開の用途地域データで分かるのは指定の有無までです（今回の判定：${zoning.ja}）。データセンターを建てられるか、どの建物用途として扱うかは市の判断になります。`,
+        `Public zoning data only shows the designation (result here: ${zoning.en}). Whether a data center may be built, and which building use it counts as, is the city's call.`),
+      questions: [
+        text('この区画の用途地域で、データセンターは建てられますか。建築基準法上どの用途として扱われますか。', 'Can a data center be built under this parcel\'s zoning, and which use class does it fall under?'),
+        text('開発許可・農地転用・地区計画など、必要になる手続きはありますか。', 'Which procedures apply: development permit, farmland conversion, district plan?'),
+        text('建蔽率・容積率・高さの制限を教えてください。', 'What are the coverage, floor-area and height limits?'),
+      ] },
+    { key: 'fire', channel: 'email', state: 'drafted',
+      who: text('管轄の消防本部 予防課', 'Local fire department, prevention section'),
+      purpose: text(`非常用発電機の燃料と蓄電池は危険物として規制される場合があり、必要な離隔や許可は消防との協議で決まります。今の配置図は、燃料 ${assumptions.fuelBoundaryM} m・蓄電池 ${assumptions.batteryBoundaryM} m の離隔を仮定して描いています。`,
+        `Generator fuel and batteries can be regulated as hazardous materials, and the required separation and permits are settled with the fire department. The current layout assumes ${assumptions.fuelBoundaryM} m for fuel and ${assumptions.batteryBoundaryM} m for batteries.`),
+      questions: [
+        text('発電機の燃料タンクと蓄電池に必要な、建物・敷地境界からの離隔距離を教えてください。', 'What separation from buildings and the site boundary do the fuel tanks and batteries need?'),
+        text('危険物施設としての許可や届出が必要になる量の目安を教えてください。', 'At what quantities do they need a hazardous-materials permit or filing?'),
+        text('消火設備や消防車の進入路について、求められる要件はありますか。', 'What is required for fire suppression and fire-engine access?'),
+      ] },
+    { key: 'water', channel: 'email', state: 'drafted',
+      who: text('市の上下水道の担当部署', 'City water and sewer department'),
+      purpose: water
+        ? text('水道管の口径や供給の余力は公開されていません。水冷で冷やす想定のため、受けられる水量で冷却方式が決まります。', 'Pipe sizes and spare supply aren\'t published. The design assumes water cooling, so the available supply decides the cooling method.')
+        : text('水道管の口径や供給の余力は公開されていません。空冷の想定でも、管理棟の給水と雨水の排水先は確認が必要です。', 'Pipe sizes and spare supply aren\'t published. Even with air cooling, building water supply and stormwater discharge must be confirmed.'),
+      questions: [
+        text('冷却に必要な水量を、上水または工業用水で受けられますか。', 'Can mains or industrial water supply the cooling demand?'),
+        text('引き込める水道管の位置と口径、負担金を教えてください。', 'Where is the nearest main, what is its size, and what connection fee applies?'),
+        text('冷却排水や雨水を下水・河川に流せますか。条件はありますか。', 'Can cooling discharge and stormwater go to the sewer or a river, and on what terms?'),
+      ] },
   ]
-  if (evaluation.farmland?.state === 'detected') list.push({ who: text('農業委員会', 'Agricultural committee'), ask: text('農地転用の可否', 'Whether farmland conversion is possible'), channel: 'call', state: 'drafted' })
+  if (evaluation.farmland?.state === 'detected') list.push({ key: 'farmland', channel: 'call', state: 'drafted',
+    who: text('市の農業委員会', 'City agricultural committee'),
+    purpose: text('区画に農地が含まれている可能性があります。転用できるかどうかは農業委員会の判断です。', 'The parcel may include farmland, and whether it can be converted is the committee\'s decision.'),
+    questions: [
+      text('この農地の区分と、転用できるかを教えてください。', 'What is this farmland\'s class, and can it be converted?'),
+      text('転用許可の申請の流れと、かかる期間を教えてください。', 'What is the conversion permit process and how long does it take?'),
+    ] })
   return list
 }
 
