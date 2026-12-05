@@ -720,11 +720,11 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     <button className="japan-control map-tool" onClick={props.onJapan}><Icon name="globe" size={16} />{tr('japanView', props.lang)}</button>
     {mapFailed && <div className="map-failed"><Icon name="hazards" size={32} /><p>{tr('mapError', props.lang)}</p></div>}
     {props.site && <div className="map-view-tools">
+      {props.inquiryUpdate && !showInquiry && <button className="map-tool icon-button" title={props.lang === 'ja' ? '通話による地図の更新' : 'Call update on map'} aria-label={props.lang === 'ja' ? '通話による地図の更新' : 'Call update on map'} onClick={() => setHiddenCall(null)}><Icon name="phone" size={16} /></button>}
       <button className="map-tool" aria-label={tr(tilted ? 'switch2d' : 'switch3d', props.lang)} onClick={() => { if (mapRef.current && props.site) { if (mapRef.current.getPitch() <= 1) props.onAerial(); frame(mapRef.current, props.site, mapRef.current.getPitch() <= 1) } }}><Icon name="cube" />{tilted ? '2D' : '3D'}</button>
       <button className="map-tool icon-button" title={tr('focus', props.lang)} aria-label={tr('focus', props.lang)} onClick={() => { if (mapRef.current && props.site) { frame(mapRef.current, props.site, tilted, 850, undefined, props.basemap === 'seamlessphoto' ? 18.5 : 15); setOverview(false) } }}><Icon name="focus" /></button>
     </div>}
     {ready && mapRef.current && props.site && props.inquiryUpdate && showInquiry && <Suspense fallback={null}><InquiryMapUpdates key={`${props.site.id}:${props.inquiryUpdate.callId}`} map={mapRef.current} site={props.site} update={props.inquiryUpdate} lang={props.lang} onHide={() => setHiddenCall(props.inquiryUpdate!.callId)} /></Suspense>}
-    {props.inquiryUpdate && !showInquiry && <button className="map-tool inquiry-map-reopen" onClick={() => setHiddenCall(null)}><Icon name="phone" size={14} />{props.lang === 'ja' ? '通話による地図の更新' : 'Call update on map'}</button>}
     <div className="map-bottom-stack">
     <div className="map-layer-notes">
       {props.basemap !== 'seamlessphoto' && <button className="cartographic-note" onClick={props.onAerial}>{tr(detailLimit ? 'maxDetailReached' : 'cartographicZoom', props.lang)}</button>}
