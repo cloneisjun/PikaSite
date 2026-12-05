@@ -26,9 +26,11 @@ export type TileLayer = keyof typeof TILE_LAYERS
 export const BASEMAP_MAX_ZOOM = { pale: 18, std: 18, seamlessphoto: 18 } as const
 export const HAZARD_KEYS = Object.keys(tileLayers.hazards) as HazardKey[]
 export const DISPLAY_LAYERS = [...Object.keys(tileLayers.basemaps), ...HAZARD_KEYS] as Exclude<TileLayer, 'dem'>[]
+const bundledDataRoot = `${import.meta.env.BASE_URL}data/`
+export const bundledDataUrl = (file: string) => `${bundledDataRoot}${file}`
 
 async function json<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(url, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(url.startsWith('/data/') ? 20000 : 6000)]) })
+  const response = await fetch(url, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(url.startsWith(bundledDataRoot) ? 20000 : 6000)]) })
   if (!response.ok) throw new Error(`HTTP ${response.status}: ${url}`)
   return response.json() as Promise<T>
 }
@@ -41,7 +43,7 @@ export function retryTileManifest() {
 }
 export function tileManifest() {
   if (manifestFailures && Date.now() >= manifestRetryAt) { manifestPromise = undefined; manifestRetryAt = Infinity }
-  return manifestPromise ??= json<{ retrievedAt: string; catalog: string; tiles: Record<string, [number, string, string | null]> }>('/data/tile-index.json')
+  return manifestPromise ??= json<{ retrievedAt: string; catalog: string; tiles: Record<string, [number, string, string | null]> }>(bundledDataUrl('tile-index.json'))
     .then(index => ({
       ...index,
       tiles: Object.fromEntries(Object.entries(index.tiles).map(([key, [status, retrievedAt, error]]) => {
@@ -96,7 +98,7 @@ export async function fetchTile(layer: TileLayer, z: number, x: number, y: numbe
       const bundled = manifest.tiles[key]
       if (bundled?.status === 404) return { record: bundled }
       if (!bundled?.path && !externalServices) return { record: { url, status: -2, retrievedAt: new Date().toISOString(), error: 'External services disabled; no bundled tile.' } }
-      const response = await fetch(bundled?.path ? `/data/${bundled.path}` : url, { signal: transportSignal })
+      const response = await fetch(bundled?.path ? bundledDataUrl(bundled.path) : url, { signal: transportSignal })
       const record = bundled ?? { url, status: response.status, retrievedAt: new Date().toISOString() }
       if (response.status === 404 && !bundled?.path) return { record: { ...record, status: 404 } }
       if (!response.ok) throw new Error(`HTTP ${response.status}: ${url}`)
@@ -229,14 +231,14 @@ export async function loadPower(site: Feature<Polygon>, signal?: AbortSignal, al
   const [lon, lat] = centroid(site).geometry.coordinates
   let bundledRegion: Region | undefined
   try {
-    regionsPromise ??= json<{ regions: Region[] }>('/data/power-manifest.json').catch(error => { regionsPromise = undefined; throw error })
+    regionsPromise ??= json<{ regions: Region[] }>(bundledDataUrl('power-manifest.json')).catch(error => { regionsPromise = undefined; throw error })
     const manifest = await (signal ? waitFor(regionsPromise, signal) : regionsPromise)
     const region = runtimeOnly ? undefined : manifest.regions.find(r => lon >= r.bbox[0] && lat >= r.bbox[1] && lon <= r.bbox[2] && lat <= r.bbox[3])
     bundledRegion = region
     if (region) {
       let request = powerCache.get(region.id)
       if (!request) {
-        request = json<unknown>(`/data/${region.file}`).then(value => validateGeoJSON(value, 'power')).catch(error => { powerCache.delete(region.id); throw error })
+        request = json<unknown>(bundledDataUrl(region.file)).then(value => validateGeoJSON(value, 'power')).catch(error => { powerCache.delete(region.id); throw error })
         powerCache.set(region.id, request)
       }
       const roadFiles = region.roadFiles?.filter(({ bbox: [w, s, e, n] }) =>
@@ -244,7 +246,7 @@ export async function loadPower(site: Feature<Polygon>, signal?: AbortSignal, al
       const roads = roadFiles.map(({ file }) => {
         let cached = powerCache.get(file)
         if (!cached) {
-          cached = json<unknown>(`/data/${file}`).then(value => validateGeoJSON(value, 'power')).catch(error => { powerCache.delete(file); throw error })
+          cached = json<unknown>(bundledDataUrl(file)).then(value => validateGeoJSON(value, 'power')).catch(error => { powerCache.delete(file); throw error })
           powerCache.set(file, cached)
         }
         return cached
@@ -255,7 +257,7 @@ export async function loadPower(site: Feature<Polygon>, signal?: AbortSignal, al
       const localFeatures = Promise.allSettled(featureFiles.map(({ file }) => {
         let cached = powerCache.get(file)
         if (!cached) {
-          cached = json<unknown>(`/data/${file}`).then(value => validateGeoJSON(value, 'power')).catch(error => { powerCache.delete(file); throw error })
+          cached = json<unknown>(bundledDataUrl(file)).then(value => validateGeoJSON(value, 'power')).catch(error => { powerCache.delete(file); throw error })
           powerCache.set(file, cached)
         }
         return cached
@@ -338,8 +340,8 @@ export async function loadPower(site: Feature<Polygon>, signal?: AbortSignal, al
 let zoningPromise: Promise<ZoningData> | undefined
 async function loadZoning(): Promise<ZoningData> {
   return zoningPromise ??= Promise.all([
-    json<unknown>('/data/zoning.geojson').then(value => validateGeoJSON(value, 'zoning')),
-    json<{ retrievedAt: string; vintage: string; source: string }>('/data/zoning-manifest.json'),
+    json<unknown>(bundledDataUrl('zoning.geojson')).then(value => validateGeoJSON(value, 'zoning')),
+    json<{ retrievedAt: string; vintage: string; source: string }>(bundledDataUrl('zoning-manifest.json')),
   ]).then(([features, metadata]) => ({ features, ...metadata })).catch(error => {
     zoningPromise = undefined
     return { features: { type: 'FeatureCollection', features: [] }, retrievedAt: new Date().toISOString(), vintage: 'unknown', source: 'MLIT A29', reason: text(`用途地域データ取得失敗：${error.message}`, `Zoning data request failed: ${error.message}`) }
