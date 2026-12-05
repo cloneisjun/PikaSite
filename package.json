@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "fetch:power": "node scripts/fetch-power.mjs && node scripts/prepare-data.mjs",
     "fetch:tiles": "node scripts/fetch-tiles.mjs && node scripts/prepare-data.mjs",
-    "fetch:zoning": "node scripts/fetch-zoning.mjs && node scripts/prepare-data.mjs"
+    "fetch:zoning": "node scripts/fetch-zoning.mjs && node scripts/prepare-data.mjs",
+    "factory:check": "node scripts/factory-check.mjs"
   },
   "overrides": {
     "@xmldom/xmldom": "0.9.12"
@@ -37,6 +38,7 @@
     "globals": "^16.5.0",
     "osmtogeojson": "^3.0.0-beta.5",
     "pngjs": "^7.0.0",
+    "terser": "^5.51.4",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.48.0",
     "vite": "^7.2.0",

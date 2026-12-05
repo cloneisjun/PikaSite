@@ -1,0 +1,34 @@
+name: PikaSite factory
+on:
+  push:
+    branches: [feature-minchan]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: factory-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm exec -- playwright install --with-deps chromium
+      - run: npm run factory:check
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: factory-evidence-${{ github.sha }}
+          path: |
+            factory/runs/
+            playwright-report/
+            test-results/
+          retention-days: 7

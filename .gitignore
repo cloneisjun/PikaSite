@@ -12,3 +12,6 @@ research/inzai/docs/
 research/inzai/.tools/
 research/inzai/*.log
 .round6-*
+
+# Local software factory evidence (uploaded as CI artifacts, not source)
+factory/runs/
