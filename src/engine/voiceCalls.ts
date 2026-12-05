@@ -68,7 +68,7 @@ export function recordVoiceResult(record: InquiryRecord, id: string, questions: 
     return [{ questionId: question.id, question: question.text, answer: reply.answer.trim(), comparison, note: reply.note }]
   })
   const date = jstDate(endedAt)
-  const agentCalls = [...(record.agentCalls ?? []), { id, date, summary: result.summary, nextSteps: result.next_steps, transcript: result.transcript, answers, error: result.error, questions: questions.map(question => ({ ...question })) }]
+  const agentCalls = [...(record.agentCalls ?? []), { id, date, completedAt: endedAt, summary: result.summary, nextSteps: result.next_steps, transcript: result.transcript, answers, error: result.error, questions: questions.map(question => ({ ...question })) }]
   if (!answers.length) return { ...record, status: record.status === 'answered' ? 'answered' : 'asked', date: record.date || date, agentCalls }
   const answer = answers.map(entry => `${entry.question}\n${entry.answer}`).join('\n\n')
   return { ...record, status: 'answered', date, answer: [record.answer.trim(), answer].filter(Boolean).join('\n\n'), agentCalls }
