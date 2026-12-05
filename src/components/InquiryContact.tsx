@@ -11,6 +11,7 @@ import { printedContact } from './InquirySources'
 import { PacketContents, StakeholderPacketButton } from './StakeholderPacket'
 import { tr } from '../i18n'
 import { Icon, Modal } from './ui'
+import type { InquiryMapUpdate } from '../engine/inquiryMap'
 
 const CANCEL = text('キャンセル', 'Cancel')
 const START_DEMO = text('AIエージェントと通話を開始（デモ）', 'Start AI agent call (demo)')
@@ -27,9 +28,10 @@ type Props = {
   onRequestedDate?: (date: string) => void
   lang: Lang
   onChange: (record: InquiryRecord) => boolean
+  onMapUpdate: (update: InquiryMapUpdate | null) => void
 }
 
-export function InquiryContact({ item, record, voiceAvailable, request, script, packet, site, result, requestedDate, onRequestedDate, lang, onChange }: Props) {
+export function InquiryContact({ item, record, voiceAvailable, request, script, packet, site, result, requestedDate, onRequestedDate, lang, onChange, onMapUpdate }: Props) {
   const [action, setAction] = useState<'demo' | 'phone' | 'email' | null>(null)
   const [session, setSession] = useState<{ invitation: VoiceSession; request: VoiceRequest; script: string } | null>(null)
   const [starting, setStarting] = useState(false)
@@ -71,8 +73,8 @@ export function InquiryContact({ item, record, voiceAvailable, request, script, 
       <StakeholderPacketButton packet={packet} site={site} result={result} lang={lang} requestedDate={requestedDate} onRequestedDate={onRequestedDate} />
       {!address && item.official && <span className="small">{text('公式資料に引用されたメールアドレスはありません。', 'No email address quoted in the official research.')[lang]}</span>}
     </div>
-    {action && <Modal title={title} lang={lang} className="inquiry-contact-dialog" initialFocus="[data-inquiry-cancel]" onClose={session || starting ? undefined : close}>
-      {session ? <LiveInquiryCall session={session.invitation} script={session.script} questions={session.request.questions} lang={lang} onFinish={finish} onClose={close} />
+    {action && <Modal title={title} lang={lang} className={session ? 'inquiry-contact-dialog inquiry-call-dock' : 'inquiry-contact-dialog'} initialFocus="[data-inquiry-cancel]" onClose={session || starting ? undefined : close}>
+      {session ? <LiveInquiryCall session={session.invitation} script={session.script} questions={session.request.questions} lang={lang} onFinish={finish} onClose={close} onMapUpdate={onMapUpdate} mapContext={{ siteId: site.id, inquiryId: item.id, topic: item.topic, office: item.office }} />
         : <div className="dialog-content">
           {action === 'demo' ? <>
             <p className="notice info">{DEMO_NOTICE[lang]}</p>
