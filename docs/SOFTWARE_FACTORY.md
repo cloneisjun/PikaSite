@@ -4,15 +4,15 @@ We built PikaSite for the **Data Center Supply Chain** challenge at c0mpiled. Ou
 
 ## From an AI call to updated site evidence
 
-![PikaSite flags missing facts, receives a live transcript from the AI voice service, and extracts replies with question IDs and comparison tags. After the call ends, the candidate moves from Asked to Answered and the report can show the recorded reply. The Software Factory replays call results to verify the update.](../diagrams/pikasite-software-factory.png)
+![PikaSite flags missing facts, receives a live transcript from the AI voice service, and extracts replies with question IDs and comparison tags. After the call ends and the answer is saved, the parcel pin and answer card update on the map. The Software Factory replays call results to verify the map update.](../diagrams/pikasite-software-factory.png)
 
-During the call, the voice service sends transcript updates to the inquiry panel. Once the call ends, PikaSite validates the response, matches each answer to a question, and saves it to the candidate. The inquiry panel flags unanswered questions. The report reads the same record and shows the answer alongside the public-data estimate. [Voice transport](../voice/README.md), [Call result and record](../src/engine/voiceCalls.ts), [Report](../src/components/Report.tsx)
+During the call, the voice service sends transcript updates to the inquiry panel. Once the call ends, PikaSite validates the response, matches each answer to a question, and saves it to the candidate. As soon as the save succeeds, the parcel pin and answer card on the map show the saved result and any questions still open. The report reads the same record and shows the reply alongside the public-data estimate. [Voice transport](../voice/README.md), [Call result and record](../src/engine/voiceCalls.ts), [Map update](../src/components/InquiryMapUpdates.tsx), [Report](../src/components/Report.tsx)
 
-![PikaSite shows the saved call reply under Differs from prediction.](screens/software-factory-call-result.png)
+![PikaSite’s Inzai map displays incoming call answers and turns the parcel pin green after the answers are saved.](screens/software-factory-map-update.gif)
 
-*Captured from PikaSite after saving a controlled call response.*
+*PikaSite’s Inzai map with test call data. The green parcel pin and Saved card appear when the answers are saved.*
 
-The browser test exercises this handoff and checks that the answer survives a reload. PikaSite currently uses LiveKit browser audio. Outbound dialing to public offices is planned. [Browser regression](../tests/inquiry-workflow.spec.ts)
+The browser test checks the live map update, the saved state after a successful write, and persistence after a reload. PikaSite currently uses LiveKit browser audio. Outbound dialing to public offices is planned. [Browser regression](../tests/inquiry-workflow.spec.ts)
 
 ## How it works
 
