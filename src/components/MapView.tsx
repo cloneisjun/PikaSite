@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { lazy, Suspense, forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import type { GeoJSONSource, Map as GLMap } from 'maplibre-gl'
 import { area, bbox, buffer, centroid, difference, featureCollection, pointOnFeature, polygon } from '@turf/turf'
@@ -10,12 +10,15 @@ import { equipmentEnvelopes, separationBands } from '../engine/layout'
 import { SCREENING } from '../config'
 import { DISCIPLINES, ROLE_LABELS, tr } from '../i18n'
 import { Icon } from './ui'
+const InquiryMapUpdates = lazy(() => import('./InquiryMapUpdates').then(module => ({ default: module.InquiryMapUpdates })))
+import type { InquiryMapUpdate } from '../engine/inquiryMap'
 import { disciplineGeometry, disciplineFigures } from './discipline'
 
 export type DrawMode = 'none' | 'polygon' | 'rectangle' | 'edit' | 'block'
 export type Layers = { flood: boolean; surge: boolean; tsunami: boolean; landslide: boolean; lines: boolean; substations: boolean; dc: boolean }
 export type MapHandle = { capture: () => Promise<string | null>; center: () => Position; focus: (site?: Site) => void; flyTo: (location: Position) => void; retryTiles: () => void }
 type Props = {
+  inquiryUpdate: InquiryMapUpdate | null
   view: string; onRegion: (region: string) => void; onJapan: () => void; onSample: (sample: Sample) => void
   editingLayout: boolean; onMoveModule: (id: string, to: Position, preview: boolean) => void; terrain?: TerrainStats
   site: Site | null; vertices: Position[]; mode: DrawMode; power: PowerData | null; evaluation: Evaluation | null
@@ -231,6 +234,8 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
   const latest = useRef(props)
   latest.current = props
   const [ready, setReady] = useState(false)
+  const [hiddenCall, setHiddenCall] = useState<string | null>(null)
+  const showInquiry = props.inquiryUpdate && (props.inquiryUpdate.live || hiddenCall !== props.inquiryUpdate.callId)
   const [tilted, setTilted] = useState(false)
   const [overview, setOverview] = useState(false)
   const [inspection, setInspection] = useState<LayoutProperties | null>(null)
@@ -434,6 +439,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       if (!container.current || container.current.clientWidth === previousWidth && container.current.clientHeight === previousHeight && (!overview || (notes?.clientHeight ?? 0) === previousNotesHeight)) return
       previousWidth = container.current.clientWidth; previousHeight = container.current.clientHeight; previousNotesHeight = notes?.clientHeight ?? 0
       map.resize()
+      if (latest.current.inquiryUpdate) return
       if (latest.current.view === 'japan') frameJapan(map, 0)
       else if (props.site && latest.current.mode === 'none') {
         const photo = latest.current.basemap === 'seamlessphoto'
@@ -709,7 +715,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     observer.observe(bottom); update()
     return () => observer.disconnect()
   }, [ready, props.discipline, hasEvaluation, props.lang])
-  return <section className="map-stage" aria-label={tr('mapLabel', props.lang)}>
+  return <section className={`map-stage ${showInquiry ? 'has-inquiry-update' : ''}`} aria-label={tr('mapLabel', props.lang)}>
     <div ref={container} className={`map-canvas ${overview ? 'overview' : ''} ${tilted ? '' : 'flat'}`} data-testid="map" />
     <button className="japan-control map-tool" onClick={props.onJapan}><Icon name="globe" size={16} />{tr('japanView', props.lang)}</button>
     {mapFailed && <div className="map-failed"><Icon name="hazards" size={32} /><p>{tr('mapError', props.lang)}</p></div>}
@@ -717,6 +723,8 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       <button className="map-tool" aria-label={tr(tilted ? 'switch2d' : 'switch3d', props.lang)} onClick={() => { if (mapRef.current && props.site) { if (mapRef.current.getPitch() <= 1) props.onAerial(); frame(mapRef.current, props.site, mapRef.current.getPitch() <= 1) } }}><Icon name="cube" />{tilted ? '2D' : '3D'}</button>
       <button className="map-tool icon-button" title={tr('focus', props.lang)} aria-label={tr('focus', props.lang)} onClick={() => { if (mapRef.current && props.site) { frame(mapRef.current, props.site, tilted, 850, undefined, props.basemap === 'seamlessphoto' ? 18.5 : 15); setOverview(false) } }}><Icon name="focus" /></button>
     </div>}
+    {ready && mapRef.current && props.site && props.inquiryUpdate && showInquiry && <Suspense fallback={null}><InquiryMapUpdates key={`${props.site.id}:${props.inquiryUpdate.callId}`} map={mapRef.current} site={props.site} update={props.inquiryUpdate} lang={props.lang} onHide={() => setHiddenCall(props.inquiryUpdate!.callId)} /></Suspense>}
+    {props.inquiryUpdate && !showInquiry && <button className="map-tool inquiry-map-reopen" onClick={() => setHiddenCall(null)}><Icon name="phone" size={14} />{props.lang === 'ja' ? '通話による地図の更新' : 'Call update on map'}</button>}
     <div className="map-bottom-stack">
     <div className="map-layer-notes">
       {props.basemap !== 'seamlessphoto' && <button className="cartographic-note" onClick={props.onAerial}>{tr(detailLimit ? 'maxDetailReached' : 'cartographicZoom', props.lang)}</button>}

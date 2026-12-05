@@ -9,9 +9,10 @@ import { COMPARISONS, hasRecordedAnswer, hasRecordedUtilityValues, isComparison,
 import { OfficeContact, RegulatorySources, SiteRuleChecks } from './InquirySources'
 import { Modal } from './ui'
 import { jstDate } from '../format'
+import type { InquiryMapUpdate } from '../engine/inquiryMap'
 
-type Props = { target: { id: string } | null; site: Site; result: Evaluation; assumptions: Assumptions; records: InquiryRecords; saved: SavedSite[]; lang: Lang; data: MunicipalData | null; sourceError: boolean; voiceAvailable: boolean; probeVoice: () => void; onSupplyDate: (date: string) => void; onChange: (id: string, record: InquiryRecord) => boolean }
-export function Inquiries({ target, site, result, assumptions, records, saved, lang, data, sourceError, voiceAvailable, probeVoice, onSupplyDate, onChange }: Props) {
+type Props = { target: { id: string } | null; site: Site; result: Evaluation; assumptions: Assumptions; records: InquiryRecords; saved: SavedSite[]; lang: Lang; data: MunicipalData | null; sourceError: boolean; voiceAvailable: boolean; probeVoice: () => void; onSupplyDate: (date: string) => void; onChange: (id: string, record: InquiryRecord) => boolean; onMapUpdate: (update: InquiryMapUpdate | null) => void }
+export function Inquiries({ target, site, result, assumptions, records, saved, lang, data, sourceError, voiceAvailable, probeVoice, onSupplyDate, onChange, onMapUpdate }: Props) {
   const [feedback, setFeedback] = useState('')
   useEffect(() => {
     if (!target) return
@@ -45,7 +46,7 @@ export function Inquiries({ target, site, result, assumptions, records, saved, l
       return <details className="inquiry-card" key={item.id} id={`inquiry-${item.id}`} data-testid={`inquiry-${item.id}`} open={item.id === 'fire'}>
         <summary><strong>{item.topic[lang]}</strong><span>{STATUS_LABELS[record.status][lang]}</span></summary>
         <p className="office-name">{item.office[lang]}</p>
-        <InquiryContact item={item} record={record} voiceAvailable={voiceAvailable} request={inquiryCallRequest(item, site, result, assumptions, lang)} script={inquiryDraft(item, site, result, assumptions, lang, true)} packet={stakeholderPacket(item, site, result, assumptions, lang)} site={site} result={result} requestedDate={assumptions.supplyDate} onRequestedDate={item.id === 'utility' ? onSupplyDate : undefined} lang={lang} onChange={next => onChange(item.id, next)} />
+        <InquiryContact onMapUpdate={onMapUpdate} item={item} record={record} voiceAvailable={voiceAvailable} request={inquiryCallRequest(item, site, result, assumptions, lang)} script={inquiryDraft(item, site, result, assumptions, lang, true)} packet={stakeholderPacket(item, site, result, assumptions, lang)} site={site} result={result} requestedDate={assumptions.supplyDate} onRequestedDate={item.id === 'utility' ? onSupplyDate : undefined} lang={lang} onChange={next => onChange(item.id, next)} />
         {item.official && <OfficeContact office={item.official} lang={lang} />}
         {!!item.relatedOffices?.length && <details><summary>{text('相談先候補（担当は要確認）', 'Possible consultation contacts — confirm responsibility')[lang]}</summary>{item.relatedOffices.map(office => <section key={office.id}><strong>{office.name} {office.division}</strong><OfficeContact office={office} lang={lang} /></section>)}</details>}
         {!isInzai(site) && <p className="small">{text('この自治体の連絡先は未収録です。', 'Contact not loaded for this municipality.')[lang]}</p>}

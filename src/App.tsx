@@ -22,6 +22,8 @@ import { useMunicipalData } from './components/useMunicipalData'
 import { useVoiceAvailability } from './components/useVoiceAvailability'
 import { AgentHome } from './components/AgentHome'
 import { hasRecordedAnswer } from './engine/inquiryAnswers'
+import { generateInquiries } from './engine/inquiries'
+import { latestMapCall, type InquiryMapUpdate } from './engine/inquiryMap'
 import { inquiryIds, inquiryProgress } from './engine/inquiryState'
 const Inquiries = lazy(() => import('./components/Inquiries').then(module => ({ default: module.Inquiries })))
 const AnswerLog = lazy(() => import('./components/Inquiries').then(module => ({ default: module.AnswerLog })))
@@ -37,6 +39,7 @@ export default function App() {
   const [lang, setLang] = useState(languagePreference.lang)
   const [agent, setAgent] = useState(() => location.hash === '#agent' || (!navigator.webdriver && location.hash !== '#map'))
   const [leftTab, setLeftTab] = useState<'sites' | 'layers'>('sites')
+  const [liveMapUpdate, setLiveMapUpdate] = useState<InquiryMapUpdate | null>(null)
   const [site, setSite] = useState<Site | null>(null)
   const [view, setView] = useState('japan')
   const [layout, setLayout] = useState<LayoutInput>({ option: 'A', rotation: 0, edited: false })
@@ -85,6 +88,8 @@ export default function App() {
   const municipal = useMunicipalData(site)
   const voice = useVoiceAvailability()
   const inquiryRecords = saved.find(s => s.site.id === site?.id)?.inquiries ?? {}
+  const mapUpdate = liveMapUpdate?.siteId === site?.id ? liveMapUpdate : site && result
+    ? latestMapCall(site.id, inquiryRecords, generateInquiries(site, result, assumptions, municipal.data)) : null
   const ids = result ? inquiryIds(result, assumptions) : []
   const pending = ids.filter(id => inquiryRecords[id]?.status !== 'answered' || !hasRecordedAnswer(inquiryRecords[id]))
   const progress = site && result ? inquiryProgress(ids.map(id => ({ id })), inquiryRecords, lang) : ''
@@ -262,7 +267,7 @@ export default function App() {
     invalidate(makeCustom(polygon)); setBoundaryEdited(true); setNotice(null)
   }
   const persist = (next: SavedSite[]) => {
-    try { writeSaved(next); setSaved(next); return true }
+    try { writeSaved(next); setSaved(next); setNotice(previous => previous === 'saveFailed' ? null : previous); return true }
     catch { setNotice('saveFailed'); return false }
   }
   const changeExternal = (enabled: boolean) => {
@@ -359,7 +364,7 @@ export default function App() {
         {notice && <div className={`toast ${notice === 'savedToast' ? 'success' : 'warning'}`} role="status"><Icon name={notice === 'savedToast' ? 'check' : 'info'} /><span>{tr(notice, lang)}</span>{notice === 'tileError' && <button className="text-button" onClick={() => { map.current?.retryTiles(); setNotice(null); if (site) void runEvaluation(site) }}>{tr('retry', lang)}</button>}<button className="icon-button" aria-label={tr('dismiss', lang)} onClick={() => setNotice(null)}><Icon name="close" size={14} /></button></div>}
         <div className="map-workspace">
         <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
-        <MapView ref={map} view={view} onRegion={chooseRegion} onJapan={japan} onSample={chooseSample} editingLayout={editingLayout} onMoveModule={(id, to, preview) => layoutAction({ type: 'move', id, to, snapToGrid: true }, preview)} terrain={evidence?.terrain} site={site} vertices={vertices} mode={mode} power={power} evaluation={result} lang={lang} layers={layers} basemap={basemap} discipline={discipline} setDiscipline={setDiscipline} assumptions={assumptions} flood={evidence?.hazards.flood} external={external} onAerial={() => setBasemap('seamlessphoto')} onClick={mapClick} onMoveVertex={editVertex} onCancel={() => { setMode('none'); setVertices([]); setNotice(null) }} onError={key => setNotice(previous => previous === key ? previous : key)} />
+        <MapView inquiryUpdate={mapUpdate} ref={map} view={view} onRegion={chooseRegion} onJapan={japan} onSample={chooseSample} editingLayout={editingLayout} onMoveModule={(id, to, preview) => layoutAction({ type: 'move', id, to, snapToGrid: true }, preview)} terrain={evidence?.terrain} site={site} vertices={vertices} mode={mode} power={power} evaluation={result} lang={lang} layers={layers} basemap={basemap} discipline={discipline} setDiscipline={setDiscipline} assumptions={assumptions} flood={evidence?.hazards.flood} external={external} onAerial={() => setBasemap('seamlessphoto')} onClick={mapClick} onMoveVertex={editVertex} onCancel={() => { setMode('none'); setVertices([]); setNotice(null) }} onError={key => setNotice(previous => previous === key ? previous : key)} />
         </Suspense>
         <div className="drawing-toolbar">
           <button className={`map-tool ${mode === 'block' ? 'active' : ''}`} aria-pressed={mode === 'block'} onClick={() => { setMode(mode === 'block' ? 'none' : 'block'); setBlockMessage(null); setNotice(null) }}><Icon name="pin" size={17} />{tr('pickBlock', lang)}</button>
@@ -390,7 +395,7 @@ export default function App() {
         {capturing && <div className="capture-status" role="status">{tr('snapshotLoading', lang)}</div>}
         </div>
       </div>
-      <EvaluationPanel pending={pending} inquiryProgress={progress} inquiries={target => site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries target={target} key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceAvailable={voice.available} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={<><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />
+      <EvaluationPanel pending={pending} inquiryProgress={progress} inquiries={target => site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries onMapUpdate={setLiveMapUpdate} target={target} key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceAvailable={voice.available} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={<><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />
     </div>
     <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
     {modal === 'assumptions' && <AssumptionsEditor values={assumptions} result={result} onChange={setAssumptions} onClose={() => setModal(null)} lang={lang} />}
