@@ -1,6 +1,6 @@
-<h1 align="center">PikaSite</h1>
+<h3 align="center">PikaSite</h3>
 
-<h2 align="center">Pick a site. See if it fits a <mark>data center</mark>.</h2>
+<h3 align="center">Pick a site. See if it fits a <mark>data center</mark>.</h3>
 
 <p align="center"><strong>English</strong> &middot; <a href="README.ja.md">日本語</a></p>
 
@@ -14,7 +14,7 @@
   <img src="docs/images/pikasite-banner.webp" alt="Pikachu overlooks an illustrated data center campus in rural Japan, with the candidate parcel outlined in amber." width="100%" />
 </p>
 
-<p align="center"><strong>Screen <mark>data center</mark> sites in Japan before you commit to the land.</strong></p>
+<h2 align="center">Screen <mark>data center</mark> sites in Japan before you commit to the land.</h2>
 
 Can the grid serve the site, and when? Which permits will you need? Is there enough water? The answers sit with the power utility, local authorities, and the water provider. Developers often have to call or email each office to find out.
 
