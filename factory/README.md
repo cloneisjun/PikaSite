@@ -1,6 +1,6 @@
 # PikaSite software factory
 
-This repository uses an AI-assisted change loop: **request → agent implementation → automated QA → human review → next request**. Clone is the coding agent. The repository's factory command automates QA and records evidence; it does not pretend to be an autonomous coding agent or auto-approve its own work.
+The user selected this factory scope on 2026-12-05: **request → agent implementation → automated QA → human review → next request**. Clone is the coding agent. The repository's factory command automates QA and records evidence; it does not pretend to be an autonomous coding agent or auto-approve its own work.
 
 The [hackathon brief](https://luma.com/tptokyo2026_c0mpiled15) asks for an AI agent-powered software factory that automates or reinvents one or more software lifecycle stages and develops a YC RFS product. PikaSite addresses the data center supply-chain theme. The demonstrable stages here are specification, AI-assisted implementation, QA and review handoff. Submission requires a 90-second video and GitHub URL, due 2026-12-05 20:30 JST.
 

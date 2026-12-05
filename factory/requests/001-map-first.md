@@ -23,4 +23,4 @@ Unit tests: all `src/**/*.test.ts`. Build: TypeScript plus the existing compress
 
 ## Review and next request
 
-The owner reviews the running UI before merging to `main`. Automatic merge is not part of this request. Later requests cover the capacity/date step, inquiry plan, team-phone call integration and answer-based results. Automatic deployment has not been selected yet.
+The owner reviews the running UI before merging to `main`. Automatic merge is not part of this request. Later requests cover the capacity/date step, inquiry plan, team-phone call integration and answer-based results. The user selected request → AI code change → automated tests → branch review as the factory scope. Automatic deployment is outside this iteration.
