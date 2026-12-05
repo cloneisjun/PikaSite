@@ -5,6 +5,8 @@ import { DEFAULTS, HAZARD_CATALOG } from './config'
 import { collectEvidence, dataUrl, loadPower, REGIONS, reverseAddress, samplePolygon, searchAddress, setExternalServices, SAMPLES } from './data'
 import { jstDate } from './format'
 import { evaluate, intersectZoning } from './engine/evaluate'
+import { evaluateOcean } from './engine/ocean'
+import { bathyStats } from './bathymetry'
 import { editLayout, validateLayout, type LayoutAction } from './engine/layout'
 import { pickBlock } from './engine/features'
 import { polygonFromVertices, rectangle } from './engine/geometry'
@@ -32,6 +34,7 @@ const FacilityEditor = lazy(() => import('./components/FacilityEditor').then(mod
 const AssumptionsEditor = lazy(() => import('./components/Assumptions').then(module => ({ default: module.AssumptionsEditor })))
 const Comparison = lazy(() => import('./components/Comparison').then(module => ({ default: module.Comparison })))
 const Report = lazy(() => import('./components/Report').then(module => ({ default: module.Report })))
+const SeabedView = lazy(() => import('./components/SeabedView').then(module => ({ default: module.SeabedView })))
 const MapView = lazy(() => import('./components/MapView').then(module => ({ default: module.MapView })))
 
 export default function App() {
@@ -62,7 +65,7 @@ export default function App() {
   const [basemap, setBasemap] = useState<'pale' | 'std' | 'seamlessphoto'>('pale')
   const [layers, setLayers] = useState<Layers>({ flood: false, surge: false, tsunami: false, landslide: false, lines: true, substations: true, dc: true })
   const [discipline, setDiscipline] = useState<Discipline>('all')
-  const [modal, setModal] = useState<'assumptions' | 'compare' | 'report' | 'sources' | 'answers' | null>(null)
+  const [modal, setModal] = useState<'assumptions' | 'compare' | 'report' | 'sources' | 'answers' | 'seabed' | null>(null)
   const [snapshot, setSnapshot] = useState<string | null>(null)
   const [capturing, setCapturing] = useState(false)
   const [reportTab, setReportTab] = useState<'report' | 'draft'>('report')
@@ -84,7 +87,7 @@ export default function App() {
   const request = useRef(0)
   const controller = useRef<AbortController | null>(null)
   const searchController = useRef<AbortController | null>(null)
-  const result = useMemo(() => site && evidence ? evaluate(site.polygon, assumptions, evidence, layout) : null, [site, assumptions, evidence, layout])
+  const result = useMemo(() => site && evidence ? site.ocean ? evaluateOcean(site.polygon, assumptions, evidence) : evaluate(site.polygon, assumptions, evidence, layout) : null, [site, assumptions, evidence, layout])
   const municipal = useMunicipalData(site)
   const voice = useVoiceAvailability()
   const inquiryRecords = saved.find(s => s.site.id === site?.id)?.inquiries ?? {}
@@ -121,7 +124,8 @@ export default function App() {
     setSite(next); setView('site'); setEvidence(null); setLoading(false); setNotice(null)
     setLayout({ option: 'A', rotation: 0, edited: false }); setLayoutReason(null); removedHalls.current = []
   }
-  const runEvaluation = async (next: Site, nextAssumptions?: Assumptions, allowLive = external) => {
+  const runEvaluation = async (initial: Site, nextAssumptions?: Assumptions, allowLive = external) => {
+    let next = initial
     controller.current?.abort()
     const abort = new AbortController()
     controller.current = abort
@@ -158,7 +162,15 @@ export default function App() {
     }
     try {
       const collected = await collectEvidence(next.polygon, stage => complete.add(stage), signal, allowLive, publish)
-      evaluate(next.polygon, nextAssumptions ?? assumptions, collected)
+      // A drawn parcel whose official DEM is (almost) all no-data / sea level is evaluated as an ocean site.
+      const t = collected.terrain
+      if (!next.ocean && next.id.startsWith('parcel-') && t.requested && (t.points ?? []).filter(p => p.elevation === null || p.elevation <= 1).length / t.requested >= .9) {
+        next = { ...next, ocean: true }
+        if (id === request.current) setSite(next)
+      }
+      if (next.ocean) collected.bathy = await Promise.race([bathyStats(next.polygon), new Promise<undefined>(resolve => setTimeout(resolve, 6000))])
+      if (next.ocean) evaluateOcean(next.polygon, nextAssumptions ?? assumptions, collected)
+      else evaluate(next.polygon, nextAssumptions ?? assumptions, collected)
       complete.add('fit')
       fast = !!collected.pending?.length || performance.now() - started >= 7500
       if (!fast) await presentation
@@ -177,8 +189,11 @@ export default function App() {
     setBasemap('seamlessphoto')
     const currentUse = sample.id === 'tama' ? text('現況は運動場。再開発・管理者の権利は未確認。', 'Existing sports ground; redevelopment / administrator rights unverified.')
       : sample.id === 'sagamihara' ? text('現況は駐車場。再開発・管理者の権利は未確認。', 'Existing parking ground; redevelopment / administrator rights unverified.') : text('現況利用・取得・所有権は未確認。', 'Current use / acquisition / ownership unverified.')
-    const next = { id: sample.id, name: text(sample.ja, sample.en), location: text(sample.locationJa, sample.locationEn), polygon: samplePolygon(sample),
-      boundaryBasis: text(`GSI航空写真とOSMの道路・地物に沿った例示ブロック。地籍・空き地の証明ではありません。${currentUse.ja}`, `${sample.boundaryBasis ?? 'Illustrative GSI aerial / OSM block, not cadastral.'} ${currentUse.en}`) }
+    const ocean = sample.kind === 'ocean'
+    const next: Site = { id: sample.id, name: text(sample.ja, sample.en), location: text(sample.locationJa, sample.locationEn), polygon: samplePolygon(sample),
+      ...(ocean ? { ocean: true } : {}),
+      boundaryBasis: ocean ? text('国土地理院の航空写真（z16）で響灘の防波堤の西側の開けた海面をなぞった例示区画。許可・測量・漁業権の調整済みの区域ではありません。', sample.boundaryBasis ?? '')
+        : text(`GSI航空写真とOSMの道路・地物に沿った例示ブロック。地籍・空き地の証明ではありません。${currentUse.ja}`, `${sample.boundaryBasis ?? 'Illustrative GSI aerial / OSM block, not cadastral.'} ${currentUse.en}`) }
     void runEvaluation(next, nextAssumptions)
   }
   const toggleLanguage = () => {
@@ -195,7 +210,7 @@ export default function App() {
     controller.current?.abort()
     const id = ++request.current
     setView(region); setSite(null); setEvidence(null); setLoading(false); setMode('none'); setVertices([]); setBasemap('pale'); setNotice(null); setBlockMessage(null)
-    const sample = SAMPLES.find(sample => sample.region === region)!
+    const sample = SAMPLES.find(sample => sample.region === region && sample.kind !== 'ocean')!
     loadPower(samplePolygon(sample), undefined, false).then(value => { if (request.current === id) setPower(value) })
   }
   const layoutAction = (action: LayoutAction, preview = false) => {
@@ -343,7 +358,7 @@ export default function App() {
           {leftTab === 'sites' ? <>
             <div className="section-label"><h3>{tr('samples', lang)}</h3><span className="mono tiny">{String(SAMPLES.length).padStart(2, '0')}</span></div><p className="sidebar-hint">{tr('sampleHint', lang)}</p>
             <p className="sidebar-hint">{tr('regionHint', lang)}</p>
-            <div className="sample-list">{REGIONS.map(region => <section className="region-group" key={region.id}><button className="region-list-heading" data-testid={`region-list-${region.id}`} onClick={() => chooseRegion(region.id)}>{region.name[lang]}<span>{SAMPLES.filter(s => s.region === region.id).length}</span></button>{SAMPLES.filter(s => s.region === region.id).map(sample => <button className={`sample-card ${site?.id === sample.id ? 'selected' : ''}`} key={sample.id} aria-label={sample[lang]} data-testid={`sample-${sample.id}`} onClick={() => chooseSample(sample)}><span><strong>{lang === 'ja' ? sample.ja.replace(/のサンプル区画$/, '') : sample.en}</strong><small>{tr('sampleCaption', lang)} · {lang === 'ja' ? sample.locationJa : sample.locationEn}</small></span><Icon name="chevron" size={13} /></button>)}</section>)}</div>
+            <div className="sample-list"><section className="region-group ocean-group"><div className="region-list-heading ocean-heading">{lang === 'ja' ? '海底データセンター（構想）' : 'Underwater DC (concept)'}<span className="ocean-badge">NEW</span></div>{SAMPLES.filter(s => s.kind === 'ocean').map(sample => <button className={`sample-card ocean-card ${site?.id === sample.id ? 'selected' : ''}`} key={sample.id} aria-label={sample[lang]} data-testid={`sample-${sample.id}`} onClick={() => chooseSample(sample)}><span><strong>{lang === 'ja' ? '響灘 沖合' : 'Hibikinada offshore'}</strong><small>{lang === 'ja' ? '海域サンプル · 北九州市 響灘' : 'Sea-area sample · Kitakyushu'}</small></span><Icon name="chevron" size={13} /></button>)}</section>{REGIONS.map(region => <section className="region-group" key={region.id}><button className="region-list-heading" data-testid={`region-list-${region.id}`} onClick={() => chooseRegion(region.id)}>{region.name[lang]}<span>{SAMPLES.filter(s => s.region === region.id && s.kind !== 'ocean').length}</span></button>{SAMPLES.filter(s => s.region === region.id && s.kind !== 'ocean').map(sample => <button className={`sample-card ${site?.id === sample.id ? 'selected' : ''}`} key={sample.id} aria-label={sample[lang]} data-testid={`sample-${sample.id}`} onClick={() => chooseSample(sample)}><span><strong>{lang === 'ja' ? sample.ja.replace(/のサンプル区画$/, '') : sample.en}</strong><small>{tr('sampleCaption', lang)} · {lang === 'ja' ? sample.locationJa : sample.locationEn}</small></span><Icon name="chevron" size={13} /></button>)}</section>)}</div>
             <p className="sample-disclaimer"><Icon name="info" size={13} />{tr('illustrative', lang)}</p>
             <div className="section-label saved-heading"><h3>{tr('saved', lang)}</h3><span className="mono tiny">{saved.length}</span></div>
             {saved.length ? <div className="saved-list">{saved.map(s => <button key={s.site.id} aria-label={`${tr('openSite', lang)} ${s.site.name[lang]} ${s.site.location[lang]}`} onClick={() => openSaved(s)}><span className={`status-dot ${s.evaluation.verdict}`} /><span>{s.site.name[lang]}<small>{s.site.location[lang]}</small></span><strong className="mono">{s.evaluation.score}</strong></button>)}</div> : <p className="sidebar-hint saved-empty">{tr('noSaved', lang)}</p>}
@@ -364,7 +379,7 @@ export default function App() {
         {notice && <div className={`toast ${notice === 'savedToast' ? 'success' : 'warning'}`} role="status"><Icon name={notice === 'savedToast' ? 'check' : 'info'} /><span>{tr(notice, lang)}</span>{notice === 'tileError' && <button className="text-button" onClick={() => { map.current?.retryTiles(); setNotice(null); if (site) void runEvaluation(site) }}>{tr('retry', lang)}</button>}<button className="icon-button" aria-label={tr('dismiss', lang)} onClick={() => setNotice(null)}><Icon name="close" size={14} /></button></div>}
         <div className="map-workspace">
         <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
-        <MapView inquiryUpdate={mapUpdate} ref={map} view={view} onRegion={chooseRegion} onJapan={japan} onSample={chooseSample} editingLayout={editingLayout} onMoveModule={(id, to, preview) => layoutAction({ type: 'move', id, to, snapToGrid: true }, preview)} terrain={evidence?.terrain} site={site} vertices={vertices} mode={mode} power={power} evaluation={result} lang={lang} layers={layers} basemap={basemap} discipline={discipline} setDiscipline={setDiscipline} assumptions={assumptions} flood={evidence?.hazards.flood} external={external} onAerial={() => setBasemap('seamlessphoto')} onClick={mapClick} onMoveVertex={editVertex} onCancel={() => { setMode('none'); setVertices([]); setNotice(null) }} onError={key => setNotice(previous => previous === key ? previous : key)} />
+        <MapView inquiryUpdate={mapUpdate} ref={map} onSeabed={() => setModal('seabed')} view={view} onRegion={chooseRegion} onJapan={japan} onSample={chooseSample} editingLayout={editingLayout} onMoveModule={(id, to, preview) => layoutAction({ type: 'move', id, to, snapToGrid: true }, preview)} terrain={evidence?.terrain} site={site} vertices={vertices} mode={mode} power={power} evaluation={result} lang={lang} layers={layers} basemap={basemap} discipline={discipline} setDiscipline={setDiscipline} assumptions={assumptions} flood={evidence?.hazards.flood} external={external} onAerial={() => setBasemap('seamlessphoto')} onClick={mapClick} onMoveVertex={editVertex} onCancel={() => { setMode('none'); setVertices([]); setNotice(null) }} onError={key => setNotice(previous => previous === key ? previous : key)} />
         </Suspense>
         <div className="drawing-toolbar">
           <button className={`map-tool ${mode === 'block' ? 'active' : ''}`} aria-pressed={mode === 'block'} onClick={() => { setMode(mode === 'block' ? 'none' : 'block'); setBlockMessage(null); setNotice(null) }}><Icon name="pin" size={17} />{tr('pickBlock', lang)}</button>
@@ -395,11 +410,12 @@ export default function App() {
         {capturing && <div className="capture-status" role="status">{tr('snapshotLoading', lang)}</div>}
         </div>
       </div>
-      <EvaluationPanel pending={pending} inquiryProgress={progress} inquiries={target => site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries onMapUpdate={setLiveMapUpdate} target={target} key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceAvailable={voice.available} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={<><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />
+      <EvaluationPanel pending={pending} inquiryProgress={progress} inquiries={target => site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries onMapUpdate={setLiveMapUpdate} target={target} key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceAvailable={voice.available} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={site?.ocean ? undefined : <><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />
     </div>
     <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
     {modal === 'assumptions' && <AssumptionsEditor values={assumptions} result={result} onChange={setAssumptions} onClose={() => setModal(null)} lang={lang} />}
     {modal === 'compare' && <RecoveryBoundary lang={lang} onClose={() => setModal(null)}><Comparison saved={saved} onOpen={openSaved} onRemove={id => { persist(saved.filter(s => s.site.id !== id)) }} onClose={() => setModal(null)} lang={lang} /></RecoveryBoundary>}
+    {modal === 'seabed' && site && result && <Modal title={lang === 'ja' ? `海底3Dビュー · ${site.name.ja}` : `Seabed 3D · ${site.name.en}`} lang={lang} className="seabed-dialog" onClose={() => setModal(null)}><Suspense fallback={<div className="seabed-status">…</div>}><SeabedView site={site} evaluation={result} lang={lang} /></Suspense></Modal>}
     {modal === 'report' && site && result && <Report inquiries={inquiryRecords} municipal={municipal.data} site={site} result={result} evidence={evidence} assumptions={assumptions} onChange={setAssumptions} snapshot={snapshot} lang={lang} initialTab={reportTab} external={external} onClose={() => setModal(null)} />}
     {modal === 'answers' && <AnswerLog saved={saved} lang={lang} onClose={() => setModal(null)} />}
     </Suspense>
