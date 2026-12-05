@@ -126,7 +126,7 @@ h1, h2, h3, p { margin: 0 }
 .flood-legend b { font-weight: 400 }
 .flood-legend .severe-bin b { font-weight: 650; color: #893b39 }
 .map-column { min-width: 0; min-height: 0; position: relative; background: #e7eeea; overflow: hidden; display: flex; flex-direction: column }
-.map-workspace { flex: 1; min-height: 0; position: relative; overflow: hidden }
+.map-workspace { flex: 1; min-height: 0; position: relative; overflow: hidden; container: map / inline-size }
 .map-stage, .map-canvas { position: absolute; inset: 0 }
 .japan-control { position: absolute; top: 18px; left: 20px; z-index: 2; background: white; border: 1px solid #a9c1b8; border-radius: 5px; box-shadow: 0 2px 8px #16372f20 }
 .national-coverage { position: absolute; left: 20px; right: 20px; top: 115px; font-size: 11px; padding: 5px 8px; background: #fffffff2; border-radius: 3px; pointer-events: none; line-height: 1.4 }
@@ -179,8 +179,7 @@ h1, h2, h3, p { margin: 0 }
 .map-canvas .maplibregl-ctrl-scale { font-family: "SFMono-Regular", monospace; font-size: 11px; background: #ffffffe6; border-width: 1px; color: #294147 }
 .map-canvas .maplibregl-ctrl-attrib { font-size: 11px; background: #fffffff0 }
 .map-canvas .maplibregl-ctrl-attrib-button { width: 20px; height: 20px }
-.parcel-tools { position: absolute; top: 100px; left: 20px; z-index: 6 }
-.map-workspace:has(.japan-control) .parcel-tools { top: 152px }
+.parcel-tools { position: absolute; top: 20px; left: 20px; z-index: 6 }
 .parcel-tools-toggle { border: 1px solid var(--line); box-shadow: 0 2px 8px #28251f18; min-height: 44px; padding: 10px 14px; font-size: 13px }
 .parcel-tools-toggle > svg:last-child { transform: rotate(90deg) }
 .parcel-tools-toggle[aria-expanded="true"] > svg:last-child { transform: rotate(-90deg) }
@@ -640,10 +639,15 @@ select { padding: 9px 28px 9px 9px; border: 1px solid #d1ddd6; border-radius: 4p
   .map-search .address-search { min-height: 56px; padding-left: 12px; gap: 8px }
   .map-search input { font-size: 16px }
   .search-submit { padding: 10px 13px }
-  .japan-control, .parcel-tools { left: 12px; top: 92px }
-  .map-workspace:has(.japan-control) .parcel-tools { top: 144px }
+  .japan-control { left: 12px; top: 92px }
+  .parcel-tools { left: 12px; top: 16px }
   .map-view-tools { top: 92px }
   .draw-instructions, .vertex-editor, .block-message, .live-osm-loading { top: 240px; left: 12px; max-width: calc(100% - 24px) }
+}
+/* Use the map's width, including when a result panel takes part of it. */
+@container map (max-width: 960px) {
+  .map-search { top: 80px }
+  .japan-control, .map-view-tools { top: 156px }
 }
 @media (min-width: 1400px) {
   .workspace-grid.has-site { grid-template-columns: minmax(0, 1fr) 402px }

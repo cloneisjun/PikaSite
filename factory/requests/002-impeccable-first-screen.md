@@ -14,6 +14,7 @@ Impeccable v4.13.1, source commit [`fd00b34ef636a3b69b82e500b18370664dc9274e`](h
 
 - P0: The full-width map and centered address search remain the first-screen focus.
 - P0: `Select parcel` is visible and clickable. Block, polygon and rectangle tools appear only after opening it. The selected mode is named; Escape cancels drawing and returns focus to its entry point.
+- P0: Owner correction: keep `Select parcel` at the map's upper-left corner, without shifting when the map reset appears. At narrower map widths, put search on a separate row to avoid overlap, including when the result panel is open.
 - P0: Region labels do not cover one another at 1440×900, 1280×800 or 390×844. Each label remains keyboard- and pointer-operable and opens its corresponding region.
 - P0: Search validation, provider errors, result selection, JA/EN, sample evaluation, candidate saving/comparison and map layers remain available.
 - P1: Sample counts and repeated first-screen sample instructions are removed. Samples remain accessible through Sites and region selection; necessary data attribution is preserved.
