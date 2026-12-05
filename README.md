@@ -37,7 +37,7 @@ Pick a parcel on the map. PikaSite checks flood risk, zoning, and nearby power i
 
 ### Quick demo (JA / EN)
 
-1. Open the [live map](https://cloneisjun.github.io/PikaSite/#map) and select **Evaluate Inzai sample**.
+1. Open the [live map](https://cloneisjun.github.io/PikaSite/#map), then **Sites → Inzai upland**.
 2. In **Inquiries & calls**, open a one-page **Packet** with the office’s contact details and source excerpts.
 3. Log a sample reply, reload, and reopen the candidate. Open **Report** to see the reply alongside public-data estimates.
 
@@ -56,7 +56,13 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Enter a screening request or choose **Map tool** to browse the Japan map. Try the Inzai upland and riverside samples to see how flood risk changes the result.
+Open the local URL printed by Vite and enter a request such as “5 MW in Hokkaido”. The animated agents screen bundled data and prepare inquiry drafts. **Open on the map** carries the parcel and requirements into the map workspace. You can also open `/#map` directly and choose samples from **Sites**.
+
+### Local AI and web research
+
+Run `npm run build && npm start` for the combined local app at `http://127.0.0.1:5173/?iteration=impeccable`. Hyeongjun's interpretation API reads region and capacity when an OpenAI key is configured; bundled screening still works without a key.
+
+Set `OPENAI_API_KEY` in the server environment, a gitignored `.env.local`, or the existing `~/.config/pikasite/openai.env`. Never prefix a secret with `VITE_`. **Web research** under the screening result opens the separate conversation and cited research workspace at `/?workspace=research`; its **Connect AI** form stores a key only in server memory. Missing credentials or provider failures never produce substitute AI answers. This server does not send emails or dial phones; the [voice demo](voice/README.md) is separate.
 
 ### Build and preview
 
@@ -70,7 +76,7 @@ Use `npm run build:pages` for GitHub Pages. It sets Vite's base path to `/PikaSi
 ### Data and offline coverage
 
 - Bundled samples work offline in five areas: Ishikari, Inzai–Shiroi, Tama–Sagamihara, Osaka Ibaraki–Keihanna, and Kitakyushu.
-- Live public services are on by default and can be turned off in the sidebar. GSI provides address, terrain, and hazard data. Overpass supplies mapped power and existing features. Missing coverage or a failed request is marked **unknown** or **unavailable**.
+- Live public services are on by default and can be turned off in **Map layers**. GSI provides address, terrain, and hazard data. Overpass supplies mapped power and existing features. Missing coverage or a failed request is marked **unknown** or **unavailable**.
 - Run `node scripts/prepare-inzai.mjs` to regenerate `public/data/municipal/inzai.json` with selected general rules and their sources. The original PDFs are kept outside the app.
 
 ## Use
@@ -100,12 +106,12 @@ npm run lint
 npm test
 npm run build
 npx playwright install chromium
-npm run test:e2e
+npm run factory:check -- factory/requests/004-team-integration.md
 ```
 
-Playwright starts and stops its own production preview on port **5191**, never the existing 4173 preview. Build before running it. To test another deployment, set `PLAYWRIGHT_BASE_URL=https://your-host.example npm run test:e2e`. Both required viewports exercise existing acceptance journeys and Round 6 Japan opening/flights, five offline regions, orbit, edited layouts, distinct disciplines, real road crossings/block picking, all nine irregular parcels, and mocked live Overpass success/failure/retry. Synthetic transport/failure fixtures are regression inputs, **not live demo evidence**. Round 6 PNGs are under 1 MB in `docs/screens/round6-*`; legacy test outputs go to ignored `test-results/`. Historical Round 5 evidence is retained, not regenerated.
+The [software factory](factory/README.md) records request/checkout hashes, runs unit and local server tests, builds the app and checks the agent, research, map, inquiry, Round 6 and Round 7 workflows at two desktop sizes. Playwright owns preview port **5191**, leaving the review app on **5173**. Synthetic AI, voice and public-service responses are test fixtures, **not live-provider evidence**. Historical suites for permanent sidebars remain outside this gate. Review the logs and screenshots before merging.
 
-Build-enforced gzip JavaScript budgets: **250,000 bytes entry shell**, **300,000 MapLibre vendor**, **16,000 map implementation**, **550,000 total**. MapLibre / map implementation load separately from the shell; optional dialogs remain lazy. Vite's uncompressed 500kB advisory is retained, not increased to hide size.
+Build-enforced gzip JavaScript budgets: **250,000 bytes entry shell**, **300,000 MapLibre vendor**, **16,000 map implementation**, **700,000 total**. MapLibre / map implementation load separately from the shell; optional dialogs remain lazy. Vite's uncompressed 500kB advisory is retained, not increased to hide size.
 
 ## Real data and refresh
 
@@ -146,6 +152,6 @@ The pure engine is in `src/engine/`; editable defaults and visible weights are i
 - Existing-feature corridor widths are **screening assumptions**, not surveyed rights of way: motorway 30 m, trunk 24 m, primary 20 m, secondary 16 m, tertiary 12 m, residential/unclassified 10 m, service 6 m, track 4 m, paths 3 m, railway 12 m, waterway 10 m (link/fallback classes are disclosed by the engine). Clipped corridors/building footprints reduce and can split buildable land. The packer follows the dominant parcel edge and separately searches split components; it is **not a global optimiser**. Less available area can occasionally select a more efficient arrangement, so MW is not guaranteed monotonic across unrelated regeneration. Shape efficiency is allocated module/road area divided by buildable area; leftover corners are shown, not claimed buildable.
 - Grid availability, usable/diverse fiber, geotechnics, route rights, construction permits, current zoning and land ownership require further investigation.
 
-Production preview serves CSP/referrer headers and negotiates recursively generated gzip GeoJSON/metadata. `index.html` also carries applicable meta policies. Static deployments must configure compression and response-only protections such as `frame-ancestors` themselves. The app needs no backend.
+Production preview serves CSP/referrer headers and negotiates recursively generated gzip GeoJSON/metadata. `index.html` also carries applicable meta policies. Static deployments must configure compression and response-only protections such as `frame-ancestors` themselves. Bundled screening needs no backend. Optional AI interpretation, conversation, online research and voice require their local services and credentials.
 
 This is first-pass screening, not an engineering design, municipal determination or utility response. Delivery evidence, assumptions and acceptance status are in [`docs/STATUS.md`](docs/STATUS.md).

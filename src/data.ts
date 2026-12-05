@@ -11,11 +11,11 @@ import { SCREENING } from './config'
 
 export const SAMPLES: Sample[] = sampleData
 export const REGIONS = [
-  { id: 'ishikari', center: [141.3, 43.194], name: text('石狩 / 北海道', 'Ishikari / Hokkaido') },
-  { id: 'inzai', center: [140.133, 35.811], name: text('印西・白井 / 千葉', 'Inzai–Shiroi / Chiba') },
-  { id: 'tama', center: [139.421, 35.617], name: text('多摩・相模原', 'Tama–Sagamihara') },
-  { id: 'osaka', center: [135.55, 34.854], name: text('茨木・京阪奈 / 大阪', 'Osaka Ibaraki–Keihanna') },
-  { id: 'kitakyushu', center: [130.785, 33.945], name: text('北九州 / 響灘', 'Kitakyushu / Hibikinada') },
+  { id: 'ishikari', center: [141.3, 43.194], name: text('石狩 / 北海道', 'Ishikari / Hokkaido'), shortName: text('石狩', 'Ishikari') },
+  { id: 'inzai', center: [140.133, 35.811], name: text('印西・白井 / 千葉', 'Inzai–Shiroi / Chiba'), shortName: text('印西', 'Inzai') },
+  { id: 'tama', center: [139.421, 35.617], name: text('多摩・相模原', 'Tama–Sagamihara'), shortName: text('多摩', 'Tama') },
+  { id: 'osaka', center: [135.55, 34.854], name: text('茨木・京阪奈 / 大阪', 'Osaka Ibaraki–Keihanna'), shortName: text('大阪', 'Osaka') },
+  { id: 'kitakyushu', center: [130.785, 33.945], name: text('北九州 / 響灘', 'Kitakyushu / Hibikinada'), shortName: text('北九州', 'Kitakyushu') },
 ]
 export const samplePolygon = (sample: Sample): Feature<Polygon> => {
   if (!sample.coordinates) throw new Error(`Missing illustrative boundary: ${sample.id}`)

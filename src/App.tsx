@@ -10,15 +10,16 @@ import { bathyStats } from './bathymetry'
 import { editLayout, validateLayout, type LayoutAction } from './engine/layout'
 import { pickBlock } from './engine/features'
 import { polygonFromVertices, rectangle } from './engine/geometry'
-import { tr } from './i18n'
+import { sampleShortName, tr } from './i18n'
 import type { UiKey } from './i18n'
 import { clearLocalSiteData, readExternalServices, readLanguage, readSaved, writeExternalServices, writeLanguage, writeSaved } from './storage'
 import type { Assumptions, Discipline, Evidence, InquiryRecord, LayoutInput, PowerData, Sample, SavedSite, Site, Text } from './types'
 import { text } from './types'
 import { FLOOD_LEGEND } from './engine/raster'
 import type { DrawMode, Layers, MapHandle } from './components/MapView'
+import { PikaAvatar } from './components/PikaAvatar'
 import { EvaluationPanel } from './components/EvaluationPanel'
-import { CoordinateField, Icon, Modal, RecoveryBoundary } from './components/ui'
+import { CoordinateField, Icon, Modal, RecoveryBoundary, Tip } from './components/ui'
 const LayoutEditor = lazy(() => import('./components/LayoutEditor').then(module => ({ default: module.LayoutEditor })))
 import { useMunicipalData } from './components/useMunicipalData'
 import { useVoiceAvailability } from './components/useVoiceAvailability'
@@ -40,11 +41,15 @@ const MapView = lazy(() => import('./components/MapView').then(module => ({ defa
 export default function App() {
   const [languagePreference] = useState(readLanguage)
   const [lang, setLang] = useState(languagePreference.lang)
-  const [agent, setAgent] = useState(() => location.hash === '#agent' || (!navigator.webdriver && location.hash !== '#map'))
+  const [agent, setAgent] = useState(() => location.hash === '#agent' || (new URLSearchParams(location.search).get('workspace') !== 'map' && location.hash !== '#map'))
   const [leftTab, setLeftTab] = useState<'sites' | 'layers'>('sites')
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [parcelToolsOpen, setParcelToolsOpen] = useState(false)
+  const parcelToolsToggle = useRef<HTMLButtonElement>(null)
   const [liveMapUpdate, setLiveMapUpdate] = useState<InquiryMapUpdate | null>(null)
   const [site, setSite] = useState<Site | null>(null)
-  const [view, setView] = useState('japan')
+  const [initialFocus] = useState(() => { const raw = new URLSearchParams(location.search).get('focus')?.split(',').map(Number); return raw?.length === 2 && raw.every(Number.isFinite) && Math.abs(raw[0]) <= 180 && Math.abs(raw[1]) <= 85 ? raw as [number, number] : undefined })
+  const [view, setView] = useState(initialFocus ? 'research' : 'japan')
   const [layout, setLayout] = useState<LayoutInput>({ option: 'A', rotation: 0, edited: false })
   const [editingLayout, setEditingLayout] = useState(false)
   const [layoutReason, setLayoutReason] = useState<Text | null>(null)
@@ -110,13 +115,24 @@ export default function App() {
   }, [initialStorage.error, externalPreference.error, languagePreference.error])
   useEffect(() => () => { controller.current?.abort(); searchController.current?.abort() }, [])
   useEffect(() => {
-    if (mode === 'none' || modal) return
+    if ((mode === 'none' && !parcelToolsOpen) || modal || drawerOpen) return
     const cancel = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); setMode('none'); setVertices([]); setNotice(null) }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        if (parcelToolsOpen) setParcelToolsOpen(false)
+        else { setMode('none'); setVertices([]); setNotice(null) }
+        parcelToolsToggle.current?.focus()
+      }
     }
     document.addEventListener('keydown', cancel)
     return () => document.removeEventListener('keydown', cancel)
-  }, [mode, modal])
+  }, [mode, modal, drawerOpen, parcelToolsOpen])
+
+  const chooseDrawMode = (next: DrawMode) => {
+    setMode(mode === next ? 'none' : next)
+    setVertices([]); setBlockMessage(null); setNotice(null); setParcelToolsOpen(false)
+    parcelToolsToggle.current?.focus()
+  }
 
   const invalidate = (next: Site) => {
     controller.current?.abort()
@@ -183,6 +199,8 @@ export default function App() {
     } finally { fast = true; if (id === request.current) setLoading(false) }
   }
   const chooseSample = (sample: Sample, nextAssumptions?: Assumptions) => {
+    setDrawerOpen(false)
+    setParcelToolsOpen(false)
     setModal(null)
     setBoundaryEdited(false)
     setLayout({ option: 'A', rotation: 0, edited: false }); setLayoutReason(null); setEditingLayout(false); removedHalls.current = []
@@ -202,11 +220,15 @@ export default function App() {
     try { writeLanguage(next) } catch { setNotice('languageSaveFailed') }
   }
   const japan = () => {
+    setParcelToolsOpen(false)
+    map.current?.resetJapan()
     controller.current?.abort(); request.current++
     setView('japan'); setSite(null); setEvidence(null); setLoading(false); setMode('none'); setVertices([]); setBasemap('pale')
     setEditingLayout(false); setBlockMessage(null); setLayoutReason(null); setDiscipline('all')
   }
   const chooseRegion = (region: string) => {
+    setDrawerOpen(false)
+    setParcelToolsOpen(false)
     controller.current?.abort()
     const id = ++request.current
     setView(region); setSite(null); setEvidence(null); setLoading(false); setMode('none'); setVertices([]); setBasemap('pale'); setNotice(null); setBlockMessage(null)
@@ -309,6 +331,8 @@ export default function App() {
     setAssumptions(next); setLayout({ option: 'A', rotation: 0, edited: false }); removedHalls.current = []; setLayoutReason(null)
   }
   const openSaved = (savedSite: SavedSite) => {
+    setDrawerOpen(false)
+    setParcelToolsOpen(false)
     setModal(null)
     setLayout(savedSite.layout ?? { option: 'A', rotation: 0, edited: false })
     setBasemap('seamlessphoto')
@@ -346,48 +370,60 @@ export default function App() {
   ] satisfies { href: string; label: UiKey }[]
   return <main className="app-shell">
     {agent && <AgentHome lang={lang} onLang={toggleLanguage} onSkip={() => setAgent(false)} onOpenSite={(sample, next) => { setAgent(false); setAssumptions(next); chooseSample(sample, next) }} />}
-    <header className="app-header" inert={agent || undefined}><a className="brand" href="#" onClick={event => event.preventDefault()} aria-label="PikaSite"><span className="brand-symbol"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13Z" stroke="currentColor" strokeWidth="1.5" /><path d="m9 12 7-4 7 4v8l-7 4-7-4Z" fill="currentColor" opacity=".8" /><path d="m10 16 4 4 8-8" stroke="var(--header)" strokeWidth="2" /></svg></span><strong>PikaSite<span> /</span></strong></a><span className="header-tagline">{tr('tagline', lang)}</span><div className="header-actions"><button className="header-button" data-testid="open-agent" onClick={() => setAgent(true)}><Icon name="search" />{lang === 'ja' ? 'エージェント' : 'Agent'}</button><span className="public-data"><span />{tr(external ? 'externalDataStatus' : 'dataStatus', lang)}</span><button className="header-button" onClick={() => setModal('assumptions')}><Icon name="settings" />{tr('assumptions', lang)}</button><button className="header-button compare-header" onClick={() => setModal('compare')}><Icon name="compare" />{tr('compare', lang)}<span className="count-badge">{saved.length}</span></button><button className="language-toggle" aria-label={lang === 'ja' ? 'Switch to English' : '日本語に切り替え'} onClick={toggleLanguage}><Icon name="globe" size={15} /><span className={lang === 'ja' ? 'active' : ''}>JA</span><span className="language-separator">/</span><span className={lang === 'en' ? 'active' : ''}>EN</span></button></div></header>
-    <div className="workspace-grid" inert={agent || undefined}>
+    <header className="app-header" inert={agent || undefined} style={agent ? { display: 'none' } : undefined}><a className="brand" href={import.meta.env.BASE_URL} aria-label="PikaSite"><PikaAvatar /><strong>PikaSite</strong></a><nav className="workspace-nav" aria-label={lang === 'ja' ? 'ワークスペース' : 'Workspace'}><button data-testid="open-sites" aria-expanded={drawerOpen && leftTab === 'sites'} onClick={() => { setLeftTab('sites'); setParcelToolsOpen(false); setDrawerOpen(true) }}><Icon name="pin" size={17} />{tr('sites', lang)}</button><button data-testid="open-layers" aria-expanded={drawerOpen && leftTab === 'layers'} onClick={() => { setLeftTab('layers'); setParcelToolsOpen(false); setDrawerOpen(true) }}><Icon name="layers" size={17} />{tr('layers', lang)}</button></nav><div className="header-actions"><span className={`public-data ${external ? 'live' : ''}`} title={tr(external ? 'externalSummary' : 'bundledOnly', lang)}><span />{tr(external ? 'externalDataStatus' : 'dataStatus', lang)}</span><button className="back-to-pika" data-testid="open-agent" onClick={() => setAgent(true)}>{lang === 'ja' ? 'エージェント' : 'Agent'}</button><button className="language-toggle" aria-label={lang === 'ja' ? 'Switch to English' : '日本語に切り替え'} onClick={() => {
+      const next = lang === 'ja' ? 'en' : 'ja'
+      setLang(next)
+      try { writeLanguage(next) } catch { setNotice('languageSaveFailed') }
+    }}><Icon name="globe" size={15} /><span className={lang === 'ja' ? 'active' : ''}>JA</span><span className="language-separator">/</span><span className={lang === 'en' ? 'active' : ''}>EN</span></button></div></header>
+    <div className={`workspace-grid ${site ? 'has-site' : 'map-first'}`} inert={agent || undefined} style={agent ? { display: 'none' } : undefined}>
+      {drawerOpen && <Modal title={tr(leftTab === 'sites' ? 'sites' : 'layers', lang)} lang={lang} onClose={() => setDrawerOpen(false)} className="site-drawer">
       <aside className="sidebar">
-        <div className="sidebar-heading"><span className="eyebrow">{tr('workspace', lang)}</span><h2>{tr('screening', lang)}</h2><button className="text-button" onClick={() => setModal('answers')}>{lang === 'ja' ? '社内回答ログ' : 'Workspace answer log'}</button></div>
-        <form className="address-search" onSubmit={search}><Icon name="search" size={16} /><input placeholder={tr('search', lang)} aria-label={tr('search', lang)} value={query} onChange={event => { setQuery(event.target.value); if (!event.target.value) { searchController.current?.abort(); setAddresses([]); setSearchState('idle') } else if (event.target.value.trim() && searchState === 'invalid') setSearchState('idle') }} /><button type="submit" className="icon-button" aria-label={tr('searchButton', lang)} disabled={searchState === 'loading'}><Icon name="arrow" size={15} /></button></form>
-        {searchState !== 'idle' && <p className={`search-message ${searchState === 'error' || searchState === 'invalid' ? 'error-text' : ''}`} role="status">{tr(searchState === 'loading' ? 'searching' : searchState === 'empty' ? 'searchEmpty' : searchState === 'invalid' ? 'searchRequired' : 'searchError', lang)}</p>}
-        {addresses.length > 0 && <div className="address-results">{addresses.map((address, i) => <button key={i} onClick={() => { map.current?.flyTo(address.geometry.coordinates); setAddresses([]); setMode('rectangle') }}><Icon name="pin" size={14} />{address.properties.title}</button>)}</div>}
         <div className="tabs sidebar-tabs"><button className={leftTab === 'sites' ? 'active' : ''} onClick={() => setLeftTab('sites')}><Icon name="pin" size={15} />{tr('sites', lang)}</button><button className={leftTab === 'layers' ? 'active' : ''} onClick={() => setLeftTab('layers')}><Icon name="layers" size={15} />{tr('layers', lang)}</button></div>
         <div className="sidebar-scroll">
           {leftTab === 'sites' ? <>
-            <div className="section-label"><h3>{tr('samples', lang)}</h3><span className="mono tiny">{String(SAMPLES.length).padStart(2, '0')}</span></div><p className="sidebar-hint">{tr('sampleHint', lang)}</p>
-            <p className="sidebar-hint">{tr('regionHint', lang)}</p>
-            <div className="sample-list"><section className="region-group ocean-group"><div className="region-list-heading ocean-heading">{lang === 'ja' ? '海底データセンター（構想）' : 'Underwater DC (concept)'}<span className="ocean-badge">NEW</span></div>{SAMPLES.filter(s => s.kind === 'ocean').map(sample => <button className={`sample-card ocean-card ${site?.id === sample.id ? 'selected' : ''}`} key={sample.id} aria-label={sample[lang]} data-testid={`sample-${sample.id}`} onClick={() => chooseSample(sample)}><span><strong>{lang === 'ja' ? '響灘 沖合' : 'Hibikinada offshore'}</strong><small>{lang === 'ja' ? '海域サンプル · 北九州市 響灘' : 'Sea-area sample · Kitakyushu'}</small></span><Icon name="chevron" size={13} /></button>)}</section>{REGIONS.map(region => <section className="region-group" key={region.id}><button className="region-list-heading" data-testid={`region-list-${region.id}`} onClick={() => chooseRegion(region.id)}>{region.name[lang]}<span>{SAMPLES.filter(s => s.region === region.id && s.kind !== 'ocean').length}</span></button>{SAMPLES.filter(s => s.region === region.id && s.kind !== 'ocean').map(sample => <button className={`sample-card ${site?.id === sample.id ? 'selected' : ''}`} key={sample.id} aria-label={sample[lang]} data-testid={`sample-${sample.id}`} onClick={() => chooseSample(sample)}><span><strong>{lang === 'ja' ? sample.ja.replace(/のサンプル区画$/, '') : sample.en}</strong><small>{tr('sampleCaption', lang)} · {lang === 'ja' ? sample.locationJa : sample.locationEn}</small></span><Icon name="chevron" size={13} /></button>)}</section>)}</div>
-            <p className="sample-disclaimer"><Icon name="info" size={13} />{tr('illustrative', lang)}</p>
+            <div className="section-label"><h3>{tr('samples', lang)}</h3><Tip label={tr('aboutSamples', lang)} placement="end"><p>{tr('regionHint', lang)}</p><p>{tr('illustrative', lang)}</p></Tip></div>
+            <div className="sample-list"><section className="region-group ocean-group"><div className="region-list-heading ocean-heading">{lang === 'ja' ? '海底データセンター（構想）' : 'Underwater DC (concept)'}<span className="ocean-badge">NEW</span></div>{SAMPLES.filter(s => s.kind === 'ocean').map(sample => <button className={`sample-card ocean-card ${site?.id === sample.id ? 'selected' : ''}`} key={sample.id} aria-label={sample[lang]} data-testid={`sample-${sample.id}`} onClick={() => chooseSample(sample)}><span><strong>{lang === 'ja' ? '響灘 沖合' : 'Hibikinada offshore'}</strong><small>{lang === 'ja' ? '海域サンプル · 北九州市 響灘' : 'Sea-area sample · Kitakyushu'}</small></span><Icon name="chevron" size={13} /></button>)}</section>{REGIONS.map(region => <section className="region-group" key={region.id}><button className="region-list-heading" data-testid={`region-list-${region.id}`} title={tr('regionHint', lang)} onClick={() => chooseRegion(region.id)}>{region.name[lang]}<span>{SAMPLES.filter(s => s.region === region.id && s.kind !== 'ocean').length}</span></button>{SAMPLES.filter(s => s.region === region.id && s.kind !== 'ocean').map(sample => <button className={`sample-card ${site?.id === sample.id ? 'selected' : ''}`} key={sample.id} aria-label={sample[lang]} data-testid={`sample-${sample.id}`} onClick={() => chooseSample(sample)}><span><strong>{sampleShortName(sample, lang)}</strong><small>{lang === 'ja' ? sample.locationJa : sample.locationEn}</small></span><Icon name="chevron" size={13} /></button>)}</section>)}</div>
             <div className="section-label saved-heading"><h3>{tr('saved', lang)}</h3><span className="mono tiny">{saved.length}</span></div>
             {saved.length ? <div className="saved-list">{saved.map(s => <button key={s.site.id} aria-label={`${tr('openSite', lang)} ${s.site.name[lang]} ${s.site.location[lang]}`} onClick={() => openSaved(s)}><span className={`status-dot ${s.evaluation.verdict}`} /><span>{s.site.name[lang]}<small>{s.site.location[lang]}</small></span><strong className="mono">{s.evaluation.score}</strong></button>)}</div> : <p className="sidebar-hint saved-empty">{tr('noSaved', lang)}</p>}
           </> : <>
-            <div className="section-label"><h3>{tr('basemap', lang)}</h3></div><div className="basemap-options">{(['pale', 'std', 'seamlessphoto'] as const).map(key => <button className={basemap === key ? 'selected' : ''} key={key} aria-pressed={basemap === key} onClick={() => setBasemap(key)}><span className={`basemap-preview ${key}`} /><span>{tr(key, lang)}</span></button>)}</div><p className="sidebar-hint">{tr('aerialFallback', lang)}</p>
+            <div className="section-label"><h3>{tr('basemap', lang)}</h3><Tip label={tr('aboutBasemap', lang)} placement="end" className="basemap-note">{tr('aerialFallback', lang)}</Tip></div><div className="basemap-options">{(['pale', 'std', 'seamlessphoto'] as const).map(key => <button className={basemap === key ? 'selected' : ''} key={key} aria-pressed={basemap === key} onClick={() => setBasemap(key)}><span className={`basemap-preview ${key}`} /><span>{tr(key, lang)}</span></button>)}</div>
             <div className="layer-list">{(Object.keys(layers) as (keyof Layers)[]).map(key => <div key={key}><label className="layer-row"><span className={`layer-swatch ${key}`} /><span>{tr(key === 'landslide' ? 'landslide' : key === 'substations' ? 'substations' : key, lang)}</span><input type="checkbox" checked={layers[key]} onChange={event => setLayers(previous => ({ ...previous, [key]: event.target.checked }))} /><span className="switch" /></label>
               {key === 'lines' && layers.lines && <div className="line-legend"><span><i style={{ background: '#9b5b98' }} />≥154kV</span><span><i style={{ background: '#ac7121' }} />≥66kV</span><span><i style={{ background: '#718a8d' }} />&lt;66kV</span><span><i style={{ background: '#9ca5ac' }} />{tr('voltageUnknown', lang)}</span></div>}
-              {(['flood', 'surge', 'tsunami'].includes(key) && layers[key]) && <div className="depth-legends"><p className="small">{tr('depthPalette', lang)}</p><div className="flood-legend">{FLOOD_LEGEND.filter((_, index) => ![0, 2].includes(index)).map(bin => <span key={bin.rgb.join(',')} className={bin.lower >= 3 ? 'severe-bin' : ''}><i style={{ background: `rgb(${bin.rgb.join(',')})` }} /><b className="mono">{bin.upper === null ? '≥20' : `${bin.lower}–${bin.upper}`} m</b></span>)}</div><details><summary>{tr('alternatePalette', lang)}</summary><div className="flood-legend">{FLOOD_LEGEND.filter((_, index) => [0, 2].includes(index)).map(bin => <span key={bin.rgb.join(',')}><i style={{ background: `rgb(${bin.rgb.join(',')})` }} /><b className="mono">{bin.lower}–{bin.upper} m</b></span>)}</div></details><p className="small">{tr('coastalThresholds', lang)}</p></div>}
+              {(['flood', 'surge', 'tsunami'].includes(key) && layers[key]) && <div className="depth-legends"><div className="legend-caption"><span>{tr('depthPalette', lang)}</span><Tip label={tr('aboutHazards', lang)} placement="end"><p>{tr('coastalThresholds', lang)}</p><p>{tr('hazardLegend', lang)}</p></Tip></div><div className="flood-legend">{FLOOD_LEGEND.filter((_, index) => ![0, 2].includes(index)).map(bin => <span key={bin.rgb.join(',')} className={bin.lower >= 3 ? 'severe-bin' : ''}><i style={{ background: `rgb(${bin.rgb.join(',')})` }} /><b className="mono">{bin.upper === null ? '≥20' : `${bin.lower}–${bin.upper}`} m</b></span>)}</div><details><summary>{tr('alternatePalette', lang)}</summary><div className="flood-legend">{FLOOD_LEGEND.filter((_, index) => [0, 2].includes(index)).map(bin => <span key={bin.rgb.join(',')}><i style={{ background: `rgb(${bin.rgb.join(',')})` }} /><b className="mono">{bin.lower}–{bin.upper} m</b></span>)}</div></details></div>}
               {key === 'landslide' && layers.landslide && <div className="line-legend"><span><i style={{ background: '#f4d45a', height: 7 }} /><i style={{ background: '#df5948', height: 7 }} />{tr('warningZone', lang)}</span></div>}
-              {key === 'dc' && layers.dc && <p className="sidebar-hint">{tr('dcUncommissioned', lang)}</p>}
-            </div>)}</div><p className="sidebar-hint">{tr('hazardLegend', lang)}</p>
+              {key === 'dc' && layers.dc && <div className="line-legend" title={tr('dcUncommissioned', lang)}><span><i className="dc-dot" />{tr('dcExisting', lang)}</span><span><i className="dc-dot other" />{tr('dcOther', lang)}</span></div>}
+            </div>)}</div>{layers.landslide && !layers.flood && !layers.surge && !layers.tsunami && <p className="sidebar-hint">{tr('hazardLegend', lang)}</p>}
           </>}
         </div>
-        <div className="privacy-disclosure"><label><input type="checkbox" checked={external} onChange={event => changeExternal(event.target.checked)} />{tr('externalServices', lang)}</label><details><summary>{tr('externalSummary', lang)}</summary><p>{tr('externalNotice', lang)}</p></details>{!external && <p>{tr('bundledOnly', lang)}</p>}</div>
-        <div className="sidebar-footer"><button className="text-button" onClick={() => setModal('sources')}><Icon name="layers" size={15} />{tr('dataSources', lang)}<Icon name="arrow" size={13} /></button><span className="tiny mono">GSI / OSM / MLIT · {jstDate(power?.retrievedAt, lang)} JST</span></div>
-      </aside>
-      <div className="map-column">
-        {notice && <div className={`toast ${notice === 'savedToast' ? 'success' : 'warning'}`} role="status"><Icon name={notice === 'savedToast' ? 'check' : 'info'} /><span>{tr(notice, lang)}</span>{notice === 'tileError' && <button className="text-button" onClick={() => { map.current?.retryTiles(); setNotice(null); if (site) void runEvaluation(site) }}>{tr('retry', lang)}</button>}<button className="icon-button" aria-label={tr('dismiss', lang)} onClick={() => setNotice(null)}><Icon name="close" size={14} /></button></div>}
-        <div className="map-workspace">
-        <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
-        <MapView inquiryUpdate={mapUpdate} ref={map} onSeabed={() => setModal('seabed')} view={view} onRegion={chooseRegion} onJapan={japan} onSample={chooseSample} editingLayout={editingLayout} onMoveModule={(id, to, preview) => layoutAction({ type: 'move', id, to, snapToGrid: true }, preview)} terrain={evidence?.terrain} site={site} vertices={vertices} mode={mode} power={power} evaluation={result} lang={lang} layers={layers} basemap={basemap} discipline={discipline} setDiscipline={setDiscipline} assumptions={assumptions} flood={evidence?.hazards.flood} external={external} onAerial={() => setBasemap('seamlessphoto')} onClick={mapClick} onMoveVertex={editVertex} onCancel={() => { setMode('none'); setVertices([]); setNotice(null) }} onError={key => setNotice(previous => previous === key ? previous : key)} />
-        </Suspense>
-        <div className="drawing-toolbar">
-          <button className={`map-tool ${mode === 'block' ? 'active' : ''}`} aria-pressed={mode === 'block'} onClick={() => { setMode(mode === 'block' ? 'none' : 'block'); setBlockMessage(null); setNotice(null) }}><Icon name="pin" size={17} />{tr('pickBlock', lang)}</button>
-          <button className={`map-tool ${mode === 'polygon' ? 'active' : ''}`} aria-pressed={mode === 'polygon'} onClick={() => { setMode(mode === 'polygon' ? 'none' : 'polygon'); setVertices([]); setNotice(null) }}><Icon name="draw" size={17} />{tr('draw', lang)}</button>
-          <button className={`map-tool ${mode === 'rectangle' ? 'active' : ''}`} aria-pressed={mode === 'rectangle'} onClick={() => { setMode(mode === 'rectangle' ? 'none' : 'rectangle'); setVertices([]); setNotice(null) }}><Icon name="rectangle" size={17} />{tr('rectangle', lang)}</button>
-          {site && <button className={`map-tool icon-button ${mode === 'edit' ? 'active' : ''}`} aria-label={tr('edit', lang)} title={tr('edit', lang)} aria-pressed={mode === 'edit'} onClick={() => setMode(mode === 'edit' ? 'none' : 'edit')}><Icon name="edit" size={17} /></button>}
+<div className="drawer-actions"><button className="text-button" onClick={() => { setDrawerOpen(false); setModal('assumptions') }}><Icon name="settings" />{tr('assumptions', lang)}</button><button className="text-button" onClick={() => { setDrawerOpen(false); setModal('compare') }}><Icon name="compare" />{tr('compare', lang)} ({saved.length})</button></div>
+        <div className="sidebar-footer">
+          <div className="privacy-disclosure"><label><input type="checkbox" checked={external} onChange={event => changeExternal(event.target.checked)} />{tr('externalServices', lang)}</label><Tip label={tr('aboutExternal', lang)} placement="up end">{external ? <><p><b>{tr('externalSummary', lang)}</b></p><p>{tr('externalNotice', lang)}</p></> : <p>{tr('bundledOnly', lang)}</p>}</Tip></div>
+          <button className="text-button" onClick={() => { setDrawerOpen(false); setModal('answers') }}><Icon name="report" size={15} />{lang === 'ja' ? '社内回答ログ' : 'Workspace answer log'}<Icon name="arrow" size={13} /></button>
+          <button className="text-button" title={`GSI / OSM / MLIT · ${jstDate(power?.retrievedAt, lang)} JST`} onClick={() => { setDrawerOpen(false); setModal('sources') }}><Icon name="layers" size={15} />{tr('dataSources', lang)}<Icon name="arrow" size={13} /></button>
         </div>
-        <p className="national-coverage">{tr('nationwideCoverage', lang)}</p>
+      </aside>
+      </Modal>}
+      <div className="map-column">
+        {notice && <div className={`toast ${notice === 'savedToast' ? 'success' : 'warning'}`} role="status"><Icon name={notice === 'savedToast' ? 'check' : 'info'} /><span>{tr(notice, lang)}</span>{notice === 'enableForSearch' && <button className="text-button" onClick={() => { setLeftTab('layers'); setParcelToolsOpen(false); setDrawerOpen(true); setNotice(null) }}>{tr('searchSettings', lang)}</button>}{notice === 'tileError' && <button className="text-button" onClick={() => { map.current?.retryTiles(); setNotice(null); if (site) void runEvaluation(site) }}>{tr('retry', lang)}</button>}<button className="icon-button" aria-label={tr('dismiss', lang)} onClick={() => setNotice(null)}><Icon name="close" size={14} /></button></div>}
+        <div className="map-workspace">
+        <div className="map-search">
+        <form className="address-search" role="search" onSubmit={search}><Icon name="search" size={22} /><input placeholder={tr('search', lang)} aria-label={tr('search', lang)} value={query} onChange={event => { setQuery(event.target.value); if (!event.target.value) { searchController.current?.abort(); setAddresses([]); setSearchState('idle') } else if (event.target.value.trim() && searchState === 'invalid') setSearchState('idle') }} /><button type="submit" className="search-submit" aria-label={tr('searchButton', lang)} disabled={searchState === 'loading'}>{tr('searchButton', lang)}</button></form>
+        {searchState !== 'idle' && <p className={`search-message ${searchState === 'error' || searchState === 'invalid' ? 'error-text' : ''}`} role="status">{tr(searchState === 'loading' ? 'searching' : searchState === 'empty' ? 'searchEmpty' : searchState === 'invalid' ? 'searchRequired' : 'searchError', lang)}</p>}
+        {addresses.length > 0 && <div className="address-results">{addresses.map((address, i) => <button key={i} onClick={() => { map.current?.flyTo(address.geometry.coordinates); setAddresses([]); setVertices([]); setParcelToolsOpen(false); setMode('rectangle') }}><Icon name="pin" size={14} />{address.properties.title}</button>)}</div>}
+        </div>
+        <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
+        {!agent && <MapView onSeabed={() => setModal('seabed')} inquiryUpdate={mapUpdate} initialFocus={initialFocus} ref={map} view={view} onRegion={chooseRegion} onSample={chooseSample} editingLayout={editingLayout} onMoveModule={(id, to, preview) => layoutAction({ type: 'move', id, to, snapToGrid: true }, preview)} terrain={evidence?.terrain} site={site} vertices={vertices} mode={mode} power={power} evaluation={result} lang={lang} layers={layers} basemap={basemap} discipline={discipline} setDiscipline={setDiscipline} assumptions={assumptions} flood={evidence?.hazards.flood} external={external} onAerial={() => setBasemap('seamlessphoto')} onClick={mapClick} onMoveVertex={editVertex} onCancel={() => { setMode('none'); setVertices([]); setNotice(null) }} onError={key => setNotice(previous => previous === key ? previous : key)} />}
+        </Suspense>
+        <div className="parcel-tools" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setParcelToolsOpen(false) }}>
+          <span className="hover-tip japan-tip"><button className="map-tool" aria-label={tr('japanView', lang)} aria-describedby="national-coverage" onClick={japan}><Icon name="globe" size={16} />{tr('japanShort', lang)}</button><span id="national-coverage" role="tooltip" className="tip-bubble national-coverage">{tr('nationwideCoverage', lang)}</span></span>
+          <button ref={parcelToolsToggle} className={`map-tool parcel-tools-toggle ${mode !== 'none' ? 'active' : ''}`} aria-expanded={parcelToolsOpen} aria-controls="parcel-tools-options" onClick={() => setParcelToolsOpen(open => !open)}><Icon name="draw" size={17} />{tr(mode === 'block' ? 'pickBlock' : mode === 'polygon' ? 'draw' : mode === 'rectangle' ? 'rectangle' : mode === 'edit' ? 'edit' : 'parcelTools', lang)}<Icon name="chevron" size={14} /></button>
+          {parcelToolsOpen && <div className="drawing-toolbar" id="parcel-tools-options" role="group" aria-label={tr('parcelTools', lang)}>
+          <button className={`map-tool ${mode === 'block' ? 'active' : ''}`} aria-pressed={mode === 'block'} onClick={() => chooseDrawMode('block')}><Icon name="pin" size={17} />{tr('pickBlock', lang)}</button>
+          <button className={`map-tool ${mode === 'polygon' ? 'active' : ''}`} aria-pressed={mode === 'polygon'} onClick={() => chooseDrawMode('polygon')}><Icon name="draw" size={17} />{tr('draw', lang)}</button>
+          <button className={`map-tool ${mode === 'rectangle' ? 'active' : ''}`} aria-pressed={mode === 'rectangle'} onClick={() => chooseDrawMode('rectangle')}><Icon name="rectangle" size={17} />{tr('rectangle', lang)}</button>
+          {site && <button className={`map-tool ${mode === 'edit' ? 'active' : ''}`} aria-pressed={mode === 'edit'} onClick={() => chooseDrawMode('edit')}><Icon name="edit" size={17} />{tr('edit', lang)}</button>}
+          </div>}
+        </div>
         {(mode === 'block' || blockLoading || blockMessage && mode !== 'polygon' && mode !== 'edit') && <div className="block-message" role="status">{blockLoading ? tr('blockLoading', lang) : blockMessage?.[lang] ?? tr('pickBlockHint', lang)}</div>}
         {(mode === 'polygon' || mode === 'rectangle') && <div className="draw-instructions">{blockMessage && <p className="block-message inline-block-message" role="status">{blockMessage[lang]}</p>}<p>{tr(mode === 'polygon' ? 'drawHint' : 'rectangleHint', lang)}</p>{mode === 'polygon' ? <><div className="draw-live"><span>{tr('liveArea', lang)}</span><strong className="mono">{drawnArea === null ? '—' : drawnArea.toFixed(2)} ha</strong><span className="tiny">{vertices.length} {tr(vertices.length === 1 ? 'vertexSingular' : 'vertices', lang)}</span></div><div className="draw-actions"><button className="button secondary small-button" disabled={!vertices.length} onClick={() => setVertices(previous => previous.slice(0, -1))}>{tr('undo', lang)}</button><button className="button primary small-button" disabled={vertices.length < 3} onClick={finishDrawing}>{tr('finish', lang)}<Icon name="check" size={15} /></button></div><button className="text-button center-vertex" onClick={() => map.current && mapClick(map.current.center())}>{tr('addCenter', lang)}</button></> : <><label className="rectangle-input">{tr('rectangleArea', lang)}<input type="number" value={rectangleInput} min={.1} max={100} step={.1} required aria-invalid={!rectangleValid} onChange={event => {
           setRectangleInput(event.target.value)
@@ -410,7 +446,7 @@ export default function App() {
         {capturing && <div className="capture-status" role="status">{tr('snapshotLoading', lang)}</div>}
         </div>
       </div>
-      <EvaluationPanel pending={pending} inquiryProgress={progress} inquiries={target => site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries onMapUpdate={setLiveMapUpdate} target={target} key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceAvailable={voice.available} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={site?.ocean ? undefined : <><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />
+{site && <EvaluationPanel pending={pending} inquiryProgress={progress} inquiries={target => site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries onMapUpdate={setLiveMapUpdate} target={target} key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceAvailable={voice.available} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={site?.ocean ? undefined : <><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setDrawerOpen(true); setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />}
     </div>
     <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
     {modal === 'assumptions' && <AssumptionsEditor values={assumptions} result={result} onChange={setAssumptions} onClose={() => setModal(null)} lang={lang} />}

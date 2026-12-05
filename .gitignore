@@ -4,6 +4,9 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 .DS_Store
+.env
+.env.*
+!.env.example
 
 # reviewer scratch (large)
 reviews/round*/*/
@@ -12,6 +15,12 @@ research/inzai/docs/
 research/inzai/.tools/
 research/inzai/*.log
 .round6-*
+
+# Local software factory evidence (uploaded as CI artifacts, not source)
+factory/runs/
+
+# Local Impeccable critique archives
+.impeccable/critique/
 voice/.venv/
 voice/node_modules/
 voice/calls/

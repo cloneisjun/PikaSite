@@ -35,7 +35,7 @@
 .inquiry-map-card footer > span { max-width: 100%; overflow-wrap: anywhere; }
 .inquiry-map-card footer button { margin-left: auto; color: #386854; font-size: 10px; }
 .map-stage.has-inquiry-update .discipline-card, .map-stage.has-inquiry-update .discipline-legend, .map-stage.has-inquiry-update .map-layer-notes, .map-stage.has-inquiry-update .orbit-hint { display: none; }
-.map-workspace:has(.has-inquiry-update) .drawing-toolbar, .map-workspace:has(.has-inquiry-update) .national-coverage, .has-inquiry-update .camera-controls, .has-inquiry-update .orbit-controls { display: none; }
+.map-workspace:has(.has-inquiry-update) .map-search, .map-workspace:has(.has-inquiry-update) .drawing-toolbar, .map-workspace:has(.has-inquiry-update) .national-coverage, .has-inquiry-update .camera-controls, .has-inquiry-update .orbit-controls { display: none; }
 .dialog.inquiry-call-dock { position: fixed; inset: 64px 0 0 auto; width: 382px; max-width: 100%; height: calc(100dvh - 64px); max-height: none; margin: 0; border-radius: 0; border: 0; border-left: 1px solid #d7dfd7; box-shadow: -4px 0 20px #16322812; background: #fffdf8; }
 .dialog.inquiry-call-dock::backdrop { background: transparent; backdrop-filter: none; }
 .inquiry-call-dock .dialog-heading { padding: 20px; background: #fffdf8; }
