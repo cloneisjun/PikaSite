@@ -1,12 +1,13 @@
 import type { Feature, FeatureCollection, Geometry, Polygon, Position } from 'geojson'
+import type tileLayers from '../shared/tile-layers.json'
 
 export type Lang = 'ja' | 'en'
 export type Text = { ja: string; en: string }
 export const text = (ja: string, en: string): Text => ({ ja, en })
 export type Verdict = 'pass' | 'caution' | 'fail' | 'unknown'
 export type Confidence = 'measured' | 'estimated' | 'unknown'
-export type Site = { id: string; name: Text; location: Text; polygon: Feature<Polygon> }
-export type Sample = { id: string; region: string; center: number[]; width: number; height: number; ja: string; en: string; locationJa: string; locationEn: string }
+export type Site = { id: string; name: Text; location: Text; polygon: Feature<Polygon>; boundaryBasis?: Text }
+export type Sample = { id: string; region: string; center: number[]; width: number; height: number; ja: string; en: string; locationJa: string; locationEn: string; coordinates?: Position[]; rings?: Position[][]; boundaryBasis?: string; roadCrossing?: boolean }
 export type Assumptions = {
   minAreaHa: number
   maxPowerKm: number
@@ -40,8 +41,8 @@ export type Assumptions = {
 export type AssetProperties = Record<string, unknown> & { power?: string; voltage?: string; name?: string; operator?: string; highway?: string }
 export type Assets = FeatureCollection<Geometry, AssetProperties>
 export type UtilityArea = 'kanto' | 'kansai' | 'chubu' | 'hokkaido' | 'kyushu'
-export type Region = { id: string; utilityArea?: UtilityArea; bbox: number[]; file: string; roadFiles?: { file: string; bbox: number[] }[]; retrievedAt: string; osmBase: string; counts: Record<string, number>; endpoint: string }
-export type PowerData = { assets: Assets; region?: Region; retrievedAt: string; state: 'bundled' | 'live' | 'unavailable'; reason?: Text; roadsUnknown?: boolean; roadsPending?: boolean; roadReason?: Text }
+export type Region = { id: string; utilityArea?: UtilityArea; bbox: number[]; file: string; roadFiles?: { file: string; bbox: number[] }[]; featureFiles?: { file: string; bbox: number[]; retrievedAt: string }[]; retrievedAt: string; osmBase: string; counts: Record<string, number>; endpoint: string }
+export type PowerData = { assets: Assets; region?: Region; retrievedAt: string; state: 'bundled' | 'live' | 'unavailable'; reason?: Text; roadsUnknown?: boolean; roadsPending?: boolean; roadReason?: Text; featuresUnknown?: boolean; featureReason?: Text }
 export type TileRecord = { url: string; status: number; retrievedAt: string; path?: string; error?: string }
 export type TileManifest = { retrievedAt: string; catalog: string; tiles: Record<string, TileRecord> }
 export type PixelSample = { rgba?: ArrayLike<number>; status: 'ok' | 'outside' | 'error' }
@@ -65,6 +66,7 @@ export type RasterStats = {
 }
 export type TerrainPoint = { x: number; y: number; elevation: number | null }
 export type TerrainStats = {
+  points?: (TerrainPoint & { location: Position })[]
   noData?: number
   mean: number | null
   relief: number | null
@@ -75,7 +77,7 @@ export type TerrainStats = {
   urls: string[]
   retrievedAt: string
 }
-export type HazardKey = 'flood' | 'surge' | 'tsunami' | 'debris' | 'steep' | 'landslip'
+export type HazardKey = keyof typeof tileLayers.hazards
 export type ZoningData = { features: FeatureCollection; retrievedAt: string; vintage: string; source: string; reason?: Text }
 export type Evidence = { power: PowerData; hazards: Record<HazardKey, RasterStats>; terrain: TerrainStats; zoning: ZoningData; sampledAt: string; pending?: string[] }
 export type Metric = {
@@ -98,7 +100,7 @@ export type Metric = {
 }
 export type CategoryKey = 'power' | 'hazards' | 'site' | 'regulation' | 'surroundings' | 'connectivity'
 export type Category = { id: CategoryKey; score: number; weight: number; verdict: Verdict; metrics: Metric[] }
-export type Nearest = { name: string; id: string; km: number; voltage: number | null; voltages?: number[]; maxVoltage?: number | null; coordinates: Position; operator?: string }
+export type Nearest = { name: string; id: string; km: number; voltage: number | null; voltages?: number[]; maxVoltage?: number | null; coordinates: Position; operator?: string; outsideGuide?: boolean }
 export type Discipline = 'all' | 'power' | 'cooling' | 'building' | 'civil' | 'access'
 export type LayoutProperties = { id: string; role: 'hall' | 'substation' | 'generator' | 'cooling' | 'admin' | 'road'; discipline: Discipline; height: number; color: string; units?: number }
 export type FindingCode = 'no-fit' | 'flood' | 'surge' | 'tsunami' | 'landslide' | 'area' | 'residential' | 'grid-unconfirmed' | 'hazards-insufficient' | 'land-unverified' | 'grading-unverified' | 'zoning-unknown' | 'pending'
@@ -123,6 +125,22 @@ export type TestFit = {
   equipmentLimitMw: number
   requiredParcel: Feature<Polygon> | null
   platformWarning?: Text
+  accessWarning?: Text
+  edited?: boolean
+  option?: 'A' | 'B' | 'C'
+  shapeEfficiency?: number
+  buildable?: Feature<Polygon | import('geojson').MultiPolygon> | null
+}
+export type LayoutInput = { option: 'A' | 'B' | 'C'; rotation: number; features?: TestFit['features']; edited: boolean }
+export type ExistingFeatures = {
+  state: 'known' | 'unknown'
+  crossings: { id: string; kind: 'road' | 'railway' | 'waterway'; class: string; lengthM: number; widthM: number }[]
+  buildings: Assets
+  buildingAreaM2: number
+  corridorAreaM2: number
+  corridors: Feature<Polygon | import('geojson').MultiPolygon> | null
+  available: Feature<Polygon | import('geojson').MultiPolygon> | null
+  reason?: Text
 }
 export type Evaluation = {
   score: number
@@ -140,5 +158,7 @@ export type Evaluation = {
   evidenceWarnings: Finding[]
   areaM2: number
   evaluatedAt: string
+  existing?: ExistingFeatures
+  nearestRoad?: Nearest | null
 }
-export type SavedSite = { site: Site; assumptions: Assumptions; evaluation: Evaluation; savedAt: string }
+export type SavedSite = { site: Site; assumptions: Assumptions; evaluation: Evaluation; savedAt: string; layout?: LayoutInput }

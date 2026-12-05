@@ -5,12 +5,25 @@ import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 const securityHeaders = {
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https://cyberjapandata.gsi.go.jp https://disaportaldata.gsi.go.jp https://msearch.gsi.go.jp https://mreversegeocoder.gsi.go.jp https://overpass-api.de; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https://cyberjapandata.gsi.go.jp https://disaportaldata.gsi.go.jp https://msearch.gsi.go.jp https://mreversegeocoder.gsi.go.jp https://overpass-api.de https://overpass.kumi.systems; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
 }
 
 export default defineConfig({
   plugins: [react(), {
+    name: 'javascript-budgets',
+    generateBundle(_options, bundle) {
+      let total = 0
+      for (const file of Object.values(bundle)) {
+        if (file.type !== 'chunk') continue
+        const bytes = gzipSync(file.code).length
+        total += bytes
+        const limit = file.isEntry ? 250000 : file.name === 'maplibre' ? 300000 : file.name === 'MapView' ? 16000 : Infinity
+        if (bytes > limit) this.error(`${file.name} exceeds its gzip budget: ${bytes} > ${limit} bytes`)
+      }
+      if (total > 550000) this.error(`Total JavaScript exceeds its gzip budget: ${total} > 550000 bytes`)
+    },
+  }, {
     name: 'compressed-public-data',
     async writeBundle(options) {
       const directory = join(options.dir ?? 'dist', 'data')
@@ -27,7 +40,7 @@ export default defineConfig({
       server.middlewares.use(async (request, response, next) => {
         for (const [header, value] of Object.entries(securityHeaders)) response.setHeader(header, value)
         const path = request.url?.split('?')[0]
-        if (!path || !/^\/data\/(?:roads\/)?[a-z0-9-]+\.(geo)?json$/.test(path)) return next()
+        if (!path || !/^\/data\/(?:(?:roads|features)\/)?[a-z0-9-]+\.(geo)?json$/.test(path)) return next()
         response.setHeader('Vary', 'Accept-Encoding')
         if (!request.headers['accept-encoding']?.includes('gzip')) return next()
         try {
@@ -44,5 +57,10 @@ export default defineConfig({
   }],
   preview: { headers: securityHeaders },
   server: { headers: securityHeaders },
+  build: {
+    rollupOptions: {
+      output: { manualChunks: { maplibre: ['maplibre-gl'] } },
+    },
+  },
   test: { include: ['src/**/*.test.ts'] },
 })

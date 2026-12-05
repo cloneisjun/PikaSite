@@ -40,12 +40,15 @@ export function Report({ site, result, evidence, assumptions, onChange, snapshot
     { title: tr('zoningSource', lang), url: ZONING_CATALOG, date: evidence?.zoning.retrievedAt },
   ]
   return <Modal title={tr('reportTitle', lang)} lang={lang} onClose={onClose} className="report-dialog">
-    <div className="report-toolbar no-print"><div className="tabs"><button className={tab === 'report' ? 'active' : ''} onClick={() => setTab('report')}><Icon name="report" />{tr('report', lang)}</button><button className={tab === 'draft' ? 'active' : ''} onClick={() => setTab('draft')}><Icon name="power" />{tr('draft', lang)}</button></div>{tab === 'report' ? <button className="button primary small-button" onClick={() => window.print()}><Icon name="print" />{tr('print', lang)}</button> : <button className="button primary small-button" disabled={fit.itMw <= 0} onClick={copy}><Icon name="copy" />{tr('copy', lang)}</button>}</div>
+    <div className="report-toolbar no-print"><div className="tabs"><button className={tab === 'report' ? 'active' : ''} onClick={() => setTab('report')}><Icon name="report" />{tr('report', lang)}</button><button className={tab === 'draft' ? 'active' : ''} onClick={() => setTab('draft')}><Icon name="power" />{tr('draft', lang)}</button></div>{tab === 'report' ? <button className="button primary small-button" onClick={() => window.print()}><Icon name="print" />{tr('print', lang)}</button> : <button className="button primary small-button" disabled={fit.itMw <= 0} onClick={copy}><Icon name="copy" />{tr('copy', lang)}</button>}
+      {tab === 'draft' && (copiedDraft !== null || copyError) && <p role="status" className={`copy-feedback ${copyError ? 'error-text' : 'success-text'}`}>{tr(copyError ? 'copyFailed' : copiedDraft === draft ? 'copied' : 'draftUpdated', lang)}</p>}
+    </div>
     <div className={tab === 'report' ? 'report-document' : 'report-document print-only'}>
       <article className="report-page">
         <div className="report-brand"><strong>SiteCheck<span> / {tr('summary', lang)}</span></strong><span className="mono">{jstDate(result.evaluatedAt, lang)} JST · 01 / 02</span></div>
         <p className="report-kicker">{tr('reportTitle', lang)}</p><h1>{site.name[lang]}</h1><p className="report-location">{site.location[lang]} · {coordinates(centroid(site.polygon).geometry.coordinates, lang)} · {(result.areaM2 / 10000).toFixed(2)} ha</p>
-        <div className="report-summary"><div><span className={`badge ${result.verdict}`}>{VERDICTS[result.verdict][lang]}</span><strong className="report-score mono">{result.score}<small>/100</small></strong></div><div><span>{tr('capacity', lang)}</span><strong className="mono">{fit.itMw.toFixed(1)} MW</strong></div><div><span>{tr('receiving', lang)}</span><strong className="mono">{fit.mva.toFixed(1)} MVA</strong></div><div><span>{tr('completeness', lang)}</span><strong className="mono">{result.completeness}%</strong></div></div>
+        {site.boundaryBasis && <p className="report-small">{site.boundaryBasis[lang]}</p>}
+        <div className="report-summary"><div><span className={`badge ${result.verdict}`}>{VERDICTS[result.verdict][lang]}</span><strong className="report-score mono">{result.score}<small>/100</small></strong></div><div><span>{tr(result.knockouts.length ? 'blockedCapacity' : 'capacity', lang)}</span><strong className="mono">{fit.itMw.toFixed(1)} MW</strong></div><div><span>{tr('receiving', lang)}</span><strong className="mono">{fit.mva.toFixed(1)} MVA</strong></div><div><span>{tr('completeness', lang)}</span><strong className="mono">{result.completeness}%</strong></div></div>
         {result.knockouts.length > 0 && <div className="report-hero-blocker">{result.knockouts.map((reason, i) => <p key={i}>{(reason.summary ?? reason)[lang]}</p>)}<b>{tr('scoreOverridden', lang)}</b></div>}
         <div className="report-warning-summary">{result.evidenceWarnings.map((reason, i) => <p className="report-evidence-warning" key={i}>{(reason.summary ?? reason)[lang]}</p>)}</div>
         {snapshot ? <figure className="report-map" data-site-id={site.id}><img src={snapshot} alt={tr('reportMap', lang)} /><figcaption>{tr('gsiSource', lang)} · {tr('hazardSource', lang)} · © OpenStreetMap contributors</figcaption></figure> : <div className="notice warning">{tr('mapSnapshotError', lang)}</div>}
@@ -55,11 +58,11 @@ export function Report({ site, result, evidence, assumptions, onChange, snapshot
       </article>
       <article className="report-page">
         <div className="report-brand"><strong>SiteCheck<span> / {tr('method', lang)}</span></strong><span className="mono">02 / 02</span></div>
-        <h2>{tr('layout', lang)}</h2>
+        <h2>{tr('layout', lang)} · {tr(fit.edited ? 'editedLayout' : 'generatedLayout', lang)}</h2>
         <div className="report-fit-grid">{[
           [tr('hallFloorArea', lang), `${fit.floorAreaM2.toFixed(0)} m²`],
           [tr('footprint', lang), `${fit.footprintM2.toFixed(0)} m²`],
-          [tr('capacity', lang), `${fit.itMw.toFixed(2)} MW`],
+          [tr(result.knockouts.length ? 'blockedCapacity' : 'capacity', lang), `${fit.itMw.toFixed(2)} MW`],
           [tr('receiving', lang), `${fit.mva.toFixed(2)} MVA`],
           [tr('voltage', lang), fit.voltage],
           [tr('transformers', lang), `${fit.transformers} × ${assumptions.transformerMva} MVA`],
@@ -71,6 +74,8 @@ export function Report({ site, result, evidence, assumptions, onChange, snapshot
         <p className={fit.platformWarning ? 'report-evidence-warning' : 'report-small'}>{fit.platformWarning?.[lang] ?? tr('terrainAssumption', lang)}</p>
         <p className="report-small">{tr('reportFitMethod', lang)}</p>
         <p className="report-small">{tr('emergencyUnknown', lang)}</p>
+        <p className="report-small">{tr('coolingUnknown', lang)}</p>
+        <p className="report-small">{fit.accessWarning?.[lang] ?? tr('accessHint', lang)}</p>
         <h2>{tr('assumptions', lang)}</h2>
         <div className="report-assumptions">{ASSUMPTION_FIELDS.map(field => <div key={field.key}><span>{field.label[lang]}</span><strong className="mono">{assumptions[field.key]} {field.unit}</strong></div>)}</div>
         <p className="report-small report-plan">{tr('supplyDate', lang)}: {assumptions.supplyDate || tr('unspecified', lang)} · {tr('phasing', lang)}: {plan.summary || tr('unspecified', lang)}</p>
@@ -83,6 +88,6 @@ export function Report({ site, result, evidence, assumptions, onChange, snapshot
     </div>
     {tab === 'draft' && <div className="draft-content no-print"><div className="notice info"><Icon name="info" /><p>{tr(addressState === 'ok' ? 'locationVerified' : 'draftHint', lang)}</p></div>
       <details className="draft-input-editor"><summary>{tr('draftInputs', lang)}</summary><div className="consultation-inputs"><label>{tr('supplyDate', lang)}<input type="date" value={assumptions.supplyDate} onChange={event => onChange({ ...assumptions, supplyDate: event.target.value })} /></label><label>{tr('phasing', lang)}<textarea rows={2} placeholder={tr('phasingPlaceholder', lang)} value={assumptions.phasing} onChange={event => onChange({ ...assumptions, phasing: event.target.value })} /></label></div></details>
-      <p className={`small ${addressState === 'error' ? 'error-text' : 'muted'}`} role="status">{addressState === 'loading' ? tr('reverseLoading', lang) : addressState === 'error' ? tr('reverseError', lang) : addressState === 'ok' ? address : tr('locationUnverified', lang)}</p><button className="button secondary small-button" disabled={!external || addressState === 'loading'} onClick={() => { setAddressState('loading'); setLookup(value => value + 1) }}>{tr('lookupLocation', lang)}</button>{!external && <p className="small">{tr('bundledOnly', lang)}</p>}<textarea className="draft-text" value={draft} readOnly aria-label={tr('draft', lang)} />{(copiedDraft !== null || copyError) && <p role="status" className={copyError ? 'error-text' : 'success-text'}>{tr(copyError ? 'copyFailed' : copiedDraft === draft ? 'copied' : 'draftUpdated', lang)}</p>}</div>}
+      <p className={`small ${addressState === 'error' ? 'error-text' : 'muted'}`} role="status">{addressState === 'loading' ? tr('reverseLoading', lang) : addressState === 'error' ? tr('reverseError', lang) : addressState === 'ok' ? address : tr('locationUnverified', lang)}</p><button className="button secondary small-button" disabled={!external || addressState === 'loading'} onClick={() => { setAddress(null); setAddressState('loading'); setLookup(value => value + 1) }}>{tr('lookupLocation', lang)}</button>{!external && <p className="small">{tr('bundledOnly', lang)}</p>}<textarea className="draft-text" value={draft} readOnly aria-label={tr('draft', lang)} /></div>}
   </Modal>
 }

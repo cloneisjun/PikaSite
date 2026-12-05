@@ -1,0 +1,18 @@
+{
+  "basemaps": {
+    "pale": { "id": "pale", "base": "https://cyberjapandata.gsi.go.jp/xyz", "extension": "png" },
+    "std": { "id": "std", "base": "https://cyberjapandata.gsi.go.jp/xyz", "extension": "png" },
+    "seamlessphoto": { "id": "seamlessphoto", "base": "https://cyberjapandata.gsi.go.jp/xyz", "extension": "jpg" }
+  },
+  "hazards": {
+    "flood": { "id": "01_flood_l2_shinsuishin_data", "base": "https://disaportaldata.gsi.go.jp/raster", "extension": "png", "z": 16 },
+    "surge": { "id": "03_hightide_l2_shinsuishin_data", "base": "https://disaportaldata.gsi.go.jp/raster", "extension": "png", "z": 16 },
+    "tsunami": { "id": "04_tsunami_newlegend_data", "base": "https://disaportaldata.gsi.go.jp/raster", "extension": "png", "z": 16 },
+    "debris": { "id": "05_dosekiryukeikaikuiki", "base": "https://disaportaldata.gsi.go.jp/raster", "extension": "png", "z": 16 },
+    "steep": { "id": "05_kyukeishakeikaikuiki", "base": "https://disaportaldata.gsi.go.jp/raster", "extension": "png", "z": 16 },
+    "landslip": { "id": "05_jisuberikeikaikuiki", "base": "https://disaportaldata.gsi.go.jp/raster", "extension": "png", "z": 16 }
+  },
+  "terrain": {
+    "dem": { "id": "dem_png", "base": "https://cyberjapandata.gsi.go.jp/xyz", "extension": "png", "z": 14 }
+  }
+}

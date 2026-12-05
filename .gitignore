@@ -8,3 +8,7 @@ test-results/
 # reviewer scratch (large)
 reviews/round*/*/
 reviews/round*/*.log
+research/inzai/docs/
+research/inzai/.tools/
+research/inzai/*.log
+.round6-*

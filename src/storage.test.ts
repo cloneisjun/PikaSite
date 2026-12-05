@@ -32,10 +32,10 @@ describe('external service preference', () => {
     store.set('sitecheck:language:v1', 'invalid')
     expect(readLanguage()).toEqual({ lang: 'ja', error: true })
   })
-  it('defaults off and round-trips both explicit choices', () => {
+  it('defaults to live public data and round-trips both explicit choices', () => {
     const store = new Map<string, string>()
     vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) })
-    expect(readExternalServices()).toEqual({ enabled: false, error: false })
+    expect(readExternalServices()).toEqual({ enabled: true, error: false })
     for (const enabled of [false, true]) {
       writeExternalServices(enabled)
       expect(readExternalServices()).toEqual({ enabled, error: false })

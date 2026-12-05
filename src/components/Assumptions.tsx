@@ -40,12 +40,14 @@ export function AssumptionsEditor({ values, result, onChange, onClose, lang }: {
   return <Modal title={tr('assumptions', lang)} lang={lang} onClose={onClose} className="assumptions-dialog">
     <div className="dialog-content"><p className="assumptions-intro">{tr('assumptionsHint', lang)}</p>
       {result && <section className="density-demo" data-testid="density-demo"><h3>{tr('scenarioDemo', lang)}</h3>
+        <p>{tr('densityStart', lang)}</p>
         <div className="scenario-values"><strong className="mono" data-testid="scenario-mw">{tr('liveCapacity', lang)}: {previous === null ? '' : `${previous.itMw.toFixed(1)} → `}{result.fit.itMw.toFixed(1)} MW</strong>
           <strong className="mono" data-testid="scenario-rack-mw">{tr('rackPotential', lang)}: {previous === null ? '' : `${previous.rackPotentialMw.toFixed(1)} → `}{result.fit.rackPotentialMw.toFixed(1)} MW</strong></div>
-        <div className="rack-presets">{([1, 10] as const).map(kw => <button key={kw} className="button secondary small-button" disabled={values.rackKw === kw} onClick={() => update('rackKw', kw)}>{tr(kw === 1 ? 'lowDensity' : 'highDensity', lang)}</button>)}</div>
+        <div className="rack-presets">{([1, 10] as const).map(kw => <button key={kw} className="button primary small-button" disabled={values.rackKw === kw} onClick={() => update('rackKw', kw)}>{tr(kw === 1 ? 'lowDensity' : 'highDensity', lang)}</button>)}</div>
         <details><summary>{tr(result.fit.itMw < result.fit.rackPotentialMw - .01 ? 'plantLimitShort' : 'rackLimitShort', lang)}</summary><p>{tr('scenarioHelp', lang)}</p><p>{tr(result.fit.itMw < result.fit.rackPotentialMw - .01 ? 'plantBottleneck' : 'rackLimited', lang)}</p>
           {result.fit.itMw < result.fit.rackPotentialMw - .01 && <p>{tr('plantLever', lang)}</p>}</details>
       </section>}
+      {result && result.fit.itMw < result.fit.rackPotentialMw - .01 && <p className="capacity-bottleneck" data-testid="density-no-change">{tr('densityNoChange', lang)}</p>}
       <div className="rack-presets"><span>{tr('rackScenario', lang)}</span>{[10, 30, 60].map(kw => <button key={kw} className={`button small-button ${values.rackKw === kw ? 'primary' : 'secondary'}`} onClick={() => update('rackKw', kw)}>{kw === 10 ? tr('standardRack', lang) : 'AI'} · {kw} kW</button>)}</div>
       {groups.map(group => <section className="assumptions-group" key={group.title}><h3>{tr(group.title, lang)}</h3><div className="assumptions-grid">{group.keys.map(key => {
         const field = ASSUMPTION_FIELDS.find(field => field.key === key)!

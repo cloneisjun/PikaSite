@@ -5,6 +5,7 @@ import { rectangle } from '../src/engine/geometry'
 import type { Sample } from '../src/types'
 
 const samples: Sample[] = JSON.parse(readFileSync(new URL('../public/data/samples.json', import.meta.url), 'utf8'))
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.setItem('sitecheck:external-services:v1', 'false')) })
 const upland = samples.find(sample => sample.id === 'inzai-upland')!
 const english = (page: Page) => page.getByRole('button', { name: 'Switch to English' }).click()
 async function sample(page: Page) {
@@ -28,8 +29,8 @@ test('drawing interrupts a live camera transition, hides stale results and recov
   await expect(page.locator('.draw-live')).toContainText('0 vertices')
   const map = page.getByTestId('map')
   const box = (await map.boundingBox())!
-  for (const [x, y] of [[-90, -50], [90, -50], [90, 70], [-90, 70]]) {
-    await map.click({ position: { x: box.width / 2 + x, y: box.height / 2 + y } })
+  for (const [x, y] of [[.56, .52], [.85, .52], [.85, .70], [.56, .70]]) {
+    await map.click({ position: { x: box.width * x, y: box.height * y } })
   }
   await expect(page.locator('.draw-live')).toContainText('4 vertices')
   await page.getByRole('button', { name: 'Finish parcel', exact: true }).click()
@@ -81,7 +82,7 @@ test('cartography respects source detail and Civil / Access never cover the lege
     })
     expect(bounds.gap).toBeGreaterThanOrEqual(10)
     expect(bounds.inside).toBe(true)
-    await page.screenshot({ path: `docs/screens/round4-${name.toLowerCase()}-${info.project.name}.png` })
+    await page.screenshot({ path: `test-results/round4-${name.toLowerCase()}-${info.project.name}.png` })
   }
   const category = page.locator('.category-card').filter({ has: page.getByTestId('metric-substation66') })
   await expect(category.locator('.category-heading')).toBeInViewport()
@@ -111,12 +112,14 @@ test('large accepted drawn parcels retain all evidence on two readable bilingual
   await page.goto('/')
   await english(page)
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+  await page.getByTestId('region-marker-inzai').click()
+  await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
   await page.locator('.maplibregl-canvas').focus()
   await page.keyboard.press('-')
   await page.getByRole('button', { name: 'Draw parcel', exact: true }).click()
   const box = (await page.getByTestId('map').boundingBox())!
-  for (const [x, y] of [[-160, -100], [160, -100], [160, 100], [-160, 100]]) {
-    await page.getByTestId('map').click({ position: { x: box.width / 2 + x, y: box.height / 2 + y } })
+  for (const [x, y] of [[.56, .46], [.86, .46], [.86, .72], [.56, .72]]) {
+    await page.getByTestId('map').click({ position: { x: box.width * x, y: box.height * y } })
   }
   expect(Number((await page.locator('.draw-live strong').innerText()).replace(' ha', ''))).toBeGreaterThan(1000)
   await page.getByRole('button', { name: 'Finish parcel', exact: true }).click()
@@ -138,7 +141,7 @@ test('large accepted drawn parcels retain all evidence on two readable bilingual
       minFont: Math.min(...[...element.querySelectorAll('p, td, th, span, a, b, strong, small')].filter(e => e.textContent?.trim() && e.getBoundingClientRect().height > 0).map(e => parseFloat(getComputedStyle(e).fontSize))),
     })))
     for (const article of pages) { expect(article.height).toBeLessThan(1032); expect(article.minFont).toBeGreaterThanOrEqual(12) }
-    const pdf = await page.pdf({ path: `docs/screens/round4-large-${lang}-${info.project.name}.pdf`, format: 'A4', preferCSSPageSize: true, printBackground: true })
+    const pdf = await page.pdf({ path: `test-results/round4-large-${lang}-${info.project.name}.pdf`, format: 'A4', preferCSSPageSize: true, printBackground: true })
     expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2)
     await page.emulateMedia({ media: null })
     await page.setViewportSize(viewport)

@@ -18,7 +18,7 @@ export function readExternalServices(): { enabled: boolean; error: boolean } {
   try {
     const raw = localStorage.getItem(EXTERNAL_KEY)
     if (raw !== null && raw !== 'true' && raw !== 'false') throw new Error('Invalid external services preference')
-    return { enabled: raw === 'true', error: false }
+    return { enabled: raw !== 'false', error: false }
   } catch {
     return { enabled: false, error: true }
   }
@@ -64,13 +64,21 @@ function isNearest(value: unknown): boolean {
     && finite(value.km) && value.km >= 0 && (value.voltage === null || finite(value.voltage))
     && Array.isArray(value.coordinates) && value.coordinates.length === 2 && value.coordinates.every(finite)
     && (value.operator === undefined || typeof value.operator === 'string')
+    && (value.outsideGuide === undefined || typeof value.outsideGuide === 'boolean')
+}
+function isLayoutFeatures(value: unknown): boolean {
+  return isRecord(value) && value.type === 'FeatureCollection' && Array.isArray(value.features)
+    && value.features.every(f => isPolygon(f) && isRecord(f) && isRecord(f.properties)
+      && typeof f.properties.id === 'string' && ['hall', 'substation', 'generator', 'cooling', 'admin', 'road'].includes(String(f.properties.role))
+      && ['all', 'power', 'cooling', 'building', 'civil', 'access'].includes(String(f.properties.discipline))
+      && finite(f.properties.height) && f.properties.height >= 0 && typeof f.properties.color === 'string')
 }
 export function isSaved(value: unknown): value is SavedSite {
   if (!isRecord(value) || !isRecord(value.site) || !isRecord(value.evaluation) || !isRecord(value.assumptions)) return false
   const { site, evaluation, assumptions } = value
   const fit = evaluation.fit
   if (!isRecord(fit) || !isRecord(fit.features) || !Array.isArray(fit.features.features)) return false
-  return typeof site.id === 'string' && isText(site.name) && isText(site.location) && isPolygon(site.polygon)
+  return typeof site.id === 'string' && isText(site.name) && isText(site.location) && isPolygon(site.polygon) && (site.boundaryBasis === undefined || isText(site.boundaryBasis))
     && ['score', 'completeness', 'hazardCompleteness', 'areaM2'].every(key => finite(evaluation[key]) && evaluation[key] >= 0)
     && isVerdict(evaluation.verdict) && isDate(evaluation.evaluatedAt) && isDate(value.savedAt)
     && Array.isArray(evaluation.knockouts) && evaluation.knockouts.every(value => isText(value) && isRecord(value) && (value.summary === undefined || isText(value.summary)))
@@ -83,10 +91,12 @@ export function isSaved(value: unknown): value is SavedSite {
     && (fit.requiredAreaM2 === null || finite(fit.requiredAreaM2) && fit.requiredAreaM2 > 0)
     && (fit.requiredParcel === null || isPolygon(fit.requiredParcel)) && (fit.reason === undefined || isText(fit.reason))
     && (fit.platformWarning === undefined || isText(fit.platformWarning))
-    && fit.features.features.every(f => isPolygon(f) && isRecord(f) && isRecord(f.properties)
-      && typeof f.properties.id === 'string' && ['hall', 'substation', 'generator', 'cooling', 'admin', 'road'].includes(String(f.properties.role))
-      && ['all', 'power', 'cooling', 'building', 'civil', 'access'].includes(String(f.properties.discipline))
-      && finite(f.properties.height) && f.properties.height >= 0 && typeof f.properties.color === 'string')
+    && (fit.accessWarning === undefined || isText(fit.accessWarning))
+    && isLayoutFeatures(fit.features)
+    && (fit.edited === undefined || typeof fit.edited === 'boolean')
+    && (value.layout === undefined || isRecord(value.layout) && ['A', 'B', 'C'].includes(String(value.layout.option))
+      && finite(value.layout.rotation) && typeof value.layout.edited === 'boolean'
+      && (value.layout.features === undefined || isLayoutFeatures(value.layout.features)))
     && ASSUMPTION_FIELDS.every(field => { const n = assumptions[field.key]; return finite(n) && n >= field.min && n <= field.max })
     && typeof assumptions.supplyDate === 'string' && typeof assumptions.phasing === 'string'
 }

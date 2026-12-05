@@ -21,6 +21,8 @@ export function FitDetails({ result, assumptions, lang }: { result: Evaluation; 
   const f = result.fit
   const [rackScenario, setRackScenario] = useState(false)
   const rows: { label: UiKey; value: string }[] = [
+    { label: 'buildableArea', value: `${(f.innerAreaM2 / 10000).toFixed(2)} ha` },
+    { label: 'shapeEfficiency', value: `${((f.shapeEfficiency ?? 0) * 100).toFixed(1)}%` },
     { label: 'hallFloorArea', value: `${f.floorAreaM2.toFixed(0)} m²` },
     { label: 'footprint', value: `${f.footprintM2.toFixed(0)} m²` },
     { label: 'receiving', value: `${f.mva.toFixed(1)} MVA` },
@@ -33,11 +35,13 @@ export function FitDetails({ result, assumptions, lang }: { result: Evaluation; 
   ]
   return <div className="fit-details">
     <div className="section-kicker"><Icon name="cube" /><span>{tr('layout', lang)}</span><span className="tag">{tr('concept', lang)}</span></div>
-    <div className="capacity-hero"><span>{tr('capacity', lang)}</span><strong data-testid="fit-mw">{f.itMw.toFixed(1)}<small>MW</small></strong></div>
+    <div className="capacity-hero"><span>{tr(result.knockouts.length ? 'blockedCapacity' : 'capacity', lang)}</span><strong data-testid="fit-mw">{f.itMw.toFixed(1)}<small>MW</small></strong></div>
     {f.itMw > 0 && f.itMw < f.rackPotentialMw - .01 && <p className="capacity-bottleneck">{tr('plantBottleneck', lang)} ({f.rackPotentialMw.toFixed(1)} MW → {f.itMw.toFixed(1)} MW)</p>}
     {f.reason && <div className="notice warning">{f.reason[lang]}</div>}
     <p className="muted small">{tr('testFitHint', lang)}</p>
     <p className="muted small">{tr('emergencyUnknown', lang)}</p>
+    <p className="muted small">{tr('coolingUnknown', lang)}</p>
+    {f.accessWarning && <p className="muted small">{f.accessWarning[lang]}</p>}
     <p className={f.platformWarning ? 'capacity-bottleneck' : 'muted small'}>{f.platformWarning?.[lang] ?? tr('terrainAssumption', lang)}</p>
     <dl className="fit-values">
       {rows.map(({ label, value }) => <div key={label}><dt>{tr(label, lang)}</dt><dd className="mono">{value}</dd></div>)}
@@ -54,12 +58,13 @@ export function FitDetails({ result, assumptions, lang }: { result: Evaluation; 
 }
 
 type Props = {
+  layoutTools?: React.ReactNode
   site: Site | null; result: Evaluation | null; assumptions: Assumptions; lang: Lang; loading: boolean; stages: string[]
   boundaryEdited: boolean; capturing: boolean; drawing: boolean
   onRename: (name: string) => void
   onEvaluate: () => void; onSample: () => void; onSave: () => void; onReport: () => void; onDraft: () => void; onFlood: () => void; onAssumptions: () => void
 }
-export function EvaluationPanel({ site, result, assumptions, lang, loading, stages, boundaryEdited, capturing, drawing, onRename, onEvaluate, onSample, onSave, onReport, onDraft, onFlood, onAssumptions }: Props) {
+export function EvaluationPanel({ layoutTools, site, result, assumptions, lang, loading, stages, boundaryEdited, capturing, drawing, onRename, onEvaluate, onSample, onSave, onReport, onDraft, onFlood, onAssumptions }: Props) {
   const [tab, setTab] = useState<'evidence' | 'fit'>('evidence')
   if (drawing) return <aside className="evaluation-panel drawing-panel">{site && <div className="panel-title"><span className="eyebrow">{tr('drawingNewParcel', lang)}</span><h1>{site.name[lang]}</h1><p className="location-line">{site.location[lang]}</p></div>}<div className="not-evaluated" role="status"><Icon name="draw" size={36} /><h2>{tr('drawingNewParcel', lang)}</h2><p>{tr('drawingPreviousHidden', lang)}</p></div></aside>
   if (!site) return <aside className="evaluation-panel empty-panel">
@@ -80,7 +85,7 @@ export function EvaluationPanel({ site, result, assumptions, lang, loading, stag
     { label: `${tr('siteArea', lang)} · ${(result.areaM2 / 10000).toFixed(2)} ha`, detail: tr('illustrative', lang), verdict: result.areaM2 >= assumptions.minAreaHa * 10000 ? 'pass' : 'fail' },
   ] : []
   return <aside className="evaluation-panel" aria-label={tr('results', lang)}>
-    <div className="panel-title"><span className="eyebrow">{tr('summary', lang)}</span><h1>{site.name[lang]}</h1><div className="location-line"><Icon name="pin" size={13} /><span>{site.location[lang]}</span></div>{site.id.startsWith('parcel-') && <label className="candidate-name">{tr('candidateName', lang)}<input value={site.name[lang]} maxLength={100} onChange={event => onRename(event.target.value)} /></label>}</div>
+    <div className="panel-title"><span className="eyebrow">{tr('summary', lang)}</span><h1>{site.name[lang]}</h1><div className="location-line"><Icon name="pin" size={13} /><span>{site.location[lang]}</span></div>{site.boundaryBasis && <details className="small"><summary>{tr('boundaryBasis', lang)}</summary><p>{site.boundaryBasis[lang]}</p></details>}{site.id.startsWith('parcel-') && <label className="candidate-name">{tr('candidateName', lang)}<input value={site.name[lang]} maxLength={100} onChange={event => onRename(event.target.value)} /></label>}</div>
     {loading ? <div className="loading-state" role="status" aria-live="polite">
       <div className="loader-ring" /><h2>{tr('evaluating', lang)}</h2><p>{tr('progressHint', lang)}</p>
       {(['power', 'hazards', 'site', 'regulation', 'fit'] as const).map(stage => <div className={`loading-step ${stages.includes(stage) ? 'complete' : ''}`} key={stage} data-stage={stage}><span>{stages.includes(stage) ? <Icon name="check" size={14} /> : <span className="step-pulse" />}</span>{stage === 'fit' ? tr('fitStage', lang) : CATEGORY_LABELS[stage][lang]}</div>)}
@@ -95,12 +100,12 @@ export function EvaluationPanel({ site, result, assumptions, lang, loading, stag
         </div>
         <div className="grid-consult-line" title={tr('gridWarning', lang)}><span>{tr('gridWarningCompact', lang)}</span><button className="text-button" aria-label={tr('prepareDraft', lang)} disabled={capturing || result.fit.itMw <= 0} onClick={onDraft}>{tr('draftLink', lang)}</button></div>
         <div className="tabs panel-tabs"><button onClick={() => setTab('evidence')} aria-selected={tab === 'evidence'} className={tab === 'evidence' ? 'active' : ''}>{tr('results', lang)}</button><button onClick={() => setTab('fit')} aria-selected={tab === 'fit'} className={tab === 'fit' ? 'active' : ''}><Icon name="cube" size={15} />{tr('layout', lang)}</button></div>
-        {tab === 'fit' ? <FitDetails result={result} assumptions={assumptions} lang={lang} /> : <div className="evidence-groups">
+        {tab === 'fit' ? <>{layoutTools}<FitDetails result={result} assumptions={assumptions} lang={lang} /></> : <div className="evidence-groups">
           <section className="category-card evidence-summary">
             <div className="completeness-line"><span title={tr('completenessHelp', lang)}>{tr('completeness', lang)}<Icon name="info" size={12} /></span><strong className="mono">{result.completeness}%</strong></div><div className="completeness-track"><div style={{ width: `${result.completeness}%` }} /></div>
             <div className="hazard-completeness"><span>{tr('hazardCompleteness', lang)}</span><strong className="mono" data-testid="hazard-coverage">{result.hazardCompleteness}%</strong></div>
             <div className="headline-stats">
-              <div><span title={tr('capacityHelp', lang)}>{tr('capacity', lang)}</span><strong><span data-testid="headline-mw">{result.fit.itMw.toFixed(1)}</span><small>MW</small></strong></div>
+              <div><span title={tr('capacityHelp', lang)}>{tr(result.knockouts.length ? 'blockedCapacity' : 'capacity', lang)}</span><strong><span data-testid="headline-mw">{result.fit.itMw.toFixed(1)}</span><small>MW</small></strong></div>
               <div><span>{tr('siteArea', lang)}</span><strong>{(result.areaM2 / 10000).toFixed(2)}<small>ha</small></strong></div>
             </div>
             <details className="summary-definitions"><summary>{tr('coverageAndCapacityHelp', lang)}</summary>

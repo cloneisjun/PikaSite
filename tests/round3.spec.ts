@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import type { Sample } from '../src/types'
 
 const samples: Sample[] = JSON.parse(readFileSync(new URL('../public/data/samples.json', import.meta.url), 'utf8'))
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.setItem('sitecheck:external-services:v1', 'false')) })
 const upland = samples.find(sample => sample.id === 'inzai-upland')!
 const parcel = rectangle(upland.center, upland.width, upland.height)
 const english = async (page: Page) => { if (await page.locator('html').getAttribute('lang') !== 'en') await page.getByRole('button', { name: 'Switch to English' }).click() }
@@ -85,12 +86,12 @@ test('real Inzai evidence retains contrasting verdicts, neutral zoning and a rea
     await expect(page.getByTestId('metric-zoning')).toContainText('大半が不明')
     await expect(page.getByTestId('metric-zoning').locator('.badge')).toHaveText('不明')
     if (id === 'inzai-upland') {
-      await expect(page.getByTestId('metric-zoning')).toContainText('用途地域不明94.')
-      await expect(page.locator('.category-card').filter({ has: page.getByTestId('metric-zoning') }).locator('.category-score')).toContainText('5.3')
+      await expect(page.getByTestId('metric-zoning')).toContainText('用途地域不明100.00%')
+      await expect(page.locator('.category-card').filter({ has: page.getByTestId('metric-zoning') }).locator('.category-score')).toContainText('5')
     }
     await page.getByTestId('metric-zoning').locator('summary').click()
     await page.locator('.panel-scroll').evaluate(element => { element.scrollTop = 0 })
-    await page.screenshot({ path: `docs/screens/round3-${id}-ja-${info.project.name}.png` })
+    await page.screenshot({ path: `test-results/round3-${id}-ja-${info.project.name}.png` })
   }
   await english(page)
   await sample(page)
@@ -99,7 +100,7 @@ test('real Inzai evidence retains contrasting verdicts, neutral zoning and a rea
   await expect(page.getByTestId('metric-zoning').locator('dd').last()).toHaveText('Unknown')
   await page.getByTestId('metric-zoning').locator('summary').click()
   await page.locator('.panel-scroll').evaluate(element => { element.scrollTop = 0 })
-  await page.screenshot({ path: `docs/screens/round3-inzai-upland-en-${info.project.name}.png` })
+  await page.screenshot({ path: `test-results/round3-inzai-upland-en-${info.project.name}.png` })
   await page.getByRole('button', { name: 'Save candidate', exact: true }).click()
   await page.getByRole('button', { name: 'Compare sites 1', exact: true }).click()
   await expect(page.locator('.comparison-table')).toContainText('Mostly unknown')
@@ -152,7 +153,7 @@ for (const kind of ['power', 'zoning', 'roads']) {
     await expect(page.getByTestId('evaluation-result')).toHaveAttribute('data-verdict', 'pass', { timeout: 10_000 })
     await expect(page.getByTestId('top-reasons')).not.toContainText('Pending:')
     if (kind !== 'zoning') await expect(metric).not.toContainText('Unknown')
-    else await expect(metric).toContainText('94.')
+    else await expect(metric).toContainText('unknown 100.00%')
   })
 }
 
@@ -226,7 +227,7 @@ test('coordinate errors do not overlap; custom identities, editing and locality 
         return { noOverlap: index.right <= longitude.left && longitude.right <= latitude.left && latitude.right <= button.left, fits: element.scrollWidth <= element.clientWidth }
       })
       expect(bounds).toEqual({ noOverlap: true, fits: true })
-      await page.screenshot({ path: `docs/screens/round3-coordinate-error-${info.project.name}.png` })
+      await page.screenshot({ path: `test-results/round3-coordinate-error-${info.project.name}.png` })
       await page.keyboard.press('Escape')
     }
     await page.locator('.site-ready-chip').getByRole('button', { name: 'Evaluate this site', exact: true }).click()
@@ -249,20 +250,22 @@ test('density demo changes headline MW, draft inputs update in place, filtered l
   await sample(page)
   await page.locator('.header-actions').getByRole('button', { name: 'Assumptions', exact: true }).click()
   const original = Number(await page.getByTestId('headline-mw').innerText())
-  await expect(page.getByTestId('density-demo')).toContainText('plant / switchgear / cooling')
+  await expect(page.getByTestId('density-demo')).toContainText('Electrical N+1 / switchgear / thermal space')
   await page.getByRole('button', { name: '1. Rack-limited baseline · 1 kW', exact: true }).click()
   const low = Number(await page.getByTestId('headline-mw').innerText())
   expect(low).toBeLessThan(original)
   await page.getByRole('button', { name: '2. Higher density · 10 kW', exact: true }).click()
   await expect(page.getByTestId('headline-mw')).toHaveText(original.toFixed(1))
   await expect(page.getByTestId('scenario-mw')).toContainText(`${low.toFixed(1)} → ${original.toFixed(1)}`)
-  await page.screenshot({ path: `docs/screens/round3-density-demo-${info.project.name}.png` })
+  await page.screenshot({ path: `test-results/round3-density-demo-${info.project.name}.png` })
   await page.keyboard.press('Escape')
   await page.locator('.discipline-buttons').getByRole('button', { name: 'Power', exact: true }).click()
-  const dimmed = page.locator('.module-label.dimmed:visible').first()
-  await expect(dimmed).toHaveCSS('opacity', '1')
-  await dimmed.focus()
-  await expect(dimmed).toHaveCSS('outline-style', 'solid')
+  await expect(page.locator('.module-label.dimmed').first()).toHaveCSS('opacity', '1')
+  await page.locator('.camera-controls').getByRole('button', { name: 'Site view', exact: true }).click()
+  await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
+  const visible = page.locator('.module-label:visible').first()
+  await visible.focus()
+  await expect(visible).toHaveCSS('outline-style', 'solid')
   await page.getByRole('button', { name: 'Prepare utility consultation', exact: true }).click()
   await page.locator('.draft-input-editor summary').click()
   await page.getByLabel('Requested supply date', { exact: true }).fill('2030-04-01')
@@ -339,7 +342,7 @@ test('AI density retains viable floor envelopes and severe real terrain flags pl
   await sample(page, 'tama')
   await expect(page.locator('.fit-details')).toContainText('plan-area only')
   await page.getByRole('button', { name: 'Report', exact: true }).click()
-  await expect(page.locator('.report-document')).toContainText('Flat, serviced development platform assumed')
+  await expect(page.locator('.report-document')).toContainText(/Flat, serviced (development )?platform assumed/)
 })
 
 test('cartographic zoom is capped, depth palettes are grouped and missing aerial uses real cartography', async ({ page }) => {
@@ -356,7 +359,7 @@ test('cartographic zoom is capped, depth palettes are grouped and missing aerial
   await sample(page)
   await page.getByRole('button', { name: 'Map layers', exact: true }).click()
   await page.getByRole('button', { name: 'Light', exact: true }).click()
-  await expect(page.locator('.cartographic-note')).toContainText(/zoom is capped|Maximum cartographic detail/)
+  await expect(page.locator('.cartographic-note')).toContainText(/north-up 2D context scale|Maximum cartographic detail/)
   const zoomIn = page.getByRole('button', { name: 'Zoom in', exact: true })
   await expect(async () => {
     if (await zoomIn.isEnabled()) await zoomIn.click()

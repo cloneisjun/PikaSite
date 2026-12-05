@@ -1,0 +1,408 @@
+import { expect, test } from '@playwright/test'
+import type { Page, TestInfo } from '@playwright/test'
+import { readFileSync, writeFileSync } from 'node:fs'
+import type { Sample } from '../src/types'
+
+const samples: Sample[] = JSON.parse(readFileSync(new URL('../public/data/samples.json', import.meta.url), 'utf8'))
+const tileManifest = JSON.parse(readFileSync(new URL('../public/data/tile-manifest.json', import.meta.url), 'utf8')) as { tiles: Record<string, { status: number; path?: string }> }
+const dem = Object.entries(tileManifest.tiles).find(([key, value]) => key.startsWith('dem/') && value.status === 200)![1]
+const demFixture = readFileSync(new URL(`../public/data/${dem.path}`, import.meta.url))
+const regions = [['ishikari', 'ishikari'], ['inzai', 'inzai-upland'], ['tama', 'sagamihara'], ['osaka', 'osaka'], ['kitakyushu', 'kitakyushu']]
+async function english(page: Page) {
+  if (await page.locator('html').getAttribute('lang') !== 'en') await page.getByRole('button', { name: 'Switch to English' }).click()
+}
+async function offline(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('sitecheck:external-services:v1', 'false'))
+  await page.goto('/')
+  await english(page)
+}
+async function settled(page: Page) {
+  await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
+}
+async function sample(page: Page, id = 'inzai-upland') {
+  await page.getByTestId(`sample-${id}`).click()
+  await expect(page.getByTestId('evaluation-result')).toBeVisible()
+  await settled(page)
+}
+async function shot(page: Page, info: TestInfo, name: string) {
+  if (info.project.name === '1440x900') {
+    await settled(page)
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: `docs/screens/round6-${name}-1440x900.png` })
+  }
+}
+function collectErrors(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
+  return errors
+}
+async function modules(page: Page) {
+  return JSON.parse((await page.getByTestId('map').getAttribute('data-layout-modules'))!) as { id: string; role: string; center: number[] }[]
+}
+const fitMw = async (page: Page) => parseFloat(await page.getByTestId('fit-mw').innerText())
+async function drag(page: Page, dx: number, dy: number) {
+  const label = page.locator('.module-label[data-module-id="hall-0"]')
+  await expect(label).toBeVisible()
+  await expect.poll(() => label.evaluate(e => {
+    const b = e.getBoundingClientRect()
+    return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('[data-module-id]') === e
+  })).toBe(true)
+  const box = (await label.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  const start = Math.max(1, 6 / Math.hypot(dx, dy))
+  await page.mouse.move(box.x + box.width / 2 + dx * start, box.y + box.height / 2 + dy * start, { steps: 4 })
+  await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy, { steps: 8 })
+  await page.mouse.up()
+}
+
+test('Japan opens with four islands, five non-overlapping keyboard markers and honest default-live JA/EN coverage', async ({ page }, info) => {
+  const errors = collectErrors(page)
+  await page.goto('/')
+  await settled(page)
+  await expect(page.getByRole('checkbox', { name: '外部の公開サービスを利用', exact: true })).toBeChecked()
+  await expect(page.locator('[data-testid^="region-marker-"]')).toHaveCount(5)
+  for (const lang of ['ja', 'en']) {
+    if (lang === 'en') await english(page)
+    const bounds = JSON.parse((await page.getByTestId('map').getAttribute('data-camera-bounds'))!) as number[][]
+    for (const [lon, lat] of [[141.6, 45.5], [135.5, 35.3], [133.5, 33.5], [131.0, 31.1]]) {
+      expect(lon).toBeGreaterThan(bounds[0][0]); expect(lon).toBeLessThan(bounds[1][0])
+      expect(lat).toBeGreaterThan(bounds[0][1]); expect(lat).toBeLessThan(bounds[1][1])
+    }
+    const boxes = await page.locator('[data-testid^="region-marker-"]').evaluateAll(elements => elements.map(e => {
+      const b = e.getBoundingClientRect()
+      return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }
+    }))
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++)
+      expect(boxes[i].right <= boxes[j].left || boxes[j].right <= boxes[i].left || boxes[i].bottom <= boxes[j].top || boxes[j].bottom <= boxes[i].top).toBe(true)
+    await expect(page.locator('.national-coverage')).toContainText(lang === 'en' ? 'Five regions bundled' : '5地域')
+    for (const marker of await page.locator('[data-testid^="region-marker-"]').all()) {
+      expect(await marker.evaluate(e => [...e.querySelectorAll('strong,span')].every(text => {
+        const b = text.getBoundingClientRect()
+        return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('button') === e
+      }))).toBe(true)
+    }
+  }
+  await page.screenshot({ path: `docs/screens/round6-japan-${info.project.name}.png` })
+  await page.getByTestId('region-marker-ishikari').focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => Number(await page.getByTestId('map').getAttribute('data-camera-zoom'))).toBeGreaterThan(8)
+  expect(errors).toEqual([])
+})
+
+test('all five offline markers fly in, evaluate a real campus and return to Japan; grouped list works too', async ({ page }, info) => {
+  const errors = collectErrors(page), external: string[] = []
+  page.on('request', request => { if (request.url().startsWith('https:')) external.push(request.url()) })
+  await offline(page)
+  for (const [region, id] of regions) {
+    await page.getByTestId(`region-marker-${region}`).click()
+    await settled(page)
+    expect(Number(await page.getByTestId('map').getAttribute('data-camera-zoom'))).toBeGreaterThan(8)
+    await sample(page, id)
+    expect((await modules(page)).length).toBeGreaterThan(4)
+    expect(Number(await page.getByTestId('map').getAttribute('data-camera-pitch'))).toBeGreaterThan(30)
+    await shot(page, info, region)
+    await page.getByRole('button', { name: 'Japan / all regions', exact: true }).click()
+    await settled(page)
+    expect(Number(await page.getByTestId('map').getAttribute('data-camera-zoom'))).toBeLessThan(6)
+  }
+  await page.getByTestId('region-list-ishikari').click()
+  await settled(page)
+  expect(Number(await page.getByTestId('map').getAttribute('data-camera-zoom'))).toBeGreaterThan(8)
+  expect(external).toEqual([])
+  expect(errors).toEqual([])
+})
+
+test('normal-motion region flight is visible for about 2–3 seconds and the Japan-first CTA evaluates within 30 seconds', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await offline(page)
+  await settled(page)
+  const started = Date.now()
+  await page.getByTestId('region-marker-inzai').click()
+  await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'true')
+  await page.waitForTimeout(1100)
+  await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'true')
+  await settled(page)
+  expect(Date.now() - started).toBeGreaterThanOrEqual(2000)
+  expect(Date.now() - started).toBeLessThan(3500)
+  await page.getByRole('button', { name: 'Japan / all regions', exact: true }).click()
+  await settled(page)
+  const evaluated = Date.now()
+  await page.getByRole('button', { name: 'Evaluate Inzai sample', exact: true }).click()
+  await expect(page.getByTestId('evaluation-result')).toHaveAttribute('data-verdict', 'pass')
+  await settled(page)
+  expect(Date.now() - evaluated).toBeLessThan(30000)
+})
+
+test('orbit completes 360°, tilt and reset work, and reduced motion disables auto-rotate', async ({ page }, info) => {
+  const errors = collectErrors(page)
+  await offline(page); await sample(page)
+  const initial = Number(await page.getByTestId('map').getAttribute('data-camera-bearing'))
+  for (let step = 0; step < 8; step++) {
+    await page.getByRole('button', { name: 'Rotate right 45°', exact: true }).click()
+    await settled(page)
+    const bearing = Number(await page.getByTestId('map').getAttribute('data-camera-bearing'))
+    expect(((bearing - initial + 360) % 360 + 360) % 360).toBeCloseTo((step + 1) * 45 % 360)
+    if (step % 2 === 1) await shot(page, info, `orbit-${(step + 1) * 45}`)
+  }
+  await page.getByRole('button', { name: 'Tilt up', exact: true }).click()
+  expect(Number(await page.getByTestId('map').getAttribute('data-camera-pitch'))).toBeCloseTo(68)
+  await page.getByRole('button', { name: 'Tilt down', exact: true }).click()
+  await page.getByRole('button', { name: 'Reset view', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Auto-rotate', exact: true })).toBeDisabled()
+  expect(errors).toEqual([])
+})
+
+test('normal-motion auto orbit, right/Ctrl drag and two-finger pitch are functional', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await offline(page); await sample(page)
+  const before = Number(await page.getByTestId('map').getAttribute('data-camera-bearing'))
+  await page.getByRole('button', { name: 'Auto-rotate', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Auto-rotate', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(async () => Number(await page.getByTestId('map').getAttribute('data-camera-bearing')) - before).toBeGreaterThan(3)
+  await page.getByRole('button', { name: 'Auto-rotate', exact: true }).click()
+  const canvas = page.locator('.maplibregl-canvas'), box = (await canvas.boundingBox())!
+  for (const ctrl of [false, true]) {
+    const prior = Number(await page.getByTestId('map').getAttribute('data-camera-bearing'))
+    await page.mouse.move(box.x + box.width * .6, box.y + box.height * .5)
+    if (ctrl) await page.keyboard.down('Control')
+    await page.mouse.down({ button: ctrl ? 'left' : 'right' })
+    await page.mouse.move(box.x + box.width * .6 + 70, box.y + box.height * .5 + 20, { steps: 8 })
+    await page.mouse.up({ button: ctrl ? 'left' : 'right' })
+    if (ctrl) await page.keyboard.up('Control')
+    await settled(page)
+    expect(Math.abs(Number(await page.getByTestId('map').getAttribute('data-camera-bearing')) - prior)).toBeGreaterThan(5)
+  }
+  const pitch = Number(await page.getByTestId('map').getAttribute('data-camera-pitch'))
+  await canvas.dispatchEvent('wheel', { deltaX: 35, deltaY: 30, deltaMode: 0, bubbles: true, cancelable: true })
+  await settled(page)
+  expect(Number(await page.getByTestId('map').getAttribute('data-camera-pitch'))).toBeLessThan(pitch)
+})
+
+test('A/B/C differ, a real hall drag and swap succeed, removal lowers MW, and edited save/report/reset retain the same layout', async ({ page }, info) => {
+  const errors = collectErrors(page)
+  await offline(page); await sample(page)
+  await page.locator('.header-actions').getByRole('button', { name: 'Assumptions', exact: true }).click()
+  await page.getByRole('button', { name: '1. Rack-limited baseline · 1 kW', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Test-fit', exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Edit layout', exact: true }).check()
+  const signatures: string[] = []
+  for (const option of ['A', 'B', 'C']) {
+    await page.getByTestId('layout-editor').getByRole('button', { name: new RegExp(`Option ${option}`) }).click()
+    signatures.push(JSON.stringify(await modules(page)))
+    expect(await fitMw(page)).toBeGreaterThan(0)
+    await shot(page, info, `layout-edit-option-${option.toLowerCase()}`)
+  }
+  expect(new Set(signatures).size).toBe(3)
+  await page.getByRole('button', { name: 'Reset to generated layout', exact: true }).click()
+  const beforeMove = await modules(page)
+  const [dx, dy] = JSON.parse((await page.locator('[data-module-id="hall-0"]').getAttribute('data-grid-y-screen'))!) as number[]
+  await drag(page, -dx * .2, -dy * .2)
+  await expect(page.getByTestId('layout-state')).toHaveText('Edited by user')
+  expect((await modules(page))[0].center).not.toEqual(beforeMove[0].center)
+  await shot(page, info, 'layout-edit-drag')
+  await page.getByRole('button', { name: 'Reset to generated layout', exact: true }).click()
+  await page.locator('.layout-editor select').first().selectOption('hall-0')
+  await page.locator('.layout-editor select').nth(1).selectOption('hall-1')
+  const beforeSwap = await modules(page)
+  await page.getByRole('button', { name: 'Swap two modules', exact: true }).click()
+  await expect(page.getByTestId('layout-state')).toHaveText('Edited by user')
+  expect((await modules(page))[0].center[0]).toBeCloseTo(beforeSwap[1].center[0], 8)
+  await shot(page, info, 'layout-edit-swap')
+  const originalMw = await fitMw(page), halls = (await modules(page)).filter(m => m.role === 'hall').length
+  await page.getByRole('button', { name: 'Remove data hall', exact: true }).click()
+  expect(await fitMw(page)).toBeLessThan(originalMw)
+  expect((await modules(page)).filter(m => m.role === 'hall')).toHaveLength(halls - 1)
+  await shot(page, info, 'layout-edit-remove')
+  await page.getByRole('button', { name: 'Add data hall', exact: true }).click()
+  expect(await fitMw(page)).toBeCloseTo(originalMw)
+  await page.getByRole('button', { name: 'Remove data hall', exact: true }).click()
+  const savedMw = await fitMw(page), edited = await modules(page)
+  await page.getByRole('button', { name: 'Save candidate', exact: true }).click()
+  await page.getByRole('button', { name: 'Report', exact: true }).click()
+  await expect(page.locator('.report-document')).toContainText('Edited by user')
+  const storedMw = await page.evaluate(() => JSON.parse(localStorage.getItem('sitecheck:shortlist:v1')!).sites[0].evaluation.fit.itMw as number)
+  expect(storedMw).toBeCloseTo(savedMw, 0)
+  await expect(page.locator('.report-fit-grid')).toContainText(`${storedMw.toFixed(2)} MW`)
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.reload(); await english(page)
+  await page.locator('.saved-list button').first().click()
+  await expect(page.getByTestId('evaluation-result')).toBeVisible()
+  expect(await modules(page)).toEqual(edited)
+  await page.getByRole('button', { name: 'Test-fit', exact: true }).click()
+  await page.getByRole('button', { name: 'Reset to generated layout', exact: true }).click()
+  await expect(page.getByTestId('layout-state')).toHaveText('Generated layout')
+  expect(await fitMw(page)).toBeCloseTo(originalMw)
+  await shot(page, info, 'layout-edit-reset')
+  expect(errors).toEqual([])
+})
+
+test('invalid drag snaps back and displays its live constraint reason in the viewport', async ({ page }, info) => {
+  await offline(page); await sample(page)
+  await page.getByRole('button', { name: 'Test-fit', exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Edit layout', exact: true }).check()
+  const original = await modules(page)
+  await drag(page, -240, -180)
+  await expect(page.getByTestId('layout-feedback')).toContainText(/Outside|overlap/)
+  await expect(page.getByTestId('layout-feedback')).toBeInViewport()
+  expect(await modules(page)).toEqual(original)
+  await shot(page, info, 'layout-edit-invalid')
+})
+
+test('each discipline has its own layers, sourced figures, framing and unobscured legend on both real Inzai samples', async ({ page }, info) => {
+  const errors = collectErrors(page)
+  await offline(page)
+  const kinds: Record<string, string> = { power: 'feeder-assumption', cooling: 'rooftop-cooling-visual-assumption', building: 'floor-line', civil: 'gsi-elevation-sample', access: '4m-fire-turning-band-visual-assumption' }
+  for (const id of ['inzai-upland', 'inzai-river']) {
+    await sample(page, id)
+    for (const name of ['Power', 'Cooling', 'Building', 'Civil', 'Access', 'All']) {
+      const d = name.toLowerCase()
+      await page.locator('.discipline-buttons').getByRole('button', { name, exact: true }).click()
+      await settled(page)
+      const card = page.getByTestId(`discipline-card-${d}`), legend = page.getByTestId(`discipline-legend-${d}`)
+      await expect(card).toBeVisible(); await expect(legend).toBeInViewport()
+      const count = await card.locator(':scope > div').count()
+      expect(count).toBeGreaterThanOrEqual(3); expect(count).toBeLessThanOrEqual(5)
+      if (kinds[d]) await expect(page.getByTestId('map')).toHaveAttribute('data-discipline-kinds', new RegExp(kinds[d]))
+      const separated = await card.evaluate(e => {
+        const a = e.getBoundingClientRect()
+        return [...document.querySelectorAll('.drawing-toolbar,.orbit-controls,.discipline-legend,.discipline-dock')].every(other => {
+          const b = other.getBoundingClientRect()
+          return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
+        })
+      })
+      expect(separated).toBe(true)
+      if (d === 'power') {
+        await expect(card).toContainText('capacity unknown — utility pre-consultation')
+        await expect(page.getByTestId('map')).toHaveAttribute('data-discipline-kinds', /nearest-real-transmission-line/)
+      }
+      const bearings: Record<string, number> = { power: -18, cooling: 30, building: -40, civil: 0, access: 90, all: -18 }
+      const pitches: Record<string, number> = { power: 58, cooling: 45, building: 65, civil: 35, access: 25, all: 58 }
+      await expect.poll(async () => Number(await page.getByTestId('map').getAttribute('data-camera-bearing'))).toBeCloseTo(bearings[d])
+      await expect.poll(async () => Number(await page.getByTestId('map').getAttribute('data-camera-pitch'))).toBeCloseTo(pitches[d])
+      await shot(page, info, `discipline-${d}${id === 'inzai-river' ? '-river' : ''}`)
+    }
+  }
+  expect(errors).toEqual([])
+})
+
+async function outsideParcel(page: Page) {
+  await page.goto('/'); await english(page)
+  await page.route('https://msearch.gsi.go.jp/**', route => route.fulfill({ json: [{ geometry: { coordinates: [140.85159, 38.34813] }, properties: { title: 'Sendai test transport fixture', addressCode: '04105' } }] }))
+  await page.route('https://cyberjapandata.gsi.go.jp/xyz/dem_png/**', route => route.fulfill({ body: demFixture, contentType: 'image/png' }))
+  await page.route('https://disaportaldata.gsi.go.jp/**', route => route.fulfill({ status: 404 }))
+  await page.getByRole('textbox', { name: 'Search an address or place' }).fill('Sendai fixture')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await page.getByRole('button', { name: 'Sendai test transport fixture', exact: true }).click()
+  const rectangleTool = page.getByRole('button', { name: 'Place rectangle', exact: true })
+  if (await rectangleTool.getAttribute('aria-pressed') !== 'true') await rectangleTool.click()
+  await page.locator('.rectangle-input input').fill('3')
+  await page.getByRole('button', { name: 'Place at center', exact: true }).click()
+}
+for (const success of [true, false]) test(`out-of-bundle evaluation shows live loading, zoning unknown and Overpass ${success ? 'success' : 'honest failure / retry'}`, async ({ page }) => {
+  const pageErrors: string[] = [], requests: string[] = []
+  page.on('pageerror', e => pageErrors.push(e.message))
+  let available = success, release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  await page.route(/https:\/\/overpass[.-].*\/api\/interpreter/, async route => {
+    requests.push(decodeURIComponent(route.request().url()))
+    await gate
+    await route.fulfill(available ? { json: { elements: [{ type: 'node', id: 1, lon: 140.86, lat: 38.35, tags: { power: 'substation', voltage: '66000', name: 'Synthetic Overpass regression fixture' } }] } }
+      : { status: 200, contentType: 'text/html', body: '<html>Public Overpass server database unavailable</html>' })
+  })
+  await outsideParcel(page)
+  await page.locator('.site-ready-chip').getByRole('button', { name: 'Evaluate this site' }).click()
+  await expect(page.locator('.live-osm-loading')).toBeVisible()
+  release()
+  await expect(page.getByTestId('evaluation-result')).toBeVisible()
+  await expect(page.getByTestId('metric-zoning')).toContainText('unknown 100.00%')
+  await page.getByTestId('metric-zoning').locator('summary').click()
+  await expect(page.getByTestId('metric-zoning')).toContainText('No intersecting zone in the bundled data')
+  await expect(page.getByTestId('metric-terrain')).not.toContainText('No valid elevation')
+  if (!success) {
+    await expect(page.locator('.power-coverage-notice')).toContainText('Power data unavailable for this area')
+    await expect(page.locator('.power-coverage-notice')).toContainText('non-JSON error response')
+    await expect(page.getByTestId('metric-existingFeatures')).toContainText('Unknown')
+    expect(requests).toHaveLength(2)
+    available = true
+    await page.locator('.power-coverage-notice').getByRole('button', { name: 'Retry', exact: true }).click()
+  }
+  await expect(page.getByTestId('metric-substation66')).not.toContainText('Unknown')
+  await expect(page.locator('.power-coverage-notice')).toContainText('Live OSM')
+  expect(requests.at(-1)).toContain('way["highway"]')
+  expect(pageErrors).toEqual([])
+})
+
+test('the real road-crossing example reports administrator caution and less MW than its no-feature counterfactual', async ({ page }, info) => {
+  await offline(page); await sample(page, 'shiroi')
+  await page.getByTestId('metric-existingFeatures').locator('summary').click()
+  await expect(page.getByTestId('metric-existingFeatures')).toContainText('closure or relocation needs the administrator')
+  await page.getByRole('button', { name: 'Switch to 2D', exact: true }).click()
+  await page.getByRole('button', { name: 'Place rectangle', exact: true }).click()
+  await page.locator('.rectangle-input input').fill('24')
+  await page.getByRole('button', { name: 'Place at center', exact: true }).click()
+  await page.locator('.site-ready-chip').getByRole('button', { name: 'Evaluate this site' }).click()
+  await expect(page.getByTestId('evaluation-result')).toBeVisible()
+  const constrained = Number(await page.getByTestId('headline-mw').innerText())
+  await page.getByRole('button', { name: 'Save candidate', exact: true }).click()
+  await page.locator('.discipline-buttons').getByRole('button', { name: 'Civil', exact: true }).click()
+  await shot(page, info, 'existing-features')
+  await page.route('**/data/roads/**', route => route.fulfill({ json: { type: 'FeatureCollection', features: [] } }))
+  await page.route('**/data/features/**', route => route.fulfill({ json: { type: 'FeatureCollection', features: [] } }))
+  const primary = JSON.parse(readFileSync(new URL('../public/data/inzai.geojson', import.meta.url), 'utf8'))
+  primary.features = primary.features.filter((f: { properties: Record<string, string> }) => !f.properties.highway && !f.properties.railway && !f.properties.waterway && (!f.properties.building || f.properties.building === 'data_center'))
+  await page.route('**/data/inzai.geojson', route => route.fulfill({ json: primary }))
+  await page.reload(); await english(page); await page.locator('.saved-list button').first().click()
+  await expect.poll(async () => Number(await page.getByTestId('headline-mw').innerText())).toBeGreaterThan(constrained)
+})
+
+test('pick block uses a real bundled enclosing network and allows vertex adjustment with the non-cadastral warning', async ({ page }) => {
+  await offline(page); await sample(page)
+  await page.getByRole('button', { name: 'Switch to 2D', exact: true }).click()
+  await page.getByRole('button', { name: 'Pick block', exact: true }).click()
+  await settled(page)
+  const points = JSON.parse((await page.getByTestId('map').getAttribute('data-parcel-screen'))!) as number[][]
+  const x = points.slice(0, -1).reduce((sum, p) => sum + p[0], 0) / (points.length - 1)
+  const y = points.slice(0, -1).reduce((sum, p) => sum + p[1], 0) / (points.length - 1)
+  await page.getByTestId('map').click({ position: { x, y } })
+  await expect(page.locator('.block-message')).toContainText('not cadastral')
+  await expect(page.locator('.vertex-editor')).toBeVisible()
+  expect(await page.locator('.vertex-row').count()).toBeGreaterThanOrEqual(3)
+  await page.locator('.vertex-editor').getByRole('button', { name: 'Close', exact: true }).click()
+  await page.locator('.site-ready-chip').getByRole('button', { name: 'Evaluate this site' }).click()
+  await expect(page.getByTestId('evaluation-result')).toBeVisible()
+})
+
+test('an offline out-of-coverage block pick visibly explains the failure inside its drawing fallback', async ({ page }) => {
+  await offline(page)
+  await page.getByRole('button', { name: 'Pick block', exact: true }).click()
+  const box = (await page.getByTestId('map').boundingBox())!
+  await page.getByTestId('map').click({ position: { x: box.width * .6, y: box.height * .5 } })
+  const reason = page.locator('.draw-instructions .block-message')
+  await expect(reason).toBeVisible()
+  await expect(reason).toContainText(/bundled|offline|unavailable|unknown/i)
+  await expect(page.getByRole('button', { name: 'Add vertex at center', exact: true })).toBeEnabled()
+  expect(await reason.evaluate(e => {
+    const b = e.getBoundingClientRect()
+    return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2) === e
+  })).toBe(true)
+})
+
+test('all nine actual irregular samples retain contrasting flood evidence and no JavaScript/console errors', async ({ page }, info) => {
+  const errors = collectErrors(page), evidence: unknown[] = []
+  await offline(page)
+  for (const s of samples) {
+    expect(s.coordinates).toBeDefined()
+    await sample(page, s.id)
+    const score = Number(await page.getByTestId('score').innerText())
+    const verdict = await page.getByTestId('evaluation-result').getAttribute('data-verdict')
+    const mw = Number(await page.getByTestId('headline-mw').innerText())
+    evidence.push({ id: s.id, score, verdict, mw })
+    if (s.id === 'inzai-upland') { expect(verdict).toBe('pass'); expect(score).toBeGreaterThanOrEqual(80) }
+    if (s.id === 'inzai-river') { expect(verdict).toBe('fail'); expect(score).toBeLessThanOrEqual(70) }
+  }
+  if (info.project.name === '1440x900') writeFileSync('docs/screens/round6-bundled-evidence.json', JSON.stringify({ measuredAt: new Date().toISOString(), source: 'Ordinary production Chromium UI; external public services disabled; real bundled sources, default assumptions', evidence, errors }, null, 2))
+  expect(errors).toEqual([])
+})

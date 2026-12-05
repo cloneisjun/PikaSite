@@ -1,0 +1,61 @@
+{
+  "measuredAt": "2026-12-05T06:17:44.522Z",
+  "source": "Ordinary production Chromium UI; external public services disabled; real bundled sources, default assumptions",
+  "evidence": [
+    {
+      "id": "inzai-upland",
+      "score": 88,
+      "verdict": "pass",
+      "mw": 4.6
+    },
+    {
+      "id": "inzai-river",
+      "score": 68,
+      "verdict": "fail",
+      "mw": 20.2
+    },
+    {
+      "id": "shiroi",
+      "score": 85,
+      "verdict": "caution",
+      "mw": 4.9
+    },
+    {
+      "id": "tama",
+      "score": 86,
+      "verdict": "fail",
+      "mw": 0
+    },
+    {
+      "id": "sagamihara",
+      "score": 93,
+      "verdict": "pass",
+      "mw": 1.4
+    },
+    {
+      "id": "osaka",
+      "score": 76,
+      "verdict": "caution",
+      "mw": 6.1
+    },
+    {
+      "id": "keihanna",
+      "score": 76,
+      "verdict": "caution",
+      "mw": 6.3
+    },
+    {
+      "id": "ishikari",
+      "score": 85,
+      "verdict": "caution",
+      "mw": 11.2
+    },
+    {
+      "id": "kitakyushu",
+      "score": 91,
+      "verdict": "caution",
+      "mw": 83.5
+    }
+  ],
+  "errors": []
+}

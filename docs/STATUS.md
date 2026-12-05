@@ -419,3 +419,111 @@ The previous **79/59** scores change naturally to **93/68** because removing the
 - Independently inspected **all 24 fresh PDFs** (default, long-plan, three regional rejection samples and large drawings; both languages/viewports): **exactly two A4 pages each**, extracted minimum font **9pt**. Fresh Civil/Access screenshots at both viewports and two large-report page renders remain in `docs/screens/round4-*.png`; all 24 PDFs are archived in the session's `files/round4-evidence` outside Git. Only this task's generated historical binary changes were restored.
 - Intermediate report overflow was corrected by concise evidence-preserving layout, not clipping or weakening A6. Two obsolete browser assumptions were updated: the report map is now 32mm high, and a smaller viewport may need two zoom clicks to reach camera zoom17. The final check operates to the actual limit and asserts both exact zoom17 and disabled zoom-in; no source threshold was lowered.
 - **Remaining Round 4 implementation:** none. **Shutdown/scope:** confirmed owned ports **5191/5192 closed** and the other owner's **4173 still listening**, untouched. Unrelated review logs were preserved. No commits, pushes, `gh`, deployment, new external-data acquisition, fabricated demo evidence or consultation sending.
+
+## Round 5 fixes
+
+Read all ten numbered `reviews/round5/01-*.json` through `10-*.json`, including each finding's evidence and fix; ignored `merged.json`. This section supersedes previous zoning/voltage policies and numerical examples. Binding SPEC, A1–A10, score weights, positive threshold and sample boundaries are unchanged.
+
+### All six majors and 21 minors
+
+| Reviewer / findings | Fix |
+| --- | --- |
+| 01-1 | Consultation text begins with the verdict and every knockout. Blocked-site demand remains a hypothetical test-fit, explicitly a preliminary consultation; the warning is in the copied text. |
+| 01-2; 10-3 | Rename density scenarios, make 1kW → 10kW the primary capacity-change demonstration, distinguish normal 10/30/60kW presets, and show the binding plant/no-change explanation inline. No invented capacity increase. |
+| 02-1 · major | Native initial source z13 / camera12 with a contiguous 7×7 neighborhood. Acquired **81 additional unmodified official GSI basemap/photo tiles** with original URLs and acquisition times; **10,517** total manifest records. Removed all parent cropping/enlargement, including immediate parents. Missing detail stays blank. |
+| 02-2 · major; 09-1 | Notifications occupy a reserved inline region outside the map viewport. Save and injected 12-second tile warnings leave drawing/edit/camera actions visible and clickable at both required sizes. |
+| 02-3 | Success/error/manual-copy feedback is part of the sticky report toolbar, not below the textarea. |
+| 02-4 | Light/Standard use a north-up 2D context camera (automatic zoom≤15) rather than the oblique parcel camera. Source z18 / manual camera17 limit remains; aerial/Site view returns to the close-up concept. |
+| 02-5 | Concise Japanese sample primary titles; サンプル区画 is a secondary caption. Full original name remains the accessible label. |
+| 03-1 | Comparison labels the stored evaluation timestamp **評価日 / Evaluation date**. Source acquisition dates remain in provenance. |
+| 03-2 · A8 | Localize GSI/Hazard Map Portal attribution and refresh it on language change, retaining official links and OpenStreetMap credit. |
+| 03-3 | Non-whitespace search input immediately clears the required-address error; whitespace retains it. |
+| 03-4 | Hide parcel-specific camera controls until a parcel exists, avoiding enabled no-ops. |
+| 04-1 · major | Residential rejection now requires **>50% of known zoning AND ≥80% known coverage**. Other positive overlaps are Caution/Conditional, with “confirm majority-zone rule with the municipality” (Article 91), current designation and DC use classification. Thresholds are in config and bilingual UI; historic data is not a legal prohibition. Tests include fully mapped 2.5–9% strips, 8.48% residential/91.52% unknown, exactly-half and sufficient-coverage boundaries. |
+| 04-2 · major | Receiving-demand bands are advisory preferences, not eligibility. Keep nearby stations/lines of all voltage classes, including unknown voltage, as caveated candidates. Use any matching bus within a candidate without discarding alternatives. 66kV candidates remain above the 50MW guide boundary; no available capacity is inferred. |
+| 04-3 | Explicit cooling redundancy / unit-out heat-rejection unknown in assumptions, Cooling, fit, report and consultation. Remove the implication that the thermal area cap verifies cooling N+1. No fabricated spare capacity or derating. |
+| 04-4 | Contained, disjoint provisional gate/access spur reaches the parcel boundary and is distinguished from building setbacks by color/legend/caveat. Public-road connection remains unverified. Turning/loading area is explicitly **not allocated**, requiring separate reservation; unavailable ingress is explicitly unreserved. |
+| 05 · no findings | Preserve official depth intervals, actual DEM/raster/OSM evidence and neutral unknowns; added basemap coverage is original public data, not synthetic imagery. |
+| 06-1 · major; 06-2 · major; 07-1 · A9 | Treat successful geocoder JSON as unknown. Search requires valid string fields and exactly two finite in-range map coordinates; reverse requires a nonempty locality and five-digit municipality code with a valid prefecture prefix. Malformed success uses search/reverse-specific recovery, never renders objects, navigates invalid coordinates or verifies “undefined”. |
+| 06-3 | Lazy map implementation and separate MapLibre vendor, preserving dialog splitting. Build enforces gzip budgets: entry250,000 / MapLibre300,000 / map16,000 / total550,000 bytes. Vite's uncompressed size advisory remains visible. Browser checks cold loading with 1.6Mbps / 100ms latency. |
+| 06-4 | Shared official tile key/URL/extension/zoom metadata in `shared/tile-layers.json`; acquisition, runtime sampling and map source/retry lists derive from it. Acquired-URL consistency regression; explicit scoring/dictionaries remain typed, not a plugin framework. |
+| 08-1; 08-2 · A6/A10 | Wrap accepted 100-character CJK/unbroken candidate names in constrained screen/print headings. Readable 18px print-title budget retains all evidence on two A4 pages in both languages. Real PDFs and screen overflow checks cover adverse 100ha custom parcels. |
+| 09-2 | Report-only WebGL style contains only the selected basemap, boundary and campus; pixel ratio1 and asynchronous PNG encoding. Cache identical captures with parcel/evaluation/assumption/basemap/language invalidation; explicit retry after unavailable captures. Browser checks main-thread task<1,000ms, warm opening<1,000ms and changed-assumption image invalidation. |
+| 10-1 | Bilingual opening promises land → source-backed verdict, campus concept and printable report in seconds, with the existing one-click CTA. |
+| 10-2 | Visible blocked-site capacity says **Hypothetical layout capacity — site blocked**, also in fit, report and comparison. Preserve the calculated capacity and flood visualization. |
+
+### Real evidence and score change
+
+Normal production-browser evaluation/save workflow (no fixtures or intercepted data) confirms:
+
+| Sample | Verdict / score | Power | Hazards | Site | Regulation | Surroundings | Connectivity |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Inzai upland | **Promising / 91** | 32.7/35 | 25/25 | 15/15 | 5.3/10 | 10/10 | 2.5/5 |
+| Inzai riverside | **Challenging / 68 reference points** | 30.3/35 | 5/25 | 15/15 | 5/10 | 10/10 | 2.5/5 |
+
+The **23-point gap** remains clearly evidence-driven. Upland changes **93→91** because its nearest actual line is **印西線, 66kV, 0.21km**, retained outside the indicative 154kV guide with Caution credit rather than filtering it out in favor of a farther matching line. This changes only power's geographic score **35→32.7**, not utility capacity, a threshold or sample-specific tuning. Its nearest station remains 千葉ニュータウン変電所 **154kV / 0.712km**. Riverside retains **68**, with a nearest mapped station **布佐変電所 / voltage unknown / 2.835km**, explicitly not a confirmed utility connection, and a caveated **500kV / 0.34km** line.
+
+Unchanged raster/terrain evidence: upland flood **16,560/16,560 outside-published pixels**, no unknown flood pixels; DEM **88/88**, relief **3.8m**, max slope **1.2°**; zoning **5.47% mapped quasi-industrial / 94.53% unknown**. Riverside **16,416/16,416 classified flood pixels**, **100% mapped overlap, 87.6% at ≥3m**, maximum class **3–<5m**; DEM **88/88**, relief **0.4m**, max slope **0.2°**. Majority-depth flood remains the knockout and caps hazards at **5/25**. Both concepts remain approximately **43.49MW IT**, explicitly hypothetical on the blocked site. Source acquisition timestamps are retained in `docs/screens/round5-inzai-evidence-*.json`; no “outside published area” claim is measured safety.
+
+### Verification / remaining work
+
+- **Final gate, 2026-12-05 JST:** `npm run lint` passed; `npm test` **145/145**; `npm run build` passed; `npm run test:e2e` **130/130**, **65 at each required viewport**, in 14.3 minutes. This was one complete unfiltered lint → unit → build → E2E run after the last code change. The 22 new Round 5 browser cases cover the failed A6/A8/A9/A10 causes; existing A1–A10 journeys remain passing.
+- **Real evidence:** both viewport saves reproduce **Promising 91 / Challenging 68**, with original source acquisition dates. Basemap acquisition added **81 actual HTTP 200 records**, changing **zero existing tile records** (10,436→10,517). No hazard/DEM/OSM/zoning evidence or sample geometry changed.
+- **Visual / print:** inspected native, fully loaded initial maps, north-up cartography, Japanese sample titles and riverside views. All **eight final maximum-name PDFs** (CJK/unbroken × JA/EN × two viewport projects) are exactly **two pages**; native PDFKit extraction confirms minimum body text **9pt** (floating representation 8.999999625). Retained PDF renders are `round5-print-en-page1.png` / `round5-print-ja-page2.png`; screenshots, PDFs, full saved evidence and timings are `docs/screens/round5-*`.
+- **Measured gzip JavaScript:** entry **222,795 bytes**, MapLibre **283,627**, map implementation **9,285**, total **524,167**, all below enforced budgets. Cold 1.6Mbps/100ms shell availability and settled native tiles pass; initial-map screenshots wait for actual source readiness, not merely canvas/request creation.
+- **Measured report openings:** 1440×900 cold **1,225ms**, warm **68ms**, longest main-thread task **95ms**; 1280×800 cold **1,396ms**, warm **69ms**, longest task **347ms**. Both satisfy <1,000ms long-task/warm budgets; warm image reuse and changed-setback invalidation pass. Timings are observed local results, not universal guarantees.
+- **Coupled regressions resolved:** preserve manual source-limit zoom when note height changes, use the current camera on resize rather than a stale tilted closure, and recreate the public native navigation control when zoom limits change so Aerial's zoom-in action recovers. Updated older tests that incorrectly required every candidate to match the advisory voltage or obsolete cooling-N+1 copy; preserved their capacity, source-limit and real-data assertions.
+- **Remaining implementation / failed criteria:** none. Historical Round 2–4 binaries generated by this run were selectively restored; new Round 5 evidence is retained. Owned preview ports **5191/5192 are closed**; the other owner's **4173 / PID88352** remained listening, untouched. Unrelated `reviews/fix-06.log` is preserved.
+- Required browser tool: Playwright. Optional Orca executable is unavailable in this environment (`orca: command not found`); no alternative Orca executable or GUI manipulation was attempted.
+- Boundaries remain explicit: utility supply/timing, current legal zoning, cooling redundancy, turning/loading reservation, public-road rights and detailed engineering are unresolved evidence, not fabricated values. No competitor assets, commits, pushes, `gh`, deployment or external sends; only approved official public-data reads.
+
+## Japan-wide view — Round 6
+
+### Delivered experience and real coverage
+
+- Japan is the opening view at both required sizes, with all four main islands, five keyboard-accessible JA/EN region markers/counts, region-grouped samples and an always-visible **Japan / all regions** control. Region/sample flights take 2.5 seconds; reduced motion is immediate. The first-run Inzai button flies in and evaluates in one action.
+- Bundled **14,602 verified source responses: 11,567 original rasters and 3,035 official 404 records**. Native Japan z4–7 tiles and **1,544 actually observed navigation requests** were acquired, not enlarged cartographic ancestors. `public/data/navigation-tile-coverage.json` records ordinary-motion navigation at both sizes; exact irregular-parcel bounds drive acquisition. Five sample regions work offline; elsewhere in Japan requires live public data, stated in the UI. This is not nationwide offline evaluation.
+- External public services default on, with persisted opt-out and recipient disclosure. Outside bundled coverage, live GSI elevation/hazards and runtime Overpass power/all-highway/building/rail/water data have visible pending states, bounded timeout, endpoint fallback and retry. HTTP-200 HTML provider errors are unavailable, not empty successful inventories. Zoning remains unknown with the coverage reason.
+- 3D has 45-degree rotation, tilt/reset, slow auto-orbit and discoverable right/Ctrl drag plus two-finger orbit/pitch; reduced motion disables auto-orbit. Layout editing supports grid-snapped dragging/keyboard moves, footprint-preserving swaps, halls added/removed, 15-degree grid rotations, A/B/C and reset. Pure containment/setback/exclusion/overlap/connected-road checks reject invalid edits with visible snapback reasons. Shared formulas feed the scene, score, saved candidate and report, including **Edited by user**.
+- All six disciplines have distinct geometry, camera framing, sourced/assumed figure cards and legends. Power depicts actual candidate assets and individual conceptual electrical equipment; Cooling uses computed heat loads and explicitly assumed repeated unit symbols; Building shows floors/areas/racks; Civil shows real DEM, flood and exclusions; Access shows real roads/DC and assumed fire bands. Cut/fill, utility capacity, cooling unit-out redundancy and turning/loading reservation remain unverified.
+- Real OSM crossing corridors/building footprints reduce and can split buildable land, are excluded from modules, and enter the evaluated metric, score, report and comparison. Widths are class-specific screening assumptions, not surveyed rights of way. Data failure means **unknown — check aerial photo / on site**. OSM completeness cannot prove absence.
+- Rechecked all nine samples against actual aerial/OSM surroundings and reshaped them as distinct irregular blocks. Eight avoid mapped interior crossings/buildings; **Shiroi remains the labelled road-crossing caution example**. Tama is an existing sports ground and Sagamihara an existing parking area; boundary/current-use notes explicitly disallow vacancy/ownership/cadastral claims. Pick block uses the real enclosing OSM network, permits vertex adjustment and explains unavailable/oversized/complex-network fallback; maximum proposed block is **30 ha**.
+
+### Browser evidence, not fabricated outcomes
+
+All nine actual irregular samples were evaluated in production Chromium with external services disabled and no JavaScript/console errors. One viable campus per region was flown into and inspected at 1440×900 (Sagamihara represents Tama–Sagamihara). The real default results are retained in `docs/screens/round6-bundled-evidence.json`:
+
+| Sample | Score / verdict | Concept IT MW |
+| --- | --- | --- |
+| Inzai upland | 88 / Promising | 4.6 |
+| Inzai riverside | 68 / Challenging | 20.2, hypothetical |
+| Shiroi caution example | 85 / Conditional | 4.9 |
+| Tama | 86 / Challenging, residential/no fit | 0 |
+| Sagamihara | 93 / Promising | 1.4 |
+| Osaka Ibaraki | 76 / Conditional | 6.1 |
+| Keihanna | 76 / Conditional | 6.3 |
+| Ishikari | 85 / Conditional | 11.2 |
+| Kitakyushu Hibikinada | 91 / Conditional | 83.5 |
+
+The **20-point Inzai contrast** remains actual flood evidence, not tuned scoring: reshaped riverside is **100% mapped flood, 99.7% ≥3m, maximum 3–<5m**. Upland remains outside the published flood area (not measured safety), with real flat DEM evidence. Both now have **100% unknown zoning**, neutral **5/10**. Smaller irregular boundaries change capacity through the existing formulas.
+
+Real-browser editing included a full 360-degree orbit, tilt/reset, auto/right/Ctrl/two-finger rotation, an accepted hall drag, a swap, A/B/C, invalid snapback, hall removal/addition, edited save/reopen/report and reset. Removal demonstrably reduces MW under the explicit **1kW rack-limited scenario**; at the default plant limit one removed hall need not change delivered MW. All six disciplines were inspected on both Inzai samples. Visual inspection found a stale Power resize callback overriding Cooling's camera; it was fixed and exact per-discipline bearing/pitch assertions were added.
+
+A real user-placed **24.11 ha Shiroi-area rectangle** detects **3,282m** of mapped crossings, reduces buildable land to **13.09 ha**, shows administrator cautions and yields **11.5MW**, less than the same shape's explicitly synthetic no-feature regression counterfactual. The actual scene is `round6-existing-features-1440x900.png`. The packer is not a global optimiser: unrelated regeneration can occasionally choose a better arrangement after exclusion, so no invented proportional MW cap was added.
+
+### Genuine nationwide live evaluations
+
+Through ordinary address search → user rectangle → evaluation, with external services on and **no transport mocks**, two real out-of-bundle locations completed:
+
+| Live location / chosen center | Observed final result | Actual GSI evidence |
+| --- | --- | --- |
+| 仙台市泉区明通 / 140.85159, 38.34813 | 19.46s; Conditional 58; 17.5MW concept | DEM mean 80.5m, max slope 15.5°; six hazards outside published coverage; 21 GSI HTTP200 and six official404 responses |
+| 広島市安芸区瀬野 / 132.59882, 34.42170 | 18.82s; Conditional 66; 17.5MW concept | DEM mean 51.2m, max slope 5°; flood 90.5% mapped, max 0.5–<3m, mean interval 0.29–<1.89m; 23 GSI HTTP200 and six official404 responses |
+
+**Observed provider limitation:** at both locations the primary public Overpass timed out at 18s, then Kumi returned HTTP200 HTML database/socket failure. Power was honestly unavailable, existing features unknown and zoning 100% unknown; evaluation and retry remained usable. These are real failed-service paths, **not evidence of absent infrastructure or successful live power acquisition**. Alternate public endpoint probes also failed to recover the complete query. Deterministic mocked browser tests separately exercise successful power/features transport, both failure attempts and retry recovery; they are not presented as real nationwide data.
+
+### Verification and remaining work
+
+- ESLint, **157 unit tests** and production build pass; the complete unfiltered two-viewport Playwright run is in progress. Gzip JavaScript: entry **240.50kB**, MapLibre **283.63kB**, map implementation **14.65kB**; enforced budgets remain unchanged.
+- Required Round 6 region/orbit/layout/discipline/existing-feature PNGs are saved under `docs/screens/round6-*`; final refreshed renders, size compression and the complete browser gate remain to be finished. No Round 6 PDFs are added; historical evidence and unrelated work are preserved.
+- README now starts the 90-second demo at Japan and documents live/offline scope, irregular blocks, feature exclusions, editing/orbit and discipline assumptions.

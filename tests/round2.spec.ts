@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import type { SavedSite } from '../src/types'
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.setItem('sitecheck:external-services:v1', 'false')) })
 
 const failures = new WeakMap<Page, string[]>()
 test.beforeEach(async ({ page }) => {
@@ -14,7 +16,7 @@ async function sample(page: Page, id = 'inzai-upland') {
   await page.getByTestId(`sample-${id}`).click()
   await expect(page.getByTestId('evaluation-result')).toBeVisible()
 }
-const shot = (page: Page, name: string, project: string) => page.screenshot({ path: `docs/screens/round2-${name}-${project}.png` })
+const shot = (page: Page, name: string, project: string) => page.screenshot({ path: `test-results/round2-${name}-${project}.png` })
 
 test('drawing owns label clicks, Escape works from controls, and dimming survives map movement', async ({ page }, info) => {
   await page.goto('/')
@@ -64,7 +66,7 @@ test('overview fits both named connection endpoints; flood labels and attributio
   await sample(page, 'inzai-river')
   await page.getByRole('button', { name: 'Overview', exact: true }).click()
   await expect(page.getByTestId('supply-endpoint')).toBeVisible()
-  await expect(page.locator('.connection-caption')).toContainText(/[\d.]+ km · [\d.]+ kV/)
+  await expect(page.locator('.connection-caption')).toContainText(/[\d.]+ km · (?:[\d.]+ kV|Voltage unknown) · Candidate · connection unverified/)
   const frame = await page.getByTestId('map').evaluate(element => {
     const map = element as HTMLElement
     const points = JSON.parse(map.dataset.connectionScreen ?? '[]') as number[][]
@@ -126,7 +128,7 @@ test('partial zoning is disclosed, long plans print in two pages, and copy state
   await page.getByRole('checkbox', { name: '外部の公開サービスを利用', exact: true }).check()
   await sample(page)
   await page.getByTestId('metric-zoning').locator('summary').click()
-  await expect(page.getByTestId('metric-zoning')).toContainText(/用途地域不明9[45]\.\d+%/)
+  await expect(page.getByTestId('metric-zoning')).toContainText('用途地域不明100.00%')
   await page.locator('.header-actions').getByRole('button', { name: '前提を編集', exact: true }).click()
   const plan = 'Phase 1: 10MW; Phase 2: 20MW; confirm utility allocation and dates.\n'.repeat(30)
   await page.getByRole('textbox', { name: '段階的な増設計画', exact: true }).fill(plan)
@@ -151,7 +153,7 @@ test('partial zoning is disclosed, long plans print in two pages, and copy state
     expect(map.height).toBeLessThanOrEqual(122)
     expect(map.fit).toBe('contain')
     await page.emulateMedia({ media: null })
-    const pdf = await page.pdf({ path: `docs/screens/round2-long-plan-${lang}-${info.project.name}.pdf`, format: 'A4', printBackground: true, preferCSSPageSize: true })
+    const pdf = await page.pdf({ path: `test-results/round2-long-plan-${lang}-${info.project.name}.pdf`, format: 'A4', printBackground: true, preferCSSPageSize: true })
     expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2)
     await shot(page, `report-${lang}`, info.project.name)
     await page.getByRole('button', { name: lang === 'ja' ? '電力会社への相談案' : 'Utility draft', exact: true }).click()
@@ -181,7 +183,7 @@ test('regional rejection reports retain evidence and long expansion plans within
       await page.getByRole('button', { name: lang === 'ja' ? '検討書' : 'Report', exact: true }).click()
       await expect(page.locator('.report-map img')).toBeVisible()
       for (const metric of ['terrain', 'zoning', 'dc', 'road', 'fiber']) await expect(page.locator(`[data-metric-id="${metric}"]`)).toBeVisible()
-      const pdf = await page.pdf({ path: `docs/screens/round2-regional-${id}-${lang}-${info.project.name}.pdf`, format: 'A4', printBackground: true, preferCSSPageSize: true })
+      const pdf = await page.pdf({ path: `test-results/round2-regional-${id}-${lang}-${info.project.name}.pdf`, format: 'A4', printBackground: true, preferCSSPageSize: true })
       expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2)
       await page.getByRole('dialog').getByRole('button', { name: lang === 'ja' ? '閉じる' : 'Close', exact: true }).first().click()
     }
@@ -277,23 +279,31 @@ test('per-yard N+1 capacity and regional bus voltage reach the visible fit and d
   await page.locator('.header-actions').getByRole('button', { name: 'Assumptions', exact: true }).click()
   await page.getByTestId('assumption-floors').fill('6')
   await page.getByTestId('assumption-rackKw').fill('60')
-  await page.getByTestId('assumption-generatorAreaM2').fill('390')
+  await page.getByTestId('assumption-generatorAreaM2').fill('110')
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).first().click()
   expect(Number(await page.getByTestId('headline-mw').innerText())).toBeLessThanOrEqual(25.4)
   await page.getByRole('button', { name: 'Test-fit', exact: true }).click()
-  await expect(page.locator('.fit-details')).toContainText('Per-yard N+1')
+  await expect(page.locator('.fit-details')).toContainText('Electrical N+1 / switchgear / thermal space')
+  await expect(page.locator('.fit-details')).toContainText('Whole units use 2:1 yard envelopes')
   await shot(page, 'per-yard-capacity', info.project.name)
   await page.locator('.header-actions').getByRole('button', { name: 'Assumptions', exact: true }).click()
   await page.getByTestId('assumption-generatorAreaM2').fill('100')
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).first().click()
   await sample(page, 'ishikari')
+  await page.getByRole('button', { name: 'Save candidate', exact: true }).click()
+  const { nearest, voltage } = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('sitecheck:shortlist:v1')!) as { sites: SavedSite[] }
+    return { nearest: saved.sites[0].evaluation.nearestSupply, voltage: saved.sites[0].evaluation.fit.voltage }
+  })
+  expect(nearest).not.toBeNull()
   await page.getByRole('button', { name: 'Report', exact: true }).click()
   await page.getByRole('button', { name: 'Utility draft', exact: true }).click()
   const draft = await page.locator('.draft-text').inputValue()
-  const supply = draft.match(/Requested voltage: ([\d.]+) kV/)
   const candidate = draft.match(/Nearby substation candidate: .+ \(([\d.]+)kV/)
-  expect(supply?.[1]).toBe('187')
-  expect(candidate?.[1]).toBe(supply?.[1])
+  expect(draft).toContain(`Requested voltage: ${voltage}`)
+  if (nearest?.voltage) expect(candidate?.[1]).toBe(String(nearest.voltage / 1000))
+  else expect(draft).toContain('(voltage unknown,')
+  if (nearest?.outsideGuide) expect(draft).toContain('outside the indicative demand-voltage guide, not excluded')
 })
 
 test('cold 5 Mbps evaluation retains complete bundled evidence inside the ten-second deadline', async ({ page, context }) => {

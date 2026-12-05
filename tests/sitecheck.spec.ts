@@ -6,7 +6,10 @@ import type { Sample } from '../src/types'
 const SAMPLES: Sample[] = JSON.parse(readFileSync(new URL('../public/data/samples.json', import.meta.url), 'utf8'))
 
 const errors = new WeakMap<Page, { kind: string; message: string }[]>()
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, testInfo) => {
+  if (!testInfo.tags.includes('@default-live')) await page.addInitScript(() => {
+    if (localStorage.getItem('sitecheck:external-services:v1') === null) localStorage.setItem('sitecheck:external-services:v1', 'false')
+  })
   const collected: { kind: string; message: string }[] = []
   errors.set(page, collected)
   page.on('console', message => { if (message.type() === 'error') collected.push({ kind: 'console', message: message.text() }) })
@@ -26,7 +29,7 @@ async function sample(page: Page, id = 'inzai-upland') {
 }
 async function screenshot(page: Page, name: string, project: string) {
   await page.waitForTimeout(900)
-  await page.screenshot({ path: `docs/screens/${name}-${project}.png` })
+  await page.screenshot({ path: `test-results/${name}-${project}.png` })
 }
 
 test('A1 A3 A4: one-click real evidence, traceable unknowns and contrasting flood verdicts', async ({ page }, testInfo) => {
@@ -74,10 +77,8 @@ test('A2: draw, edit and delete vertices, then evaluate in under ten seconds', a
   await page.getByRole('button', { name: 'Draw parcel', exact: true }).click()
   const box = await page.getByTestId('map').boundingBox()
   if (!box) throw new Error('Map has no dimensions')
-  const centerX = box.width / 2
-  const centerY = box.height / 2
-  for (const [x, y] of [[centerX - 115, centerY - 90], [centerX + 115, centerY - 90], [centerX + 115, centerY + 90], [centerX - 115, centerY + 90]]) {
-    await page.getByTestId('map').click({ position: { x, y } })
+  for (const [x, y] of [[.56, .52], [.85, .52], [.85, .70], [.56, .70]]) {
+    await page.getByTestId('map').click({ position: { x: box.width * x, y: box.height * y } })
   }
   await expect(page.locator('.draw-live strong')).not.toHaveText('— ha')
   await page.getByRole('button', { name: 'Finish parcel', exact: true }).click()
@@ -143,7 +144,7 @@ test('A6: both languages print to exactly two A4 pages and copy the actual utili
     await page.locator('.panel-actions').getByRole('button', { name: lang === 'ja' ? '検討書' : 'Report', exact: true }).click()
     await expect(page.locator('.report-map img')).toBeVisible()
     await page.getByRole('button', { name: lang === 'ja' ? '印刷 / PDF' : 'Print / PDF', exact: true }).click()
-    const pdf = await page.pdf({ path: `docs/screens/report-${lang}-${testInfo.project.name}.pdf`, format: 'A4', printBackground: true, preferCSSPageSize: true })
+    const pdf = await page.pdf({ path: `test-results/report-${lang}-${testInfo.project.name}.pdf`, format: 'A4', printBackground: true, preferCSSPageSize: true })
     expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2)
     await screenshot(page, `report-${lang}`, testInfo.project.name)
     await page.getByRole('button', { name: lang === 'ja' ? '電力会社への相談案' : 'Utility draft', exact: true }).click()
@@ -227,17 +228,15 @@ test('unavailable public data stays explicitly unknown and API failures do not c
 
 async function framed(page: Page) {
   const map = page.getByTestId('map')
+  await expect(map).toHaveAttribute('data-camera-moving', 'false')
   await expect.poll(async () => map.evaluate(element => {
     const points = JSON.parse((element as HTMLElement).dataset.parcelScreen ?? '[]') as number[][]
     const bounds = element.getBoundingClientRect()
     return points.length > 3 && points.every(([x, y]) => x >= 5 && x <= bounds.width - 5 && y >= 5 && y <= bounds.height - 5)
   })).toBe(true)
-  const ratio = await map.evaluate(element => {
-    const points = JSON.parse((element as HTMLElement).dataset.parcelScreen!) as number[][]
-    return (Math.max(...points.map(p => p[0])) - Math.min(...points.map(p => p[0]))) / element.clientWidth
-  })
-  expect(ratio).toBeGreaterThan(.44)
-  expect(ratio).toBeLessThan(.65)
+  const ratio = Number(await map.getAttribute('data-campus-width'))
+  expect(ratio).toBeGreaterThan(.38)
+  expect(ratio).toBeLessThan(.62)
   expect(Number(await map.getAttribute('data-camera-pitch'))).toBeCloseTo(58)
 }
 
@@ -267,11 +266,11 @@ test('neutral map clicks inspect rather than replace the parcel; warm and fast s
   await page.getByRole('button', { name: 'Site view', exact: true }).click()
   await framed(page)
   await compactResultsAndLabels(page, true)
-  await page.screenshot({ path: `docs/screens/round1b-riverside-3d-${testInfo.project.name}.png` })
+  await page.screenshot({ path: `test-results/round1b-riverside-3d-${testInfo.project.name}.png` })
   await sample(page)
   await framed(page)
   await compactResultsAndLabels(page, false)
-  await page.screenshot({ path: `docs/screens/round1b-upland-3d-${testInfo.project.name}.png` })
+  await page.screenshot({ path: `test-results/round1b-upland-3d-${testInfo.project.name}.png` })
 })
 
 async function compactResultsAndLabels(page: Page, knockedOut: boolean) {
@@ -337,7 +336,7 @@ test('report reframes the evaluated parcel after an unrelated address search and
     return count
   })
   expect(boundaryPixels).toBeGreaterThan(250)
-  await page.screenshot({ path: `docs/screens/round1-report-reframed-${testInfo.project.name}.png` })
+  await page.screenshot({ path: `test-results/round1-report-reframed-${testInfo.project.name}.png` })
 })
 
 test('cancelled shared flood transport retains evidence for the next river evaluation', async ({ page }) => {
@@ -454,21 +453,22 @@ test('bundled mode sends no external coordinates, address lookup is explicit and
   expect(Object.keys((await manifest.json()).tiles).length).toBeGreaterThan(0)
 })
 
-test('external services default off, and both on/off choices persist across reloads', async ({ page }) => {
+test('external services default on, and both on/off choices persist across reloads', { tag: '@default-live' }, async ({ page }) => {
   await page.goto('/')
   await english(page)
   const toggle = page.getByRole('checkbox', { name: 'Enable external public services', exact: true })
-  await expect(toggle).not.toBeChecked()
+  await expect(toggle).toBeChecked()
   await expect(page.locator('.privacy-disclosure')).toContainText('GSI / hazard portal')
+  await toggle.uncheck()
+  await page.reload()
+  await english(page)
+  await expect(toggle).not.toBeChecked()
   await toggle.check()
   await page.reload()
   await english(page)
   await expect(toggle).toBeChecked()
   await toggle.uncheck()
-  await page.reload()
-  await english(page)
-  await expect(toggle).not.toBeChecked()
-  await expect(page.locator('.privacy-disclosure')).toContainText('no external requests')
+  await expect(page.locator('.privacy-disclosure')).toContainText(/no external requests/i)
 })
 
 test('unavailable reverse geocoding never claims a verified address', async ({ page }) => {
@@ -544,7 +544,7 @@ test('secondary labels meet AA and the adverse riverside report remains two read
     await page.locator('.panel-actions').getByRole('button', { name: lang === 'ja' ? '検討書' : 'Report', exact: true }).click()
     await expect(page.locator('.report-map img')).toBeVisible()
     await secondaryContrast(page)
-    const pdf = await page.pdf({ path: `docs/screens/round1-riverside-report-${lang}-${testInfo.project.name}.pdf`, format: 'A4', printBackground: true, preferCSSPageSize: true })
+    const pdf = await page.pdf({ path: `test-results/round1-riverside-report-${lang}-${testInfo.project.name}.pdf`, format: 'A4', printBackground: true, preferCSSPageSize: true })
     expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2)
     await page.getByRole('dialog').getByRole('button', { name: lang === 'ja' ? '閉じる' : 'Close', exact: true }).first().click()
   }

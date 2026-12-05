@@ -1,0 +1,644 @@
+{
+  "source": "Ordinary production Chromium UI, external public services on by default, genuine address search and 20 ha user rectangles; no transport mocks",
+  "evidence": [
+    {
+      "id": "sendai",
+      "address": "仙台市泉区明通",
+      "searchResult": "宮城県仙台市泉区明通",
+      "measuredAt": "2026-12-05T06:45:40.145Z",
+      "firstResultMs": 8082,
+      "finalResultMs": 19989,
+      "score": 58,
+      "verdict": "caution",
+      "mw": 162.362739,
+      "polygon": {
+        "id": "parcel-64b38f81-c7b0-479b-acb9-76953dc92b02",
+        "name": {
+          "ja": "候補地 01 · 20.09 ha",
+          "en": "Parcel 01 · 20.09 ha"
+        },
+        "location": {
+          "ja": "緯度 38.34813 · 経度 140.85159（所在地未確認）",
+          "en": "Lat 38.34813 · lon 140.85159 (address unverified)"
+        },
+        "polygon": {
+          "type": "Feature",
+          "properties": {},
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  140.8487294202896,
+                  38.34632425653408
+                ],
+                [
+                  140.85445657971042,
+                  38.34632425653408
+                ],
+                [
+                  140.85445657971042,
+                  38.34994174346591
+                ],
+                [
+                  140.8487294202896,
+                  38.34994174346591
+                ],
+                [
+                  140.8487294202896,
+                  38.34632425653408
+                ]
+              ]
+            ]
+          }
+        },
+        "boundaryBasis": {
+          "ja": "ユーザー配置の長方形。地籍・所有境界ではありません。",
+          "en": "Rectangle placed by user. Not cadastral or ownership boundaries."
+        }
+      },
+      "terrain": "Elevation / slope / relief\nElevation 88.9m · max slope 23.8°",
+      "flood": "Flood · maximum scenario\nOutside published assumed area",
+      "zoning": "Zoning\nMostly unknown · Unknown · Zoning coverage 0.00% / unknown 100.00%",
+      "existingFeatures": "Existing features inside parcel\nUnknown — check aerial photo / on site",
+      "power": "Power data unavailable for this area; existing features unknown. Retry: https://overpass-api.de/api/interpreter: TimeoutError: signal timed out; https://overpass.kumi.systems/api/interpreter: Error: Overpass server returned a non-JSON error response; public data currently unavailableRetry",
+      "responses": [
+        {
+          "host": "msearch.gsi.go.jp",
+          "path": "/address-search/AddressSearch",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58409/25199.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58408/25198.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58409/25198.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58408/25197.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58410/25197.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58408/25199.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58410/25198.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58409/25197.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58408/25196.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58409/25200.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58407/25197.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58409/25196.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58407/25198.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58410/25199.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58407/25199.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58408/25200.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58410/25196.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58410/25200.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58407/25200.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/58407/25196.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/03_hightide_l2_shinsuishin_data/16/58409/25198.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_dosekiryukeikaikuiki/16/58409/25198.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_kyukeishakeikaikuiki/16/58409/25198.png",
+          "status": 404
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/dem_png/14/14602/6299.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/03_hightide_l2_shinsuishin_data/16/58408/25198.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_jisuberikeikaikuiki/16/58408/25198.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_jisuberikeikaikuiki/16/58409/25198.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_dosekiryukeikaikuiki/16/58408/25198.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/04_tsunami_newlegend_data/16/58408/25198.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/01_flood_l2_shinsuishin_data/16/58408/25198.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/04_tsunami_newlegend_data/16/58409/25198.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_kyukeishakeikaikuiki/16/58408/25198.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/01_flood_l2_shinsuishin_data/16/58409/25198.png",
+          "status": 404
+        },
+        {
+          "host": "overpass.kumi.systems",
+          "path": "/api/interpreter",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/116817/50396.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/116818/50397.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/116817/50395.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/116819/50395.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/116818/50396.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/116817/50397.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/116818/50395.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/116817/50398.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/116818/50398.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/116819/50397.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/116819/50396.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/116819/50398.png",
+          "status": 200
+        }
+      ],
+      "failedRequests": [
+        {
+          "host": "overpass-api.de",
+          "path": "/api/interpreter",
+          "reason": "net::ERR_ABORTED"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "hiroshima",
+      "address": "広島市安芸区瀬野",
+      "searchResult": "広島県広島市安芸区瀬野",
+      "measuredAt": "2026-12-05T06:46:00.256Z",
+      "firstResultMs": 8027,
+      "finalResultMs": 18965,
+      "score": 53,
+      "verdict": "caution",
+      "mw": 162.363061,
+      "polygon": {
+        "id": "parcel-43ddfc00-434b-44ba-8220-b4f695b1ab1d",
+        "name": {
+          "ja": "候補地 01 · 20.09 ha",
+          "en": "Parcel 01 · 20.09 ha"
+        },
+        "location": {
+          "ja": "緯度 34.42170 · 経度 132.59882（所在地未確認）",
+          "en": "Lat 34.42170 · lon 132.59882 (address unverified)"
+        },
+        "polygon": {
+          "type": "Feature",
+          "properties": {},
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  132.59609351316206,
+                  34.419891256534086
+                ],
+                [
+                  132.60153848683794,
+                  34.419891256534086
+                ],
+                [
+                  132.60153848683794,
+                  34.423508743465916
+                ],
+                [
+                  132.59609351316206,
+                  34.423508743465916
+                ],
+                [
+                  132.59609351316206,
+                  34.419891256534086
+                ]
+              ]
+            ]
+          }
+        },
+        "boundaryBasis": {
+          "ja": "ユーザー配置の長方形。地籍・所有境界ではありません。",
+          "en": "Rectangle placed by user. Not cadastral or ownership boundaries."
+        }
+      },
+      "terrain": "Elevation / slope / relief\nElevation 56.6m · max slope 29.4°",
+      "flood": "Flood · maximum scenario\nMax 3.00–<5.00m · mean 0.19–<1.18m · mapped 54.4%",
+      "zoning": "Zoning\nMostly unknown · Unknown · Zoning coverage 0.00% / unknown 100.00%",
+      "existingFeatures": "Existing features inside parcel\nUnknown — check aerial photo / on site",
+      "power": "Power data unavailable for this area; existing features unknown. Retry: https://overpass-api.de/api/interpreter: TimeoutError: signal timed out; https://overpass.kumi.systems/api/interpreter: Error: Overpass server returned a non-JSON error response; public data currently unavailableRetry",
+      "responses": [
+        {
+          "host": "msearch.gsi.go.jp",
+          "path": "/address-search/AddressSearch",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56906/26085.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56907/26087.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56908/26088.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56905/26085.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56907/26086.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56908/26085.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56906/26086.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56906/26087.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56907/26085.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56905/26086.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56908/26087.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56905/26087.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56905/26088.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56908/26086.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56907/26088.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/16/56906/26088.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/dem_png/14/14226/6521.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_dosekiryukeikaikuiki/16/56906/26086.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_jisuberikeikaikuiki/16/56906/26087.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/04_tsunami_newlegend_data/16/56906/26087.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/04_tsunami_newlegend_data/16/56906/26086.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/03_hightide_l2_shinsuishin_data/16/56907/26086.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/03_hightide_l2_shinsuishin_data/16/56906/26086.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/04_tsunami_newlegend_data/16/56907/26086.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_dosekiryukeikaikuiki/16/56907/26086.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/03_hightide_l2_shinsuishin_data/16/56906/26087.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_dosekiryukeikaikuiki/16/56906/26087.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_dosekiryukeikaikuiki/16/56907/26087.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_jisuberikeikaikuiki/16/56906/26086.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/04_tsunami_newlegend_data/16/56907/26087.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_kyukeishakeikaikuiki/16/56906/26087.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/01_flood_l2_shinsuishin_data/16/56907/26087.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_jisuberikeikaikuiki/16/56907/26086.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/01_flood_l2_shinsuishin_data/16/56906/26087.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/01_flood_l2_shinsuishin_data/16/56906/26086.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_kyukeishakeikaikuiki/16/56906/26086.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/01_flood_l2_shinsuishin_data/16/56907/26086.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_kyukeishakeikaikuiki/16/56907/26086.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_kyukeishakeikaikuiki/16/56907/26087.png",
+          "status": 200
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/03_hightide_l2_shinsuishin_data/16/56907/26087.png",
+          "status": 404
+        },
+        {
+          "host": "disaportaldata.gsi.go.jp",
+          "path": "/raster/05_jisuberikeikaikuiki/16/56907/26087.png",
+          "status": 404
+        },
+        {
+          "host": "overpass.kumi.systems",
+          "path": "/api/interpreter",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/113812/52174.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/113812/52172.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/113813/52173.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/113813/52172.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/113813/52174.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/113814/52173.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/113814/52172.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/113814/52174.png",
+          "status": 200
+        },
+        {
+          "host": "cyberjapandata.gsi.go.jp",
+          "path": "/xyz/pale/17/113812/52173.png",
+          "status": 200
+        }
+      ],
+      "failedRequests": [
+        {
+          "host": "overpass-api.de",
+          "path": "/api/interpreter",
+          "reason": "net::ERR_ABORTED"
+        }
+      ],
+      "errors": []
+    }
+  ]
+}

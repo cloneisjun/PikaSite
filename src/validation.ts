@@ -17,6 +17,25 @@ export function zoningProperties(value: unknown): ZoningProperties {
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
+export type AddressResult = { geometry: { coordinates: [number, number] }; properties: { title: string; addressCode: string } }
+function assertAddresses(value: unknown): asserts value is AddressResult[] {
+  if (!Array.isArray(value)) throw new Error('Invalid GSI address-search response: expected array')
+  for (const entry of value) {
+    if (!isRecord(entry) || !isRecord(entry.geometry) || !position(entry.geometry.coordinates)
+      || entry.geometry.coordinates.length !== 2 || Math.abs(entry.geometry.coordinates[1]) > 85
+      || !isRecord(entry.properties) || typeof entry.properties.title !== 'string' || !entry.properties.title.trim()
+      || typeof entry.properties.addressCode !== 'string') throw new Error('Invalid GSI address-search result')
+  }
+}
+export function validateAddresses(value: unknown): AddressResult[] {
+  assertAddresses(value)
+  return value
+}
+export function validateReverseAddress(value: unknown): string {
+  if (!isRecord(value) || !isRecord(value.results) || typeof value.results.lv01Nm !== 'string' || !value.results.lv01Nm.trim()
+    || typeof value.results.muniCd !== 'string' || !/^(0[1-9]|[1-3]\d|4[0-7])\d{3}$/.test(value.results.muniCd)) throw new Error('Invalid GSI reverse-geocoder locality / municipality code')
+  return `${value.results.lv01Nm.trim()} (${value.results.muniCd})`
+}
 const position = (value: unknown): value is number[] => Array.isArray(value) && value.length >= 2 && value.length <= 3
   && value.every(n => typeof n === 'number' && Number.isFinite(n)) && Math.abs(value[0]) <= 180 && Math.abs(value[1]) <= 90
 const line = (value: unknown): boolean => Array.isArray(value) && value.length >= 2 && value.every(position)

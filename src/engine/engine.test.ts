@@ -94,7 +94,7 @@ describe('evidence-led evaluation', () => {
     expect(regulation.metrics[0].value.en).toContain('Mostly unknown')
     expect(result.evidenceWarnings.some(w => w.code === 'zoning-unknown')).toBe(true)
   })
-  it('ignores boundary / point contact and limits residential knockout to material clipped area', () => {
+  it('ignores boundary contacts and never rejects minor residential overlap on mostly unknown land', () => {
     const data = evidence()
     const [sw, se, ne] = site.geometry.coordinates[0]
     const adjacent = polygon([[[se[0], sw[1]], [se[0] + .001, sw[1]], [se[0] + .001, ne[1]], [se[0], ne[1]], [se[0], sw[1]]]], { A29_004: 1, A29_006: 10, A29_007: 20 })
@@ -106,12 +106,31 @@ describe('evidence-led evaluation', () => {
       expect(overlap.coverage).toBeUndefined()
       expect(evaluate(site, DEFAULTS, data).knockouts.some(w => w.code === 'residential')).toBe(false)
     }
-    for (const fraction of [.001, .01, .019, .025]) {
+    for (const fraction of [.001, .01, .019, .025, .0848]) {
       const zone = rectangle([140.138, 35.801], 280 * fraction, 220)
       zone.properties = { A29_004: 1 }
       data.zoning.features.features = [zone]
-      expect(evaluate(site, DEFAULTS, data).knockouts.some(w => w.code === 'residential')).toBe(fraction >= .02)
+      const result = evaluate(site, DEFAULTS, data)
+      expect(result.knockouts.some(w => w.code === 'residential')).toBe(false)
+      expect(result.verdict).toBe('caution')
+      expect(result.categories.flatMap(c => c.metrics).find(m => m.id === 'zoning')?.verdict).toBe('caution')
+      expect(result.evidenceWarnings.find(w => w.code === 'residential')?.en).toContain('confirm majority-zone rule with the municipality')
     }
+  })
+  it.each([
+    [.025, 1, false], [.09, 1, false], [.5, 1, false], [.51, 1, true],
+    [.6, .79, false], [.41, .8, true], [.4, .8, false],
+  ])('rejects only residential majority %s with sufficient known coverage %s', (residential, known, rejected) => {
+    const [sw, se, ne] = site.geometry.coordinates[0]
+    const stripe = (left: number, right: number, code: number) => polygon([[[
+      sw[0] + (se[0] - sw[0]) * left, sw[1],
+    ], [sw[0] + (se[0] - sw[0]) * right, sw[1]], [sw[0] + (se[0] - sw[0]) * right, ne[1]],
+    [sw[0] + (se[0] - sw[0]) * left, ne[1]], [sw[0] + (se[0] - sw[0]) * left, sw[1]]]], { A29_004: code })
+    const data = evidence()
+    data.zoning.features.features = [stripe(0, residential, 1), stripe(residential, known, 10)]
+    const result = evaluate(site, DEFAULTS, data)
+    expect(result.knockouts.some(w => w.code === 'residential')).toBe(rejected)
+    expect(result.categories.flatMap(c => c.metrics).find(m => m.id === 'zoning')?.verdict).toBe(rejected ? 'fail' : 'caution')
   })
   it.each([undefined, null, '', 'bad', 0, 14, 999, 1.5, [], true])('keeps unsupported zoning category %j unknown even with valid-looking design limits', code => {
     const data = evidence()
@@ -304,17 +323,17 @@ describe('evidence-led evaluation', () => {
     }
     expect(capCategoryScore(id, category.weight, metrics.map(metric => ({ ...metric, verdict: 'fail', decisive: false })))).toBe(category.weight)
   })
-  it('keeps missing demand-appropriate power evidence neutral without asserting that OSM proves absence', () => {
+  it('retains other voltage classes as caveated candidates without claiming grid capacity', () => {
     const data = evidence()
     data.power.assets.features = [point([140.138, 35.801], { power: 'substation', voltage: '275000' })]
     const result = evaluate(site, DEFAULTS, data)
     const power = result.categories.find(category => category.id === 'power')!
-    expect(result.nearestSupply).toBeNull()
+    expect(result.nearestSupply).toMatchObject({ voltage: 275000, outsideGuide: true })
     expect(result.nearestLine).toBeNull()
-    expect(power.score).toBe(29.2)
-    expect(power.metrics.find(metric => metric.id === 'route')?.verdict).toBe('unknown')
+    expect(power.metrics.find(metric => metric.id === 'route')?.verdict).toBe('caution')
+    expect(power.metrics.find(metric => metric.id === 'route')?.detail.en).toContain('outside the indicative')
     expect(result.knockouts).toHaveLength(0)
-    expect(result.verdict).not.toBe('pass')
+    expect(result.evidenceWarnings.some(w => w.code === 'grid-unconfirmed')).toBe(false)
     data.power.state = 'unavailable'
     data.power.assets.features = []
     const unknown = evaluate(site, DEFAULTS, data).categories.find(category => category.id === 'power')!
@@ -427,18 +446,45 @@ describe('evidence-led evaluation', () => {
     expect(mostlyUnknownFlood.verdict).not.toBe('pass')
     expect(mostlyUnknownFlood.evidenceWarnings.some(w => w.en.includes('Insufficient hazard evidence'))).toBe(true)
   })
-  it('uses demand-appropriate lines for credit and recognizes 22kV as statutory special HV', () => {
+  it('keeps all line voltages as review candidates and recognizes 22kV as statutory special HV', () => {
     const data = evidence()
     data.power.assets.features = [point([140.138, 35.801], { power: 'line', voltage: '6600' })]
     const lowVoltage = evaluate(site, DEFAULTS, data)
-    expect(lowVoltage.categories[0].metrics.find(m => m.id === 'line')!.verdict).toBe('unknown')
+    expect(lowVoltage.categories[0].metrics.find(m => m.id === 'line')!.verdict).toBe('caution')
+    expect(lowVoltage.nearestLine).toMatchObject({ voltage: 6600, outsideGuide: true })
     data.power.assets.features = [point([140.138, 35.801], { power: 'line', voltage: '22000' })]
     const special = evaluate(site, DEFAULTS, data)
     expect(special.categories[0].metrics.find(m => m.id === 'specialHv')!.verdict).toBe('pass')
-    expect(special.nearestLine).toBeNull()
+    expect(special.nearestLine).toMatchObject({ voltage: 22000, outsideGuide: true })
     expect(special.nearestSupply).toBeNull()
     expect(special.categories[0].metrics.find(m => m.id === 'route')!.verdict).toBe('unknown')
     expect(special.knockouts).toHaveLength(0)
+  })
+  it('retains a nearby 66kV station and line above the 50MW advisory receiving boundary', () => {
+    const data = evidence()
+    data.power.assets.features = [
+      point([140.139, 35.801], { power: 'substation', voltage: '66000', name: 'Alternative fixture' }),
+      point([140.139, 35.801], { power: 'line', voltage: '66000' }),
+    ]
+    const result = evaluate(site, DEFAULTS, data)
+    expect(result.fit.supplyKw).toBeGreaterThan(50000)
+    expect(result.fit.voltage).toBe('154 kV')
+    expect(result.nearestSupply).toMatchObject({ voltage: 66000, outsideGuide: true })
+    expect(result.nearestLine).toMatchObject({ voltage: 66000, outsideGuide: true })
+    expect(result.evidenceWarnings.some(w => w.code === 'grid-unconfirmed')).toBe(false)
+    const draft = consultationDraft({ id: 'test', name: { ja: '試験', en: 'Test' }, location: { ja: '', en: '' }, polygon: site }, result, DEFAULTS, 'en', null, false)
+    expect(draft).toContain('Alternative fixture (66kV')
+    expect(draft).toContain('outside the indicative demand-voltage guide, not excluded')
+  })
+  it.each(['ja', 'en'] as const)('carries flood verdict, blockers and hypothetical capacity into the copied %s draft', lang => {
+    const data = evidence()
+    data.hazards.flood = raster([255, 183, 183, 255])
+    const result = evaluate(site, DEFAULTS, data)
+    const draft = consultationDraft({ id: 'test', name: { ja: '試験', en: 'Test' }, location: { ja: '', en: '' }, polygon: site }, result, DEFAULTS, lang, null, false)
+    expect(draft).toContain(lang === 'en' ? 'Screening verdict: Challenging' : '一次評価：難しい')
+    expect(draft).toContain(result.knockouts[0][lang])
+    expect(draft).toContain(lang === 'en' ? 'hypothetical layout capacity' : '仮の配置試算')
+    expect(draft).toContain(lang === 'en' ? 'Cooling redundancy / unit-out' : '冷却の予備容量')
   })
   it('labels partially classified hazard summaries as subset ranges and overlap lower bounds', () => {
     const data = evidence()
@@ -587,7 +633,7 @@ describe('contained, disjoint test-fit', () => {
   const checkGeometry = (parcel: Feature<Polygon>) => {
     const fit = createTestFit(parcel, DEFAULTS)
     const inner = buffer(parcel, -DEFAULTS.setbackM, { units: 'meters', steps: 4 })!
-    for (const feature of fit.features.features) expect(booleanWithin(feature, inner)).toBe(true)
+    for (const feature of fit.features.features) expect(booleanWithin(feature, feature.properties.id === 'provisional-access' ? parcel : inner)).toBe(true)
     for (let i = 0; i < fit.features.features.length; i++) for (let j = i + 1; j < fit.features.features.length; j++) {
       const overlap = intersect(featureCollection([fit.features.features[i], fit.features.features[j]]))
       expect(overlap ? area(overlap) : 0).toBeLessThan(.02)
@@ -596,7 +642,7 @@ describe('contained, disjoint test-fit', () => {
     checkRoadAccess(fit)
     return fit
   }
-  it('contains every building, yard and road within setback for rotated and concave parcels', () => {
+  it('contains buildings and internal roads within setback, provisional access within the parcel', () => {
     const fit = checkGeometry(transformRotate(site, 32))
     expect(fit.features.features.filter(f => f.properties.role === 'hall').length).toBeGreaterThan(0)
     expect(new Set(fit.features.features.map(f => f.properties.role)).size).toBe(6)
@@ -611,6 +657,10 @@ describe('contained, disjoint test-fit', () => {
       if (roads.some((other, j) => connected.has(j) && booleanIntersects(road, other))) connected.add(index)
     })
     expect(connected.size).toBe(roads.length)
+    const spur = roads.find(f => f.properties.id === 'provisional-access')
+    expect(spur).toBeDefined()
+    expect(spur?.geometry.coordinates[0].some(p => site.geometry.coordinates[0].some(q => Math.abs(p[0] - q[0]) < 1e-9 || Math.abs(p[1] - q[1]) < 1e-9))).toBe(true)
+    expect(fit.accessWarning?.en).toContain('Turning / loading area is NOT allocated')
     const road = evaluate(site, DEFAULTS, evidence()).categories.flatMap(c => c.metrics).find(m => m.id === 'road')!
     expect(road.detail.en).toContain('Frontage, entrance, turning and fire access remain unverified')
   })
@@ -628,7 +678,7 @@ describe('contained, disjoint test-fit', () => {
     const compact = createTestFit(parcel, { ...DEFAULTS, transformerMva: 5, targetMw: 1 })
     expect(compact.itMw).toBeGreaterThanOrEqual(1)
     expect(compact.features.features.filter(f => f.properties.role === 'hall')).toHaveLength(1)
-    expect(compact.features.features.every(feature => booleanWithin(feature, buffer(parcel, -DEFAULTS.setbackM, { units: 'meters', steps: 4 })!))).toBe(true)
+    expect(compact.features.features.every(feature => booleanWithin(feature, feature.properties.id === 'provisional-access' ? parcel : buffer(parcel, -DEFAULTS.setbackM, { units: 'meters', steps: 4 })!))).toBe(true)
     checkRoadAccess(compact)
     const rejected = createTestFit(rectangle([140.133, 35.811], 180, 140), { ...DEFAULTS, floors: 6 }, 60, 60)
     expect(rejected.itMw).toBe(0)

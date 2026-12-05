@@ -12,7 +12,8 @@ export const SCORE_CAP_EXPLANATION = text(
 )
 export const SCREENING = {
   zoningMinClipM2: 1,
-  residentialFraction: .02,
+  residentialKnownMajority: .5,
+  zoningSufficientKnownFraction: .8,
   materialHazardFraction: .02,
   criticalHazardUnknownFraction: .02,
   severeDepthM: 3,
@@ -26,6 +27,10 @@ export const SCREENING = {
   hallCoreM2PerFloor: 80,
   adminMinFootprintM2: 100,
 }
+export const ZONING_POLICY = text(
+  `住居専用系が既知用途地域の${SCREENING.residentialKnownMajority * 100}%超、かつ既知区域が敷地の${SCREENING.zoningSufficientKnownFraction * 100}%以上の場合のみ一次足切り。それ以外の正の重複は要確認。自治体に過半用途地域ルール（建築基準法第91条）の適用と現行指定・DC用途分類を確認してください。法的禁止の確定ではありません。`,
+  `Screening rejection only when exclusive residential exceeds ${SCREENING.residentialKnownMajority * 100}% of known zoning and known coverage is ≥${SCREENING.zoningSufficientKnownFraction * 100}% of the parcel. Other positive overlaps require Caution: confirm majority-zone rule with the municipality (Building Standards Act Article 91), current designation and DC use classification. Not a confirmed legal prohibition.`,
+)
 export const DEFAULTS: Assumptions = {
   minAreaHa: .5, maxPowerKm: 10, coverage: 60, setbackM: 10, floors: 2, floorHeightM: 7,
   substationHeightM: 6, generatorHeightM: 4, coolingHeightM: 5, adminHeightM: 4, roadSurfaceM: .15,
@@ -56,7 +61,7 @@ export const ASSUMPTION_FIELDS: { key: NumericAssumption; label: Text; unit: str
   { key: 'generatorAreaM2', label: text('発電機1台の必要面積', 'Generator area per unit'), unit: 'm²', min: 50, max: 1000, step: 10, basis: text('仮定100m²/台（保守・離隔・アクセス含む）。機器仕様ではなく配置容量の上限条件。', 'Assumed 100m²/unit including maintenance, clearances and access; an accommodation cap, not vendor data.') },
   { key: 'transformerAreaM2', label: text('変圧器1台の必要面積', 'Transformer area per unit'), unit: 'm²', min: 50, max: 2000, step: 10, basis: text('仮定180m²/台（保守・防火離隔・アクセス含む）。メーカー設計要確認。', 'Assumed 180m²/unit including maintenance, fire clearances and access. Vendor design required.') },
   { key: 'switchgearM2PerMw', label: text('開閉設備面積 / 受電MW', 'Switchgear area / receiving MW'), unit: 'm²/MW', min: 5, max: 100, step: 1, basis: text('仮定12m²/ピーク受電MW。変圧器と同じ受電ヤード内に確保。', 'Assumed 12m²/peak receiving MW, reserved in the substation yard alongside transformers.') },
-  { key: 'coolingM2PerMw', label: text('排熱設備面積 / 受電MW', 'Heat rejection area / receiving MW'), unit: 'm²/MW', min: 10, max: 300, step: 5, basis: text('仮定45m²/ピーク受電MW（離隔・アクセス含む）。気象・方式・機器は未確定。', 'Assumed 45m²/peak receiving MW including access and clearances. Climate, technology and equipment remain unverified.') },
+  { key: 'coolingM2PerMw', label: text('排熱設備面積 / 受電MW', 'Heat rejection area / receiving MW'), unit: 'm²/MW', min: 10, max: 300, step: 5, basis: text('仮定45m²/ピーク受電MW（離隔・アクセス含む）。冷却予備容量・単機停止時の排熱性能は未検証。気象・方式・機器は未確定。', 'Assumed 45m²/peak receiving MW including access and clearances. Cooling redundancy / unit-out heat rejection is not verified. Climate, technology and equipment remain unverified.') },
   { key: 'substationHeightM', label: text('受電ヤードの概念高さ', 'Substation concept height'), unit: 'm', min: 1, max: 20, step: .5, basis: text('3D表示用の仮定6m。実機・既存設備の高さではありません。', '3D assumption: 6m. Not a vendor or existing-asset dimension.') },
   { key: 'generatorHeightM', label: text('発電機ヤードの概念高さ', 'Generator concept height'), unit: 'm', min: 1, max: 20, step: .5, basis: text('3D表示用の仮定4m。実機寸法や配置台数の検証ではありません。', '3D assumption: 4m. Not a verified unit dimension or yard fit.') },
   { key: 'coolingHeightM', label: text('冷却ヤードの概念高さ', 'Cooling concept height'), unit: 'm', min: 1, max: 20, step: .5, basis: text('3D表示用の仮定5m。メーカー設計値ではありません。', '3D assumption: 5m. Not a vendor-engineered dimension.') },

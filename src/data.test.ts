@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRequire } from 'node:module'
+import { readFileSync } from 'node:fs'
 import { DOMParser } from '@xmldom/xmldom'
 import type { FeatureCollection } from 'geojson'
 import { validateGeoJSON } from './validation'
@@ -20,6 +21,41 @@ it('retains OSM XML and JSON conversion with the patched XML parser', () => {
 })
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.resetModules() })
+describe('geocoder runtime boundaries', () => {
+  const address = { geometry: { coordinates: [140.12, 35.8] }, properties: { title: 'Valid locality fixture', addressCode: '12231' } }
+  it.each([
+    {}, [null], [{ ...address, properties: { title: {}, addressCode: '12231' } }],
+    [{ ...address, properties: { title: ' ', addressCode: '12231' } }],
+    [{ ...address, properties: { title: 'Valid', addressCode: 12231 } }],
+    ...[[140, 100], [181, 35], [140, 86], [140], [140, 35, 10], ['140', 35]].map(coordinates => [{ ...address, geometry: { coordinates } }]),
+  ])('rejects malformed successful search payload %j before returning display or navigation data', async value => {
+    const { searchAddress } = await import('./data')
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(value)))))
+    await expect(searchAddress('test', new AbortController().signal)).rejects.toThrow('Invalid GSI address-search')
+  })
+  it.each([{}, { results: {} }, { results: { lv01Nm: 12, muniCd: '12231' } }, { results: { lv01Nm: ' ', muniCd: '12231' } }, { results: { lv01Nm: 'Test', muniCd: 12231 } }, { results: { lv01Nm: 'Test', muniCd: 'bad' } }, { results: { lv01Nm: 'Test', muniCd: '00000' } }, { results: { lv01Nm: 'Test', muniCd: '99999' } }])('rejects malformed successful reverse payload %j without verifying locality', async value => {
+    const { reverseAddress } = await import('./data')
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(value)))))
+    await expect(reverseAddress([140, 35], new AbortController().signal)).rejects.toThrow('Invalid GSI reverse')
+  })
+  it('retains valid / empty search responses and a valid municipality lookup', async () => {
+    const { searchAddress, reverseAddress } = await import('./data')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(JSON.stringify([address]))).mockResolvedValueOnce(new Response('[]')).mockResolvedValueOnce(new Response(JSON.stringify({ results: { lv01Nm: ' Test locality ', muniCd: '12231' } }))))
+    expect(await searchAddress('test', new AbortController().signal)).toEqual([address])
+    expect(await searchAddress('none', new AbortController().signal)).toEqual([])
+    expect(await reverseAddress([140, 35], new AbortController().signal)).toBe('Test locality (12231)')
+  })
+})
+it('keeps acquired hazard URLs consistent with the shared runtime layer metadata', async () => {
+  const { HAZARD_KEYS, TILE_LAYERS } = await import('./data')
+  const manifest = JSON.parse(readFileSync(new URL('../public/data/tile-manifest.json', import.meta.url), 'utf8'))
+  for (const key of HAZARD_KEYS) {
+    const records = Object.entries(manifest.tiles).filter(([id]) => id.startsWith(`${key}/`))
+    expect(records.length).toBeGreaterThan(0)
+    const [id, record] = records[0] as [string, { url: string }]
+    expect(record.url).toBe(`${TILE_LAYERS[key].base}/${TILE_LAYERS[key].id}/${id.split('/').slice(1).join('/')}.${TILE_LAYERS[key].extension}`)
+  }
+})
 describe('shared transport with independent consumers', () => {
   it('shares manifest failures with capped backoff and permits explicit outage recovery', async () => {
     vi.useFakeTimers()
@@ -38,10 +74,19 @@ describe('shared transport with independent consumers', () => {
     expect((await fetchDisplayTile('pale', 16, 1, 2, signal)).buffer).toBeDefined()
   })
   it('never crops a coarse cartographic ancestor into enormous parcel-scale labels', async () => {
-    const { fetchDisplayTile } = await import('./data')
+    const { fetchDisplayTile, setExternalServices } = await import('./data')
+    setExternalServices(false)
     const fetch = vi.fn(() => Promise.resolve(index({ 'pale/12/0/0': record() })))
     vi.stubGlobal('fetch', fetch)
     expect((await fetchDisplayTile('pale', 18, 1, 2, new AbortController().signal)).buffer).toBeUndefined()
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+  it('does not enlarge even the immediate parent into a missing native cartographic tile', async () => {
+    const { fetchDisplayTile, setExternalServices } = await import('./data')
+    setExternalServices(false)
+    const fetch = vi.fn(() => Promise.resolve(index({ 'pale/13/1/2': record() })))
+    vi.stubGlobal('fetch', fetch)
+    expect((await fetchDisplayTile('pale', 14, 2, 4, new AbortController().signal)).buffer).toBeUndefined()
     expect(fetch).toHaveBeenCalledTimes(1)
   })
   it('uses verified cartographic fallback without requesting unavailable aerial tiles', async () => {
@@ -132,7 +177,7 @@ describe('shared transport with independent consumers', () => {
     expect((await fetchTile('flood', 16, 5, 6)).record.status).toBe(-2)
     const { rectangle } = await import('./engine/geometry')
     const power = await loadPower(rectangle([138, 34], 200, 200))
-    expect(power.reason?.en).toContain('unqueried assets remain unknown')
+    expect(power.reason?.en).toContain('Only the five bundled regions can be evaluated offline')
     expect(fetch.mock.calls.every(([url]) => url.startsWith('/data/'))).toBe(true)
   })
   it('fetches unbundled official tiles only after opt-in and retains a live 404 as outside evidence', async () => {
@@ -144,6 +189,52 @@ describe('shared transport with independent consumers', () => {
     vi.stubGlobal('fetch', fetch)
     expect((await fetchTile('flood', 16, 5, 6)).record.status).toBe(404)
     expect(fetch).toHaveBeenLastCalledWith('https://disaportaldata.gsi.go.jp/raster/01_flood_l2_shinsuishin_data/16/5/6.png', expect.anything())
+  })
+  it('automatically retrieves live power, all road classes and buildings outside bundles, retrying the alternate endpoint', async () => {
+    const { loadPower, setExternalServices } = await import('./data')
+    const { rectangle } = await import('./engine/geometry')
+    setExternalServices(true)
+    const fetch = vi.fn((url: string) => Promise.resolve(url.startsWith('/data/') ? new Response(JSON.stringify({ regions: [] }))
+      : url.includes('overpass-api.de') ? new Response(null, { status: 503 })
+      : new Response(JSON.stringify({ elements: [
+        { type: 'node', id: 1, lon: 140.88, lat: 38.35, tags: { power: 'substation', voltage: '66000' } },
+        { type: 'way', id: 2, tags: { highway: 'residential' }, geometry: [{ lon: 140.879, lat: 38.35 }, { lon: 140.881, lat: 38.35 }] },
+        { type: 'way', id: 3, tags: { building: 'yes' }, geometry: [{ lon: 140.879, lat: 38.35 }, { lon: 140.881, lat: 38.35 }, { lon: 140.881, lat: 38.351 }, { lon: 140.879, lat: 38.35 }] },
+      ] }))))
+    vi.stubGlobal('fetch', fetch)
+    const power = await loadPower(rectangle([140.88, 38.35], 200, 200))
+    expect(power.state).toBe('live')
+    expect(power.assets.features).toHaveLength(3)
+    expect(power.assets.features[2].geometry.type).toBe('Polygon')
+    expect(fetch.mock.calls.filter(([url]) => url.startsWith('https:'))).toHaveLength(2)
+    expect(decodeURIComponent(fetch.mock.calls.at(-1)![0])).toContain('way["highway"]')
+  })
+  it('reports live power / feature failure honestly and permits a subsequent retry', async () => {
+    const { loadPower, setExternalServices } = await import('./data')
+    const { rectangle } = await import('./engine/geometry')
+    setExternalServices(true)
+    let available = false
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(url.startsWith('/data/') ? new Response(JSON.stringify({ regions: [] }))
+      : available ? new Response(JSON.stringify({ elements: [] })) : new Response(null, { status: 504 }))))
+    const parcel = rectangle([132.6, 34.4], 200, 200)
+    const failed = await loadPower(parcel)
+    expect(failed).toMatchObject({ state: 'unavailable', featuresUnknown: true, roadsUnknown: true })
+    expect(failed.reason?.en).toContain('Power data unavailable for this area')
+    available = true
+    expect((await loadPower(parcel)).state).toBe('live')
+  })
+  it('reports a provider HTTP-200 HTML server error as unavailable, never a JSON syntax success or empty OSM', async () => {
+    const { loadPower, setExternalServices } = await import('./data')
+    const { rectangle } = await import('./engine/geometry')
+    setExternalServices(true)
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(url.startsWith('/data/')
+      ? new Response(JSON.stringify({ regions: [] }))
+      : new Response('<html>Overpass database socket unavailable</html>', { headers: { 'Content-Type': 'text/html' } }))))
+    const failed = await loadPower(rectangle([132.6, 34.4], 200, 200))
+    expect(failed.state).toBe('unavailable')
+    expect(failed.featuresUnknown).toBe(true)
+    expect(failed.reason?.en).toContain('non-JSON error response')
+    expect(failed.reason?.en).not.toContain('Unexpected token')
   })
   it('does not mistake a missing bundled file for an official outside-area response', async () => {
     const { fetchTile } = await import('./data')

@@ -6,7 +6,7 @@ const directory = 'public/data'
 const read = async file => JSON.parse(await readFile(`${directory}/${file}`, 'utf8'))
 const write = (file, value) => writeFile(`${directory}/${file}`, JSON.stringify(value))
 const round = value => Array.isArray(value) ? value.map(round) : Math.round(value * 1e6) / 1e6
-const properties = new Set(['id', 'power', 'voltage', 'name', 'name:en', 'operator', 'ref', 'highway', 'telecom', 'building', 'man_made', 'industrial', 'construction', 'proposed', 'start_date', 'opening_date', 'disused', 'abandoned'])
+const properties = new Set(['id', 'power', 'voltage', 'name', 'name:en', 'operator', 'ref', 'highway', 'railway', 'waterway', 'bridge', 'tunnel', 'layer', 'height', 'building:levels', 'telecom', 'building', 'man_made', 'industrial', 'construction', 'proposed', 'start_date', 'opening_date', 'disused', 'abandoned'])
 const collection = features => ({ type: 'FeatureCollection', features })
 const slim = feature => ({
   ...feature,
@@ -42,6 +42,10 @@ for (const region of manifest.regions) {
   await write(region.file, collection(data.features.filter(feature => !feature.properties.highway && (
     feature.properties.power || ['telecom', 'building', 'man_made', 'industrial'].some(key => feature.properties[key] === 'data_center')
   )).map(slim)))
+  for (const item of region.featureFiles ?? []) {
+    const features = await read(item.file)
+    await write(item.file, collection(features.features.map(slim)))
+  }
 }
 manifest.processing = 'Retain evaluation properties and all bus voltages; coordinates rounded to 6 decimals. Roads are losslessly partitioned into 0.1-degree cells; the app loads cells within 5km of the parcel.'
 await write('power-manifest.json', manifest)
