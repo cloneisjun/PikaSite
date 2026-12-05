@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Lang } from '../types'
 import { text } from '../types'
-import { readVoiceCall, type VoiceQuestion, type VoiceResult, type VoiceSession } from '../engine/voiceCalls'
+import { IncorrectAccessCode, readVoiceCall, type VoiceQuestion, type VoiceResult, type VoiceSession } from '../engine/voiceCalls'
 import { tr, UI } from '../i18n'
 import { Icon } from './ui'
 import { AGENT_REVIEW } from '../engine/inquiryAnswers'
@@ -25,7 +25,7 @@ export function LiveInquiryCall({ session, script, questions, lang, onFinish, on
   const [ending, setEnding] = useState(false)
   const [saved, setSaved] = useState(true)
   const [copyStatus, setCopyStatus] = useState<'copied' | 'failed' | null>(null)
-  const [issue, setIssue] = useState<'poll' | 'end' | null>(null)
+  const [issue, setIssue] = useState<'poll' | 'end' | 'code' | null>(null)
   const finished = useRef(false)
   const hangup = useRef<AbortController | null>(null)
   const status = result?.status ?? 'ringing'
@@ -43,7 +43,7 @@ export function LiveInquiryCall({ session, script, questions, lang, onFinish, on
     async function poll() {
       if (controller.signal.aborted || finished.current) return
       try {
-        const value = await readVoiceCall(session.callId, controller.signal)
+        const value = await readVoiceCall(session, controller.signal)
         if (controller.signal.aborted || finished.current) return
         if (value.status === 'in_progress') setOfficeJoined(true)
         setResult(value)
@@ -60,7 +60,7 @@ export function LiveInquiryCall({ session, script, questions, lang, onFinish, on
     }
     void poll()
     return () => { controller.abort(); clearTimeout(timer) }
-  }, [session.callId, onFinish])
+  }, [session, onFinish])
   useEffect(() => {
     if (status === 'ended') return
     const timer = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000)
@@ -75,14 +75,14 @@ export function LiveInquiryCall({ session, script, questions, lang, onFinish, on
     setEnding(true)
     setIssue(null)
     try {
-      const value = await readVoiceCall(session.callId, controller.signal, true)
+      const value = await readVoiceCall(session, controller.signal, true)
       if (controller.signal.aborted || finished.current) return
       if (value.status !== 'ended') throw new Error('Voice service has not ended the call')
       finished.current = true
       setResult(value)
       setSaved(onFinish(value))
-    } catch {
-      if (!controller.signal.aborted && !finished.current) setIssue('end')
+    } catch (error) {
+      if (!controller.signal.aborted && !finished.current) setIssue(error instanceof IncorrectAccessCode ? 'code' : 'end')
     } finally {
       hangup.current = null
       if (!controller.signal.aborted) setEnding(false)
@@ -114,6 +114,7 @@ export function LiveInquiryCall({ session, script, questions, lang, onFinish, on
     {copyStatus === 'copied' && <p role="status">{text('コピーしました', 'Copied')[lang]}</p>}
     {copyStatus === 'failed' && <label>{text('コピーできません。リンクを選択してコピーしてください。', 'Copy failed. Select and copy the invitation link.')[lang]}<input readOnly value={session.officeJoinUrl} onFocus={event => event.currentTarget.select()} /></label>}
     {issue === 'poll' && status !== 'ended' && <p role="alert">{text('状態を取得できませんでした。再試行しています。', 'Could not refresh the call. Retrying.')[lang]}</p>}
+    {issue === 'code' && status !== 'ended' && <p role="alert">{tr('incorrectAccessCode', lang)}</p>}
     {issue === 'end' && status !== 'ended' && <div>
       <p role="alert">{text('通話終了を確認できません。再試行するか、回答を取り込まずにパネルを閉じてください。閉じるだけでは通話は終了しません。', 'Could not confirm hangup. Retry, or close without importing a reply. Closing does not end the call.')[lang]}</p>
       <button className="button secondary" onClick={onClose}>{text('終了せずに閉じる', 'Close without ending the call')[lang]}</button>

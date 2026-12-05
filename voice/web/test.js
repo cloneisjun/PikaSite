@@ -8,6 +8,10 @@
   let room;
   let stopPolling;
 
+  const codeLabel = document.getElementById("code-label");
+  PikaVoice.request("/health").then(health => { codeLabel.hidden = !health.accessCodeRequired; }).catch(PikaVoice.showError);
+  const headers = () => codeLabel.hidden ? {} : { "X-Pika-Access-Code": document.getElementById("code").value };
+
   call.onclick = async () => {
     call.disabled = true;
     document.getElementById("error").textContent = "";
@@ -35,7 +39,7 @@
         documents: [{ name: "Preliminary site plan", available: true, contents_provided: false }],
       };
       status.textContent = "Creating confirmed browser call…";
-      const created = await PikaVoice.request("/calls", { method: "POST", body: JSON.stringify(request) });
+      const created = await PikaVoice.request("/calls", { method: "POST", headers: headers(), body: JSON.stringify(request) });
       callId = created.callId;
       end.disabled = false;
       const link = document.createElement("a");
@@ -64,7 +68,7 @@
       call.disabled = false;
       if (callId) {
         try {
-          await PikaVoice.request(`/calls/${callId}/end`, { method: "POST" });
+          await PikaVoice.request(`/calls/${callId}/end`, { method: "POST", headers: headers() });
         } catch (endError) {
           PikaVoice.showError(endError);
         }
@@ -77,7 +81,7 @@
     end.disabled = true;
     status.textContent = "Ending call and saving structured results…";
     try {
-      const state = await PikaVoice.request(`/calls/${callId}/end`, { method: "POST" });
+      const state = await PikaVoice.request(`/calls/${callId}/end`, { method: "POST", headers: headers() });
       document.getElementById("result").textContent = JSON.stringify(state, null, 2);
     } catch (error) {
       PikaVoice.showError(error);

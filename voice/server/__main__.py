@@ -15,8 +15,19 @@ class Server(uvicorn.Server):
 
 
 async def main() -> None:
-    servers = [Server(uvicorn.Config(app, host="0.0.0.0", port=8787, access_log=False))]
-    if os.environ.get("VOICE_TLS_CERT") and os.environ.get("VOICE_TLS_KEY"):
+    cloud = os.getenv("VOICE_CLOUD") == "1"
+    servers = [
+        Server(
+            uvicorn.Config(
+                app,
+                host="0.0.0.0",
+                port=8787,
+                proxy_headers=not cloud,
+                access_log=False,
+            )
+        )
+    ]
+    if not cloud and os.environ.get("VOICE_TLS_CERT") and os.environ.get("VOICE_TLS_KEY"):
         servers.append(
             Server(
                 uvicorn.Config(

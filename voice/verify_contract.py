@@ -5,27 +5,32 @@ import json
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-import aiohttp
+import httpx2
 import jwt
 
 
-async def verify():
+async def verify(*, transport=None, calls_dir=Path(__file__).parent / "calls"):
     base = "http://127.0.0.1:8787"
-    async with aiohttp.ClientSession() as client:
+    async with httpx2.AsyncClient(
+        transport=transport, timeout=35, trust_env=False
+    ) as client:
 
         async def get(path, expected=200, **kwargs):
-            async with client.get(base + path, **kwargs) as response:
-                assert response.status == expected, (path, response.status)
-                return await response.text(), response.headers
+            response = await client.get(base + path, **kwargs)
+            assert response.status_code == expected, (
+                path.split("?")[0],
+                response.status_code,
+            )
+            return response.text, response.headers
 
         async def post(path, body=None, expected=200, **kwargs):
-            async with client.post(base + path, json=body, **kwargs) as response:
-                data = await response.json()
-                assert response.status == expected, (path, response.status, data)
-                return data
+            response = await client.post(base + path, json=body, **kwargs)
+            assert response.status_code == expected, (path, response.status_code)
+            return response.json()
 
         health, _ = await get("/health")
-        assert set(json.loads(health)) == {"ok", "livekitUrl"}
+        assert set(json.loads(health)) == {"ok", "livekitUrl", "accessCodeRequired"}
+        assert json.loads(health)["accessCodeRequired"] is False
         assert json.loads(health)["ok"] is True
         for path in (
             "/test",
@@ -97,7 +102,7 @@ async def verify():
             assert state["answers"] == [] and state["next_steps"]
             repeated = await post(f"/calls/{call_id}/end")
             assert repeated["summary"] == state["summary"]
-            saved = (Path(__file__).parent / "calls" / f"{call_id}.json").read_text()
+            saved = (calls_dir / f"{call_id}.json").read_text()
             assert created["callerToken"] not in saved
             assert query["token"][0] not in saved
             print(

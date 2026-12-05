@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!requirements.txt
+!package.json
+!package-lock.json
+!agent.py
+!redact.py
+!cloud_start.py
+!server/*.py
+!web/*.js
+!web/*.css
+!web/*.html

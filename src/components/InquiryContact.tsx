@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import type { Inquiry } from '../engine/inquiries'
 import { inquiryEmail, mailto } from '../engine/inquiryEmail'
-import { recordVoiceResult, startVoiceCall, type VoiceRequest, type VoiceResult, type VoiceSession } from '../engine/voiceCalls'
+import { IncorrectAccessCode, codeStorageKey, type VoiceService, recordVoiceResult, startVoiceCall, type VoiceRequest, type VoiceResult, type VoiceSession } from '../engine/voiceCalls'
 import type { StakeholderPacket } from '../engine/stakeholderPacket'
 import { jstDate } from '../format'
 import type { Evaluation, InquiryRecord, Lang, Site } from '../types'
@@ -18,7 +18,7 @@ const START_DEMO = text('AIエージェントと通話を開始（デモ）', 'S
 type Props = {
   item: Inquiry
   record: InquiryRecord
-  voiceAvailable: boolean
+  voiceService: VoiceService | null | undefined
   request: VoiceRequest
   script: string
   packet: StakeholderPacket
@@ -31,31 +31,34 @@ type Props = {
   onMapUpdate: (update: InquiryMapUpdate | null) => void
 }
 
-export function InquiryContact({ item, record, voiceAvailable, request, script, packet, site, result, requestedDate, onRequestedDate, lang, onChange, onMapUpdate }: Props) {
+export function InquiryContact({ item, record, voiceService, request, script, packet, site, result, requestedDate, onRequestedDate, lang, onChange, onMapUpdate }: Props) {
   const [action, setAction] = useState<'demo' | 'phone' | 'email' | null>(null)
   const [session, setSession] = useState<{ invitation: VoiceSession; request: VoiceRequest; script: string } | null>(null)
   const [starting, setStarting] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<'code' | 'service' | null>(null)
+  const codeField = useRef<HTMLInputElement>(null)
   const inFlight = useRef(false)
   const phone = printedContact(item.official, 'phone')?.value
   const address = printedContact(item.official, 'email')?.value
   const email = action === 'email' ? inquiryEmail(packet, lang) : null
-  const close = () => { setAction(null); setSession(null); setFailed(false) }
+  const close = () => { setAction(null); setSession(null); setFailed(null) }
   const markAsked = () => onChange({ ...record, status: 'asked', date: jstDate(new Date().toISOString()) })
   const finish = useCallback((result: VoiceResult) => session
     ? onChange(recordVoiceResult(record, session.invitation.callId, session.request.questions, result, new Date().toISOString()))
     : false, [onChange, record, session])
   async function start() {
-    if (inFlight.current) return
+    if (inFlight.current || !voiceService) return
     inFlight.current = true
     setStarting(true)
-    setFailed(false)
+    setFailed(null)
     try {
-      const invitation = await startVoiceCall(request)
+      const code = codeField.current?.value
+      if (voiceService.accessCodeRequired && code !== undefined) sessionStorage.setItem(codeStorageKey(voiceService), code)
+      const invitation = await startVoiceCall(voiceService, request, code)
       setSession({ invitation, request, script })
       if (record.status !== 'answered') markAsked()
-    } catch {
-      setFailed(true)
+    } catch (error) {
+      setFailed(error instanceof IncorrectAccessCode ? 'code' : 'service')
     } finally {
       inFlight.current = false
       setStarting(false)
@@ -68,7 +71,7 @@ export function InquiryContact({ item, record, voiceAvailable, request, script, 
         : text(`${office}（${phone}）に電話しますか？`, `Call ${office} at ${phone}?`)[lang]
   return <>
     <div className="inquiry-action-row">
-      <button className="button primary action-pill" disabled={!voiceAvailable && !phone} onClick={() => setAction(voiceAvailable ? 'demo' : 'phone')}><Icon name="phone" />{tr('callOffice', lang)}</button>
+      <button className="button primary action-pill" disabled={!voiceService && !phone} onClick={() => setAction(voiceService ? 'demo' : 'phone')}><Icon name="phone" />{tr('callOffice', lang)}</button>
       <button className="button primary action-pill" disabled={!address} onClick={() => setAction('email')}><Icon name="email" />{tr('emailOffice', lang)}</button>
       <StakeholderPacketButton packet={packet} site={site} result={result} lang={lang} requestedDate={requestedDate} onRequestedDate={onRequestedDate} />
       {!address && item.official && <span className="small">{text('公式資料に引用されたメールアドレスはありません。', 'No email address quoted in the official research.')[lang]}</span>}
@@ -79,7 +82,10 @@ export function InquiryContact({ item, record, voiceAvailable, request, script, 
           {action === 'demo' ? <>
             <p className="notice info">{DEMO_NOTICE[lang]}</p>
             <p><strong>{office}</strong>{phone && <> · {phone} ({text('参考のみ・デモでは発信しません', 'reference only; not dialled in this demo')[lang]})</>}</p>
-            <p>{text('続行すると、この候補地の表示中の事実と質問をローカル音声サービスに渡します。参加リンクは同意したデモ参加者にのみ共有してください。', 'Continuing sends the shown site facts and questions to the local voice service. Share the join link only with a consenting demo participant.')[lang]}</p>
+            <p>{text('続行すると、この候補地の表示中の事実と質問を音声サービスに渡します。参加リンクは同意したデモ参加者にのみ共有してください。', 'Continuing sends the shown site facts and questions to the voice service. Share the join link only with a consenting demo participant.')[lang]}</p>
+            {voiceService?.accessCodeRequired && <label>{text('デモ用アクセスコード', 'Demo access code')[lang]}
+              <input key={voiceService.baseUrl} ref={codeField} type="password" autoComplete="off" defaultValue={sessionStorage.getItem(codeStorageKey(voiceService)) ?? ''} />
+            </label>}
           </> : <p className="notice info">{email
             ? text('お使いのメールアプリで資料本文入りの下書きを開きます。PikaSiteは送信しません。PDFが必要なら資料を印刷・保存して手動で添付してください。', 'This opens an unsent draft with the packet text in your mail app. PikaSite sends nothing. If a PDF is needed, print or save the packet and attach it manually.')[lang]
             : text('お使いの電話アプリを開きます。照会後は回答を記録してください。', 'This opens your phone app. Record the answer after contacting the office.')[lang]}</p>}
@@ -89,14 +95,15 @@ export function InquiryContact({ item, record, voiceAvailable, request, script, 
             <summary>{text('準備済みの窓口別資料（自動添付なし）', 'Prepared stakeholder packet (not automatically attached)')[lang]}</summary>
             <PacketContents packet={packet} site={site} result={result} lang={lang} />
           </details>
-          {failed && <p role="alert">{text('ローカル音声サービスで通話を開始できませんでした。設定とエージェントの稼働を確認してください。', 'Could not start the demo call. Check the local voice service and agent worker.')[lang]}</p>}
+          {failed === 'code' && <p role="alert">{tr('incorrectAccessCode', lang)}</p>}
+          {failed === 'service' && <p role="alert">{text('音声サービスで通話を開始できませんでした。設定とエージェントの稼働を確認してください。', 'Could not start the demo call. Check the voice service and agent worker.')[lang]}</p>}
           <div className="inquiry-action-row">
             <button data-inquiry-cancel className="button secondary" disabled={starting} onClick={close}>{CANCEL[lang]}</button>
             {action === 'demo'
-              ? <button className="button primary" disabled={starting} onClick={() => void start()}>{starting ? text('開始中…', 'Starting…')[lang] : START_DEMO[lang]}</button>
+              ? <button className="button primary" disabled={starting || !voiceService} onClick={() => void start()}>{starting ? text('開始中…', 'Starting…')[lang] : START_DEMO[lang]}</button>
               : email && address
                 ? <a className="button primary" href={mailto(address, email.subject, email.body)} onClick={event => { if (markAsked()) close(); else event.preventDefault() }}>{text('メールアプリを開く', 'Open mail app')[lang]}</a>
-                : phone && <a className="button primary" href={`tel:${phone}`} onClick={event => { if (markAsked()) close(); else event.preventDefault() }}>{text('電話アプリを開く', 'Open phone app')[lang]}</a>}
+                : phone && <p className="small" role="note">{text('デモでは実際の窓口に発信しません。AIエージェント通話は音声サービスの起動時に使えます。', 'This demo never dials the real office. The AI agent call is available when the voice service is running.')[lang]}</p>}
           </div>
         </div>}
     </Modal>}

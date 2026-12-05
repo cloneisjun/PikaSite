@@ -22,6 +22,7 @@ export const UI = {
   callOffice: text('電話', 'Call'),
   emailOffice: text('メール', 'Email'),
   joinOffice: text('窓口役として応答する（新しいタブ）', 'Answer as the office (new tab)'),
+  incorrectAccessCode: text('アクセスコードが正しくありません。', 'access code incorrect'),
   ringingOffice: text('呼び出し中', 'Ringing'),
   joinGuide: text('① このボタンで応答ページを開く → ② Answer を押してマイクを許可 → ③ 窓口役として声で答える', '① Open the answer page below → ② Press Answer and allow microphone access → ③ Speak as the office representative'),
   missedOffice: text('窓口役が応答する前に終了しました — もう一度かけて、応答ページで Answer を押してください', 'The call ended before the office answered. Call again and press Answer on the answer page.'),

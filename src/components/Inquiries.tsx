@@ -1,3 +1,4 @@
+import type { VoiceService } from '../engine/voiceCalls'
 import { useEffect, useState } from 'react'
 import type { Assumptions, Evaluation, InquiryRecord, InquiryRecords, Lang, MunicipalData, SavedSite, Site } from '../types'
 import { text } from '../types'
@@ -11,8 +12,8 @@ import { Modal } from './ui'
 import { jstDate } from '../format'
 import type { InquiryMapUpdate } from '../engine/inquiryMap'
 
-type Props = { target: { id: string } | null; site: Site; result: Evaluation; assumptions: Assumptions; records: InquiryRecords; saved: SavedSite[]; lang: Lang; data: MunicipalData | null; sourceError: boolean; voiceAvailable: boolean; probeVoice: () => void; onSupplyDate: (date: string) => void; onChange: (id: string, record: InquiryRecord) => boolean; onMapUpdate: (update: InquiryMapUpdate | null) => void }
-export function Inquiries({ target, site, result, assumptions, records, saved, lang, data, sourceError, voiceAvailable, probeVoice, onSupplyDate, onChange, onMapUpdate }: Props) {
+type Props = { target: { id: string } | null; site: Site; result: Evaluation; assumptions: Assumptions; records: InquiryRecords; saved: SavedSite[]; lang: Lang; data: MunicipalData | null; sourceError: boolean; voiceService: VoiceService | null | undefined; probeVoice: () => void; onSupplyDate: (date: string) => void; onChange: (id: string, record: InquiryRecord) => boolean; onMapUpdate: (update: InquiryMapUpdate | null) => void }
+export function Inquiries({ target, site, result, assumptions, records, saved, lang, data, sourceError, voiceService, probeVoice, onSupplyDate, onChange, onMapUpdate }: Props) {
   const [feedback, setFeedback] = useState('')
   useEffect(() => {
     if (!target) return
@@ -33,7 +34,7 @@ export function Inquiries({ target, site, result, assumptions, records, saved, l
   return <section className="inquiries" data-testid="inquiries-tab">
     <h2>{INQUIRY_UI.title[lang]} · {inquiryProgress(items, records, lang)}</h2>
     <p className="notice info">{INQUIRY_UI.mock[lang]} {text('実際の窓口への自動発信は予定のみです。', 'Automated calls to real offices are planned, not enabled.')[lang]}</p>
-    {!voiceAvailable && <p className="small">{text('ローカル音声サービスの稼働中はAIエージェント通話を利用できます。', 'Live agent call available when the local voice service is running.')[lang]}</p>}
+    {voiceService === null && <p className="small">{text('音声サービスに接続できません。', 'voice service is not reachable')[lang]}</p>}
     <p className="small">{data ? text('印西の公式出典の調査抜粋。現行法の認証・敷地別の行政回答ではありません。', 'Inzai official-source research excerpts; not certification of current law or a site-specific administrative reply.')[lang] : isInzai(site) && !sourceError ? text('印西の出典データを読み込み中。', 'Loading Inzai regulatory sources.')[lang] : INQUIRY_UI.generic[lang]}</p>
     {site.localityVerified === false && <p className="notice warning" role="alert">{text('所在地の逆引きを確認できません。入力/サンプル地域を使用しています。自治体と地番を窓口で確認してください。', 'Reverse locality could not be verified. Supplied / sample locality is used; confirm municipality and lot with the office.')[lang]}</p>}
     {sourceError && <p role="alert">{text('印西の出典データを読み込めません。汎用チェックリストを表示。再読込してください。', 'Inzai sources could not load. Generic checklist shown; reload to retry.')[lang]}</p>}
@@ -46,7 +47,7 @@ export function Inquiries({ target, site, result, assumptions, records, saved, l
       return <details className="inquiry-card" key={item.id} id={`inquiry-${item.id}`} data-testid={`inquiry-${item.id}`} open={item.id === 'fire'}>
         <summary><strong>{item.topic[lang]}</strong><span>{STATUS_LABELS[record.status][lang]}</span></summary>
         <p className="office-name">{item.office[lang]}</p>
-        <InquiryContact onMapUpdate={onMapUpdate} item={item} record={record} voiceAvailable={voiceAvailable} request={inquiryCallRequest(item, site, result, assumptions, lang)} script={inquiryDraft(item, site, result, assumptions, lang, true)} packet={stakeholderPacket(item, site, result, assumptions, lang)} site={site} result={result} requestedDate={assumptions.supplyDate} onRequestedDate={item.id === 'utility' ? onSupplyDate : undefined} lang={lang} onChange={next => onChange(item.id, next)} />
+        <InquiryContact onMapUpdate={onMapUpdate} item={item} record={record} voiceService={voiceService} request={inquiryCallRequest(item, site, result, assumptions, lang)} script={inquiryDraft(item, site, result, assumptions, lang, true)} packet={stakeholderPacket(item, site, result, assumptions, lang)} site={site} result={result} requestedDate={assumptions.supplyDate} onRequestedDate={item.id === 'utility' ? onSupplyDate : undefined} lang={lang} onChange={next => onChange(item.id, next)} />
         {item.official && <OfficeContact office={item.official} lang={lang} />}
         {!!item.relatedOffices?.length && <details><summary>{text('相談先候補（担当は要確認）', 'Possible consultation contacts — confirm responsibility')[lang]}</summary>{item.relatedOffices.map(office => <section key={office.id}><strong>{office.name} {office.division}</strong><OfficeContact office={office} lang={lang} /></section>)}</details>}
         {!isInzai(site) && <p className="small">{text('この自治体の連絡先は未収録です。', 'Contact not loaded for this municipality.')[lang]}</p>}
