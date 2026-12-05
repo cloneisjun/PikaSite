@@ -20,7 +20,7 @@ Can the grid serve the site, and when? Which permits will you need? Is there eno
 
 Pick a parcel on the map. PikaSite checks flood risk, zoning, and nearby power infrastructure, then shows who to contact and drafts the questions to ask. That helps you spot early deal-breakers and focus your calls on the answers you still need.
 
-[Live demo](https://cloneisjun.github.io/PikaSite/) · [Get started](#run) · [Features](#use)
+[Live demo](https://cloneisjun.github.io/PikaSite/) · [Get started](#run) · [Features](#use) · [Software Factory](docs/SOFTWARE_FACTORY.md)
 
 ### What it does
 
