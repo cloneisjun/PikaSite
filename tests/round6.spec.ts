@@ -299,7 +299,7 @@ test('each discipline has its own layers, sourced figures, framing and unobscure
       const card = page.getByTestId(`discipline-card-${d}`), legend = page.getByTestId(`discipline-legend-${d}`)
       await expect(card).toBeVisible(); await expect(legend).toBeInViewport()
       const count = await card.locator(':scope > div').count()
-      expect(count).toBeGreaterThanOrEqual(3); expect(count).toBeLessThanOrEqual(5)
+      expect(count).toBeGreaterThanOrEqual(3); expect(count).toBeLessThanOrEqual(6)
       if (kinds[d]) await expect(page.getByTestId('map')).toHaveAttribute('data-discipline-kinds', new RegExp(kinds[d]))
       const separated = await card.evaluate(e => {
         const a = e.getBoundingClientRect()
@@ -310,7 +310,7 @@ test('each discipline has its own layers, sourced figures, framing and unobscure
       })
       expect(separated).toBe(true)
       if (d === 'power') {
-        await expect(card).toContainText('capacity unknown — utility pre-consultation')
+        await expect(card).toContainText('Receiving capacity available'); await expect(card).toContainText('Unknown · confirm with the utility')
         await expect(page.getByTestId('map')).toHaveAttribute('data-discipline-kinds', /nearest-real-transmission-line/)
       }
       const bearings: Record<string, number> = { power: -18, cooling: 30, building: -40, civil: 0, access: 90, all: -18 }
