@@ -1,5 +1,7 @@
 <h1 align="center">PikaSite</h1>
 
+<p align="center"><strong>English</strong> &middot; <a href="README.ja.md">日本語</a></p>
+
 <p align="center">
   <a href="https://cloneisjun.github.io/PikaSite/">
     <img src="docs/images/try-pikasite-button.png" alt="Try PikaSite" width="184" height="52" />
@@ -30,17 +32,17 @@
 
 **Live demo:** https://cloneisjun.github.io/PikaSite/
 
-For field-side land sourcing and application staff at small and mid-size data-center developers, including container / modular operators. 日本の中小データセンター開発会社・コンテナ型事業者の、現場側の用地探索・申請担当者向けです。
+For field-side land sourcing and application staff at small and mid-size data-center developers, including container / modular operators.
 
-**Practitioner demo (JA / EN):** evaluate **Inzai upland** → **Inquiries / 照会** → open an office-specific **Packet** (copy or print to one A4 page) → review source-labelled contacts and quoted general rules → record the reply → reload and reopen the candidate. The excerpts are prompts for consultation, not applicability or approval decisions.
+**Practitioner demo (JA / EN):** evaluate **Inzai upland** → **Inquiries** → open an office-specific **Packet** (copy or print to one A4 page) → review source-labelled contacts and quoted general rules → record the reply → reload and reopen the candidate. The excerpts are prompts for consultation, not applicability or approval decisions.
 
-After confirmation, PikaSite can open the user's phone or mail app; it does not dial, send email or attach files itself. Email is unavailable where no official address was quoted, including the bundled Inzai research. With the [local voice service](voice/README.md) running, **Call** instead offers an AI agent demo: share the office join link with a consenting teammate who plays the office. No real office is called. 印西以外は「汎用チェックリスト — 自治体の規則は未収録」。未確認の法規・数量・連絡先は補完しません。
+After confirmation, PikaSite can open the user's phone or mail app; it does not dial, send email or attach files itself. Email is unavailable where no official address was quoted, including the bundled Inzai research. With the [local voice service](voice/README.md) running, **Call** instead offers an AI agent demo: share the office join link with a consenting teammate who plays the office. No real office is called. Outside Inzai the tab shows a **generic checklist — municipal rules not collected**; unverified regulations, quantities and contacts are never filled in.
 
 PikaSite learns from each inquiry by saving the reply with a **matches**, **differs**, or **new information** tag and distinguishing recorded answers from public-data predictions in the report. The workspace answer log keeps the candidate-specific evidence; it does not rewrite rules or apply replies to another site. Agent demo replies, summaries and transcripts persist with the candidate and are marked for review, not treated as actual office determinations.
 
 Facility defaults are explicit screening assumptions: campus minimum **0.5ha**, small building **0.1ha** with a **5MW** ceiling, container **0.05ha**. Generic modules are editable examples, **not vendor specifications**. Packing retains conservative full-plant, roads, irregular-parcel and known-feature exclusions; a small minimum does not guarantee equipment fits. Module perimeter service lanes assume half the internal road width or the specified clearance, whichever is larger; fire-vehicle movement is unverified. Battery / fuel are separate reserved yards with editable building and boundary distances, labelled assumptions pending fire consultation.
 
-施設タイプ・汎用寸法・IT容量・離隔は編集できる設計仮定で、メーカー仕様や許認可の保証ではありません。消防協議で数量・敷地境界/建物との離隔を確認してください。公表空容量と実回答の差、受電容量・受電時期・工事費負担金を社内記録し、比較表と検討書に反映します。公式原文引用は日本語を保持し、説明・下書き・操作はJA/EN対応です。
+Facility type, generic dimensions, IT capacity and separation distances are editable design assumptions, not vendor specifications or permit guarantees; confirm quantities and boundary / building distances in fire consultation. The gap between published spare capacity and the actual reply, plus receiving capacity, energization timing and contribution charges, are recorded in the workspace and carried into the comparison and report. Official source quotations stay in Japanese; explanations, drafts and controls are available in JA / EN.
 
 Official Inzai research is normalized by `node scripts/prepare-inzai.mjs` into `public/data/municipal/inzai.json`. Only allowlisted general rules are exposed, with original sources and independent verification notes. Downloaded PDFs are **not** bundled. The main report keeps its screening pages and provides an optional inquiry/source appendix.
 
@@ -62,7 +64,7 @@ npm run build
 npm run preview
 ```
 
- **External public services are on by default.** The sidebar discloses the recipients and can disable them; the choice persists. Five regions' sample surroundings work offline: Ishikari/Hokkaido, Inzai–Shiroi/Chiba, Tama–Sagamihara, Osaka Ibaraki–Keihanna and Kitakyushu/Hibikinada. The Japan opening map and observed navigation tiles are bundled, but this is **not nationwide offline evaluation**. Elsewhere in Japan, address search/drawing uses live GSI elevation/hazards and Overpass power/existing features. Loading, timeout, fallback and retry are visible; provider failure means **unavailable/unknown**, not absence. Zoning outside bundled coverage remains unknown with its reason. Search requires an explicit action; evaluation also resolves municipality with GSI reverse locality when external services are enabled. Failure leaves locality unverified, and offline samples retain their stated sample locality.
+Both modes serve bundled real datasets. **External public services are on by default.** The sidebar discloses the recipients and can disable them; the choice persists. Five regions' sample surroundings work offline: Ishikari/Hokkaido, Inzai–Shiroi/Chiba, Tama–Sagamihara, Osaka Ibaraki–Keihanna and Kitakyushu/Hibikinada. The Japan opening map and observed navigation tiles are bundled, but this is **not nationwide offline evaluation**. Elsewhere in Japan, address search/drawing uses live GSI elevation/hazards and Overpass power/existing features. Loading, timeout, fallback and retry are visible; provider failure means **unavailable/unknown**, not absence. Zoning outside bundled coverage remains unknown with its reason. Search requires an explicit action; evaluation also resolves municipality with GSI reverse locality when external services are enabled. Failure leaves locality unverified, and offline samples retain their stated sample locality.
 
 ## Use
 
