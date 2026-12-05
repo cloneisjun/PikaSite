@@ -20,15 +20,15 @@
 
 ### What it does
 
+- **Delegate site inquiries.** We're building PikaSite so an agent can call or email the power utility, local authorities, and water provider on your behalf. It will ask about grid capacity, connection timing and costs, permits, and water supply, then bring the answers back to your site report.
 - **Screen parcels.** Pick a block or draw a boundary. Check flood risk, terrain, zoning, and nearby power infrastructure.
 - **Test-fit in 3D.** Edit a campus, small-building, or container layout and estimate IT capacity.
-- **Prepare inquiries.** Create one-page packets for utilities and municipalities. Log replies on grid capacity, energization dates, and connection costs alongside public data.
 - **Export a summary.** Print a two-page feasibility report with an optional inquiry appendix.
 
 ### Quick demo (JA / EN)
 
 1. Open the [live map](https://cloneisjun.github.io/PikaSite/#map) and select **Evaluate Inzai sample**.
-2. Open **Inquiries & calls** and choose an office **Packet** to see the contact details and source excerpts.
+2. In **Inquiries & calls**, open a one-page **Packet** with the office’s contact details and source excerpts.
 3. Log a sample reply, reload, and reopen the candidate. Open **Report** to see the reply alongside public-data estimates.
 
 ### Screening limits
