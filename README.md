@@ -1,5 +1,7 @@
 <h1 align="center">PikaSite</h1>
 
+<p align="center"><strong>Screen data center sites in Japan before you commit to the land.</strong></p>
+
 <p align="center"><strong>English</strong> &middot; <a href="README.ja.md">日本語</a></p>
 
 <p align="center">
@@ -13,8 +15,6 @@
 </p>
 
 <h2 align="center">Pick a site. See if it fits a <mark>data center</mark>.</h2>
-
-**Screen data center sites in Japan before you commit to the land.**
 
 Can the grid serve the site, and when? Which permits will you need? Is there enough water? The answers sit with the power utility, local authorities, and the water provider. Developers often have to call or email each office to find out.
 

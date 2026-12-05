@@ -1,5 +1,7 @@
 # PikaSite Software Factory
 
+**English** · [日本語](SOFTWARE_FACTORY.ja.md)
+
 We built PikaSite for the **Data Center Supply Chain** challenge at c0mpiled. Our Software Factory uses a written spec, AI-assisted implementation, agent reviews, and regression tests to turn findings into tested fixes. [c0mpiled challenge](https://luma.com/tptokyo2026_c0mpiled15)
 
 ## From an AI call to updated site evidence

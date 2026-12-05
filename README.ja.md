@@ -1,5 +1,7 @@
 <h1 align="center">PikaSite</h1>
 
+<p align="center"><strong>用地を確保する前に、日本のデータセンター候補地を絞り込みます。</strong></p>
+
 <p align="center"><a href="README.md">English</a> &middot; <strong>日本語</strong></p>
 
 <p align="center">
@@ -13,8 +15,6 @@
 </p>
 
 <h2 align="center">敷地を選んで、<mark>データセンター</mark>が建つかを確かめる。</h2>
-
-**用地を確保する前に、日本のデータセンター候補地を絞り込みます。**
 
 必要な電力をいつ受けられるか。どの許可が必要か。十分な水を確保できるか。確認先は送配電事業者、自治体、水道事業者に分かれており、開発事業者は窓口ごとに電話やメールで問い合わせる必要があります。
 
@@ -37,7 +37,7 @@
 
 ![印西の地図で、テスト通話の回答を保存すると候補地のピンが緑に変わり、回答カードに保存済みと表示される。](docs/screens/software-factory-map-update.gif)
 
-[Software Factory の詳細を見る（英語）](docs/SOFTWARE_FACTORY.md)
+[Software Factory の詳細を見る](docs/SOFTWARE_FACTORY.ja.md)
 
 ### クイックデモ（JA / EN）
 
