@@ -1,0 +1,1282 @@
+{
+  "municipality": "印西市",
+  "retrievedAt": "2026-12-05",
+  "offices": [
+    {
+      "id": "fire-0",
+      "name": "印西地区消防組合消防本部",
+      "division": "予防課 建築設備係",
+      "url": "https://fire-inzaichiku.eco.coocan.jp/chousyatel.html",
+      "phone": "0476-46-9974",
+      "sources": [
+        {
+          "url": "https://fire-inzaichiku.eco.coocan.jp/chousyatel.html",
+          "title": "消防庁舎の所在地及び電話番号",
+          "section": "予防課欄（条番号なし）",
+          "quotes": [
+            "建築設備係　　０４７６－４６－９９７４"
+          ],
+          "retrievedAt": "2026-12-05"
+        },
+        {
+          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000017.html",
+          "title": "印西地区消防組合消防本部の組織に関する規則",
+          "section": "第11条 表・建築設備係第1・2号",
+          "quotes": [
+            "消防用設備等の設置指導及び検査に関すること。"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "fire-1",
+      "name": "印西地区消防組合消防本部",
+      "division": "予防課 危険物係",
+      "url": "https://fire-inzaichiku.eco.coocan.jp/chousyatel.html",
+      "phone": "0476-46-9976",
+      "sources": [
+        {
+          "url": "https://fire-inzaichiku.eco.coocan.jp/chousyatel.html",
+          "title": "消防庁舎の所在地及び電話番号",
+          "section": "予防課欄（条番号なし）",
+          "quotes": [
+            "危険物係　　　 ０４７６－４６－９９７６"
+          ],
+          "retrievedAt": "2026-12-05"
+        },
+        {
+          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000017.html",
+          "title": "印西地区消防組合消防本部の組織に関する規則",
+          "section": "第11条 表・危険物係第1号",
+          "quotes": [
+            "危険物の規制に関すること。"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "fire-2",
+      "name": "印西地区消防組合消防本部",
+      "division": "予防課 指導調査係",
+      "url": "https://fire-inzaichiku.eco.coocan.jp/chousyatel.html",
+      "phone": "0476-46-9971",
+      "sources": [
+        {
+          "url": "https://fire-inzaichiku.eco.coocan.jp/chousyatel.html",
+          "title": "消防庁舎の所在地及び電話番号",
+          "section": "予防課欄（条番号なし）",
+          "quotes": [
+            "指導調査係　　０４７６－４６－９９７１"
+          ],
+          "retrievedAt": "2026-12-05"
+        },
+        {
+          "url": "https://fire-inzaichiku.eco.coocan.jp/yobou/r5.10.11.tikudentisekoumae.pdf",
+          "title": "火災予防条例の一部を改正します",
+          "section": "p.2 問合せ先",
+          "quotes": [
+            "問合せ先 印西地区消防組合消防本部 予防課 指導調査係"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O01",
+      "name": "印西市役所",
+      "division": "都市建設部開発建築課開発指導係",
+      "url": "https://www.city.inzai.lg.jp/0000012485.html",
+      "phone": "0476-33-4654",
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/0000012485.html",
+          "title": "印西市開発事業指導要綱について",
+          "section": "お問い合わせ",
+          "quotes": [
+            "印西市役所都市建設部開発建築課開発指導係",
+            "電話: 0476-33-4654"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O02",
+      "name": "印西市役所",
+      "division": "都市建設部都市計画課計画係",
+      "url": "https://www.city.inzai.lg.jp/0000004836.html",
+      "phone": "0476-33-4653",
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/0000004836.html",
+          "title": "都市計画情報の検索について",
+          "section": "お問い合わせ",
+          "quotes": [
+            "印西市役所都市建設部都市計画課計画係",
+            "電話: 0476-33-4653"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O03",
+      "name": "印西市役所",
+      "division": "都市建設部開発建築課建築指導係",
+      "url": "https://www.city.inzai.lg.jp/0000000151.html",
+      "phone": "0476-33-4909",
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/0000000151.html",
+          "title": "印西市へ建築物等の確認審査等を申請される場合の手続きについて",
+          "section": "お問い合わせ",
+          "quotes": [
+            "印西市役所都市建設部開発建築課建築指導係",
+            "電話: 0476-33-4909"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O04",
+      "name": "千葉県",
+      "division": "県土整備部印旛土木事務所建築課",
+      "url": "https://www.pref.chiba.lg.jp/cs-inba/tetsuzuki/kenntiku.html",
+      "phone": "043-483-1141",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/cs-inba/tetsuzuki/kenntiku.html",
+          "title": "建築確認等に関する諸手続について｜印旛土木事務所",
+          "section": "お問い合わせ",
+          "quotes": [
+            "所属課室：県土整備部印旛土木事務所建築課",
+            "電話番号：043-483-1141"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O05",
+      "name": "千葉県",
+      "division": "県土整備部建築指導課建築審査班",
+      "url": "https://www.pref.chiba.lg.jp/kenchiku/tetsuzuki/800/18150-052.html",
+      "phone": "043-223-3188",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/kenchiku/tetsuzuki/800/18150-052.html",
+          "title": "【建築基準法】建築確認",
+          "section": "お問い合わせ",
+          "quotes": [
+            "所属課室：県土整備部建築指導課建築審査班",
+            "電話番号：043-223-3188"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O06",
+      "name": "千葉県",
+      "division": "宅地安全課盛土対策室",
+      "url": "https://www.pref.chiba.lg.jp/tokei/kaihatsukoui/moridomadoguchi.html",
+      "phone": "043-223-4494",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/tokei/kaihatsukoui/moridomadoguchi.html",
+          "title": "宅地造成及び特定盛土等規制法（盛土規制法）に関する手続の申請（相談）窓口",
+          "section": "盛土規制法申請・相談窓口1／お問い合わせ",
+          "quotes": [
+            "千葉県庁　宅地安全課　盛土対策室",
+            "電話番号：043-223-4494"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O07",
+      "name": "千葉県印旛地域振興事務所",
+      "division": "地域環境保全課",
+      "url": "https://www.pref.chiba.lg.jp/tokei/kaihatsukoui/moridomadoguchi.html",
+      "phone": "043-483-1138",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/tokei/kaihatsukoui/moridomadoguchi.html",
+          "title": "宅地造成及び特定盛土等規制法（盛土規制法）に関する手続の申請（相談）窓口",
+          "section": "盛土規制法申請・相談窓口2・表の印旛地域振興事務所行",
+          "quotes": [
+            "印旛地域振興事務所",
+            "地域環境保全課",
+            "043-483-1138"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O08",
+      "name": "千葉県",
+      "division": "宅地安全課開発指導班",
+      "url": "https://www.pref.chiba.lg.jp/takuchi/kaihatukoui/kaisetsu-minashi.html",
+      "phone": "043-223-3240",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/takuchi/kaihatukoui/kaisetsu-minashi.html",
+          "title": "開発許可による盛土規制法のみなし許可について",
+          "section": "申請（相談）窓口・市所管区域",
+          "quotes": [
+            "県宅地安全課　開発指導班",
+            "電話：043-223-3240"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O09",
+      "name": "印西市役所",
+      "division": "農業委員会事務局農地係",
+      "url": "https://www.city.inzai.lg.jp/0000011612.html",
+      "phone": "0476-33-4707",
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/0000011612.html",
+          "title": "農地転用許可申請について",
+          "section": "お問い合わせ",
+          "quotes": [
+            "印西市役所農業委員会事務局農地係",
+            "電話: 0476-33-4707"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O10",
+      "name": "千葉県印旛農業事務所",
+      "division": "企画振興課",
+      "url": "https://www.pref.chiba.lg.jp/ap-inba/index.html",
+      "phone": "043-483-1129",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/ap-inba/index.html",
+          "title": "印旛農業事務所",
+          "section": "担当業務内容・企画振興課",
+          "quotes": [
+            "企画振興課",
+            "電話：043-483-1129",
+            "農地転用許可・農地の保全確保"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O11",
+      "name": "千葉県",
+      "division": "農林水産部農地・農村振興課農地対策班",
+      "url": "https://www.pref.chiba.lg.jp/noushin/tetsuzuki/tenyou-shishin.html",
+      "phone": "043-223-2836",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/noushin/tetsuzuki/tenyou-shishin.html",
+          "title": "農地転用関係事務指針について",
+          "section": "お問い合わせ",
+          "quotes": [
+            "所属課室：農林水産部農地・農村振興課農地対策班",
+            "電話番号：043-223-2836"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O12",
+      "name": "印西市役所",
+      "division": "環境経済部農政課農政係",
+      "url": "https://www.city.inzai.lg.jp/0000020428.html",
+      "phone": "0476-33-4487",
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/0000020428.html",
+          "title": "農振計画（区域）の変更（農振除外、用途変更）",
+          "section": "お問い合わせ",
+          "quotes": [
+            "印西市役所環境経済部農政課農政係",
+            "電話: 0476-33-4487"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O13",
+      "name": "印西市役所",
+      "division": "都市建設部公園緑地課管理係",
+      "url": "https://www.city.inzai.lg.jp/soshiki/7-5-2-0-0_2.html",
+      "phone": "0476-33-4663",
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/soshiki/7-5-2-0-0_2.html",
+          "title": "管理係 | 緑地保全・緑化推進",
+          "section": "お問い合わせ",
+          "quotes": [
+            "都市建設部公園緑地課管理係",
+            "電話番号: 0476-33-4663"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O14",
+      "name": "千葉県",
+      "division": "環境生活部自然保護課自然環境企画班",
+      "url": "https://www.pref.chiba.lg.jp/shizen/kankyouhozen/ryokuka.html",
+      "phone": "043-223-2971",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/shizen/kankyouhozen/ryokuka.html",
+          "title": "緑化協定",
+          "section": "7.提出方法等／お問い合わせ",
+          "quotes": [
+            "千葉県・市町村・事業者の三者協定については県自然保護課が提出窓口です。",
+            "所属課室：環境生活部自然保護課自然環境企画班",
+            "電話番号：043-223-2971"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O15",
+      "name": "印西市役所",
+      "division": "環境経済部環境保全課指導係",
+      "url": "https://www.city.inzai.lg.jp/0000009552.html",
+      "phone": "0476-33-4495",
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/0000009552.html",
+          "title": "騒音・振動に係る特定施設の設置の届出について",
+          "section": "お問い合わせ",
+          "quotes": [
+            "印西市役所環境経済部環境保全課指導係",
+            "電話: 0476-33-4495"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O16",
+      "name": "印西市役所",
+      "division": "環境経済部クリーン推進課不法投棄対策係",
+      "url": "https://www.city.inzai.lg.jp/0000006626.html",
+      "phone": "0476-33-4508",
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/0000006626.html",
+          "title": "土地の埋立て等による土壌の汚染及び災害の発生の防止に関する条例について",
+          "section": "お問い合わせ",
+          "quotes": [
+            "印西市役所環境経済部クリーン推進課不法投棄対策係",
+            "電話: 0476-33-4508"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-O17",
+      "name": "千葉県",
+      "division": "環境生活部環境政策課環境影響評価・指導班",
+      "url": "https://www.pref.chiba.lg.jp/kansei/eikyouhyouka/jourei/eikyouhyoukagaiyou.html",
+      "phone": "043-223-4135",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/kansei/eikyouhyouka/jourei/eikyouhyoukagaiyou.html",
+          "title": "環境影響評価とは",
+          "section": "お問い合わせ",
+          "quotes": [
+            "所属課室：環境生活部環境政策課環境影響評価・指導班",
+            "電話番号：043-223-4135"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-O01",
+      "name": "印西市",
+      "division": "上下水道部水道課工務係",
+      "url": "https://www.city.inzai.lg.jp/0000011279.html",
+      "phone": "0476-33-4617",
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/0000011279.html",
+          "title": "給水装置工事申請の流れなどについて",
+          "section": "冒頭／1.(4)検査及び提出書類（見出し番号あり）",
+          "quotes": [
+            "印西市上下水道部水道課までご連絡ください。",
+            "印西市水道課工務係（電話0476-33-4617）"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-O02",
+      "name": "印西市",
+      "division": "上下水道部水道課業務係",
+      "url": "https://www.city.inzai.lg.jp/0000000913.html",
+      "phone": "0476-33-4615",
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/0000000913.html",
+          "title": "印西市内の水道事業【市営・県営・長門川水道企業団】",
+          "section": "印西市営水道／問い合わせ先／お問い合わせ（節番号なし）",
+          "quotes": [
+            "水道料金の減免、指定給水装置工事事業者等に関すること（水道課業務係）",
+            "印西市役所上下水道部水道課業務係",
+            "電話: 0476-33-4615"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-O03",
+      "name": "千葉県企業局",
+      "division": "船橋水道事務所千葉ニュータウン支所",
+      "url": "https://www.pref.chiba.lg.jp/suidou/gyoumu/s-jimusho/chibant.html",
+      "phone": "0476-46-3514",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/suidou/gyoumu/s-jimusho/chibant.html",
+          "title": "船橋水道事務所千葉ニュータウン支所",
+          "section": "受付内容／受持ち区域／来所案内・連絡先（節番号なし）",
+          "quotes": [
+            "船橋水道事務所千葉ニュータウン支所",
+            "給水装置工事（新設・改造・増設）に関する手続・お問い合わせ",
+            "印西市（千葉県営水道の給水区域内に限る）",
+            "電話番号：0476-46-3514"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-O04",
+      "name": "千葉県企業局",
+      "division": "船橋水道事務所",
+      "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/s-jimusho/annai.html",
+      "phone": "047-433-5144",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/s-jimusho/annai.html",
+          "title": "水道事務所のご案内（配水管布設工事関連）",
+          "section": "水道事務所一覧表・船橋水道事務所の行（節番号なし）",
+          "quotes": [
+            "船橋水道事務所",
+            "印西市のうち当局給水区域",
+            "047(433)5144"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-O05",
+      "name": "千葉県企業局",
+      "division": "水道部給水課給水装置班",
+      "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/tetsuzuki/jousuidou/jizenkyougi.html",
+      "phone": "043-307-1489",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/tetsuzuki/jousuidou/jizenkyougi.html",
+          "title": "手続案内 給水に係る事前協議申請書",
+          "section": "受付窓口／お問い合わせ（節番号なし）",
+          "quotes": [
+            "工事場所を受け持つ水道事務所または支所の給水装置課",
+            "所属課室：水道部給水課給水装置班",
+            "電話番号：043-307-1489"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-O06",
+      "name": "千葉県企業局",
+      "division": "水道部給水課配水工務施設室施設管理班",
+      "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/eturan-qanda.html",
+      "phone": "043-307-1487",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/eturan-qanda.html",
+          "title": "管路情報閲覧システムQ&A",
+          "section": "Q14・Q16／お問い合わせ",
+          "quotes": [
+            "当該地域を所管する水道事務所の窓口で確認をお願いいたします。",
+            "所属課室：水道部給水課配水工務施設室施設管理班",
+            "電話番号：043-307-1487"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-O07",
+      "name": "千葉県企業局",
+      "division": "管理部県水お客様センター受付サービス課",
+      "url": "https://www.pref.chiba.lg.jp/suidou/gyoumu/s-jimusho/chibant.html",
+      "phone": "0570-001-245",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/suidou/gyoumu/s-jimusho/chibant.html",
+          "title": "船橋水道事務所千葉ニュータウン支所",
+          "section": "冒頭案内／お問い合わせ（節番号なし）",
+          "quotes": [
+            "水道の使用開始・中止、ご利用になるお客様の名義等の変更、料金や水質に関するお問い合わせ、水道に関するご相談等は、県水お客様センターにご連絡ください。",
+            "所属課室：管理部県水お客様センター受付サービス課",
+            "電話番号：0570-001-245"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-O08",
+      "name": "長門川水道企業団",
+      "division": "not confirmed",
+      "url": "http://www.nagatogawa.jp/05enterpriser/index.html",
+      "phone": "0476-33-7718",
+      "sources": [
+        {
+          "url": "http://www.nagatogawa.jp/05enterpriser/index.html",
+          "title": "長門川水道企業団 事業者の方へ",
+          "section": "問い合わせ先（節番号なし）",
+          "quotes": [
+            "長門川水道企業団",
+            "TEL 0476-33-7718"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-O09",
+      "name": "印西市",
+      "division": "上下水道部下水道課工務管理係",
+      "url": "https://www.city.inzai.lg.jp/0000002079.html",
+      "phone": "0476-33-4695",
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/0000002079.html",
+          "title": "排水設備工事に関する様式",
+          "section": "お問い合わせ（節番号なし）",
+          "quotes": [
+            "印西市役所上下水道部下水道課工務管理係",
+            "電話: 0476-33-4695"
+          ],
+          "retrievedAt": "2026-12-05"
+        },
+        {
+          "url": "https://www.city.inzai.lg.jp/0000001411.html",
+          "title": "公共ますの設置について",
+          "section": "冒頭／お問い合わせ（節番号なし）",
+          "quotes": [
+            "下水道課窓口にて確認",
+            "印西市役所上下水道部下水道課工務管理係",
+            "電話: 0476-33-4695"
+          ],
+          "retrievedAt": "2026-12-05"
+        },
+        {
+          "url": "https://www.city.inzai.lg.jp/0000001413.html",
+          "title": "特定施設設置の届け出について",
+          "section": "お問い合わせ（節番号なし）",
+          "quotes": [
+            "印西市役所上下水道部下水道課工務管理係",
+            "電話: 0476-33-4695"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-O10",
+      "name": "千葉県企業局",
+      "division": "工業用水部工業用水管理課経営改善室",
+      "url": "https://www.pref.chiba.lg.jp/suidou/kykanri/kougyouyousui/shinki.html",
+      "phone": "043-307-1546",
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/suidou/kykanri/kougyouyousui/shinki.html",
+          "title": "工業用水の新規受水",
+          "section": "お問い合わせ（節番号なし）",
+          "quotes": [
+            "所属課室：工業用水部工業用水管理課経営改善室",
+            "電話番号：043-307-1546"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-O11",
+      "name": "東京電力パワーグリッド株式会社",
+      "division": "ネットワークサービスセンター 高圧受付グループ",
+      "url": "https://www.tepco.co.jp/pg/consignment/retailservice2/wsc/index-j.html",
+      "phone": "03-3509-1709",
+      "sources": [
+        {
+          "url": "https://www.tepco.co.jp/pg/consignment/retailservice2/wsc/index-j.html",
+          "title": "ネットワークサービスセンターのご案内",
+          "section": "高圧・特別高圧供給お申込み概要を案内する問い合わせ先／メール・電話（節番号なし、HTMLのstep1Bb2-result）",
+          "quotes": [
+            "高圧・特別高圧供給お申込み概要",
+            "ネットワークサービスセンター 高圧受付グループ",
+            "小売電気事業者さま毎にメールアドレスを設定しております",
+            "初めてお申込みの場合は以下の電話番号へご連絡をお願いいたします。",
+            "電話番号：03-3509-1709",
+            "番号の「１」、続いて「２」を選択ください"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-O12",
+      "name": "東京電力パワーグリッド株式会社",
+      "division": "コンタクトセンター",
+      "url": "https://www.tepco.co.jp/pg/consignment/zonemap/pref/all-area/",
+      "phone": "0120-995-007",
+      "sources": [
+        {
+          "url": "https://www.tepco.co.jp/pg/consignment/zonemap/pref/all-area/",
+          "title": "ウェルカムゾーンマップ 全域",
+          "section": "供給余力表示直下／留意事項（節番号なし）",
+          "quotes": [
+            "詳細はコンタクトセンター（0120-995-007）までお問い合わせください。"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-O13",
+      "name": "印西市",
+      "division": "都市建設部開発建築課開発指導係",
+      "url": "https://www.city.inzai.lg.jp/0000002234.html",
+      "phone": "0476-33-4654",
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/0000002234.html",
+          "title": "印西市開発事業指導要綱",
+          "section": "第5条／お問い合わせ（節番号なし）",
+          "quotes": [
+            "あらかじめ市長と事前協議を行わなければならない。",
+            "印西市役所都市建設部開発建築課開発指導係",
+            "電話: 0476-33-4654"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "fire-2",
+      "topic": "蓄電池の設備基準適用",
+      "excerpt": {
+        "ja": "第13条の設備基準は10 kWh以下を除外。10 kWh超〜20 kWh以下の除外は所定の出火防止措置が条件。延焼防止の条件とは別。",
+        "en": "Article 13 equipment standards exclude up to 10 kWh; above 10 through 20 kWh, exclusion depends on specified fire-prevention measures, distinct from propagation prevention."
+      },
+      "sources": [
+        {
+          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
+          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
+          "section": "第13条第1項",
+          "quotes": [
+            "蓄電池容量が10キロワット時以下のもの及び蓄電池容量が10キロワット時を超え20キロワット時以下のものであって"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "fire-3",
+      "topic": "蓄電池の設置届出",
+      "excerpt": {
+        "ja": "第44条の設置届の境界は20 kWh超。設備基準とは別で、設備単位と提出先は要確認。",
+        "en": "Article 44 equipment notification threshold is over 20 kWh, separate from equipment standards. Confirm equipment grouping and submission office."
+      },
+      "sources": [
+        {
+          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
+          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
+          "section": "第44条第13号",
+          "quotes": [
+            "蓄電池容量が20キロワット時以下のものを除く。"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "fire-5",
+      "topic": "蓄電池の屋外建築物離隔・雨水",
+      "excerpt": {
+        "ja": "屋外蓄電池と建築物の離隔は、敷地境界までの距離や消防用非常電源の基準とは別。適用距離・例外・測定点は窓口確認。",
+        "en": "Outdoor battery-to-building separation is distinct from boundary distance and fire-service emergency-power standards. Ask the office about distance, measurement points and exceptions."
+      },
+      "sources": [
+        {
+          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
+          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
+          "section": "第13条第3・4項、第11条の2第1項第4号",
+          "quotes": [
+            "建築物から3メートル以上の距離を保たなければならない。"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "fire-14",
+      "topic": "変電設備の基準及び届出",
+      "excerpt": {
+        "ja": "高圧・特別高圧の変電設備の届出は全出力50 kW超が引用上の境界。発電機・UPS・銘板kVAには流用不可。",
+        "en": "The quoted notification threshold for high-/extra-high-voltage transformer equipment is total output over 50 kW. Do not reuse for generators, UPS or nameplate kVA."
+      },
+      "sources": [
+        {
+          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
+          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
+          "section": "第44条第9号",
+          "quotes": [
+            "全出力50キロワット以下のものを除く。"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "fire-15",
+      "topic": "軽油・灯油・重油の指定数量",
+      "excerpt": {
+        "ja": "非水溶性の第二／第三石油類の指定数量は1,000／2,000 L。単独・非住宅の指定数量の1/5は200／400 L。製品の分類は要確認。",
+        "en": "Designated quantities for non-water-soluble petroleum classes II/III are 1,000/2,000 L. For a single material at non-residential premises, one fifth is 200/400 L. Confirm the actual product class."
+      },
+      "sources": [
+        {
+          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/334CO0000000306?asof=2026-12-05",
+          "title": "危険物の規制に関する政令（昭和三十四年政令第三百六号）",
+          "section": "第1条の11・別表第3、第4類第2・3石油類非水溶性液体欄",
+          "quotes": [
+            "一、〇〇〇"
+          ],
+          "retrievedAt": "2026-12-05"
+        },
+        {
+          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
+          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
+          "section": "第31条・第46条第1項",
+          "quotes": [
+            "指定数量の5分の1以上"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "fire-16",
+      "topic": "少量危険物基準と手続",
+      "excerpt": {
+        "ja": "少量危険物の範囲は指定数量の倍数0.2以上1未満。用途・施設区分・適用は要確認。",
+        "en": "The small-quantity range is a designated-quantity ratio of 0.2 to less than 1. Confirm use, facility type and applicability."
+      },
+      "sources": [
+        {
+          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
+          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
+          "section": "第30・31条、第46条第1項",
+          "quotes": [
+            "指定数量の5分の1以上"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "fire-17",
+      "topic": "指定数量以上の許可及び複数危険物の合算",
+      "excerpt": {
+        "ja": "複数品名は同一場所で品名ごとの数量÷指定数量を合算。単純なリットル合計ではない。同一場所・電解液の扱いは要確認。",
+        "en": "For multiple materials in the same place, sum each quantity divided by its designated quantity, not raw litres. Confirm grouping and electrolyte treatment."
+      },
+      "sources": [
+        {
+          "url": "https://laws.e-gov.go.jp/api/2/law_file/html/323AC1000000186?asof=2026-12-05",
+          "title": "消防法（昭和二十三年法律第百八十六号）",
+          "section": "第10条第2項、第11条第1・5項",
+          "quotes": [
+            "その商の和が一以上"
+          ],
+          "retrievedAt": "2026-12-05"
+        },
+        {
+          "url": "https://fire-inzaichiku.eco.coocan.jp/R8.7.21reiki_int/reiki_honbun/w294RG00000072.html",
+          "title": "印西地区消防組合火災予防条例（昭和48年条例第3号）",
+          "section": "第32条",
+          "quotes": [
+            "指定数量の5分の1の数量で除し、その商の和が1以上"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-R02",
+      "topic": "市街化区域の開発許可面積",
+      "excerpt": {
+        "ja": "印西市の市街化区域では、開発許可の規模基準は開発区域500 m²以上が原則。敷地面積ではない。",
+        "en": "In Inzai’s urbanization area the development-permit size threshold is generally a development area of at least 500 m², not parcel area."
+      },
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12443/honpen1-6.pdf",
+          "title": "都市計画法による開発許可の手引き（第1章〜第6章）",
+          "section": "第3章第1節1(1) p.11、第4節2(1) p.21／法第29条第1項第1号、施行令第19条第2項",
+          "quotes": [
+            "開発区域が５００平方メートル以上",
+            "政令第１９条第２項（首都圏整備法に規定する近郊整備地帯内）により、印西市は５００㎡未満となっている。"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-R03",
+      "topic": "市街化調整区域の開発許可面積",
+      "excerpt": {
+        "ja": "市街化調整区域では開発許可の規模による除外なし。行為・区域・別の例外は確認。",
+        "en": "In an urbanization control area there is no size-based development-permit exemption; confirm the activity, zone and other exceptions."
+      },
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12443/honpen1-6.pdf",
+          "title": "都市計画法による開発許可の手引き（第1章〜第6章）",
+          "section": "第3章第1節1(2) p.11、第4節2(1) p.21／法第29条、第33条、第34条",
+          "quotes": [
+            "規模による適用除外規定はない。",
+            "法第３４条の立地基準（第８章参照）及び法第３３条の技術基準に適合"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-R07",
+      "topic": "開発事業指導要綱の適用対象",
+      "excerpt": {
+        "ja": "市要綱は開発許可とは別。建築行為を含み、事業区域500 m²以上又は市長が特に必要と認めるもの。第4条の除外は確認。",
+        "en": "Municipal guidance is separate from the permit and includes building activity. It cites a project area of at least 500 m² or a special determination by the mayor. Check Article 4 exceptions."
+      },
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000012/12485/2_R8_sidouyoukou.pdf",
+          "title": "印西市開発事業指導要綱（条文・様式のみ）",
+          "section": "第2条第3号、第3条第1号・第2号、第4条",
+          "quotes": [
+            "開発行為又は建築行為を行う事業をいう。",
+            "事業区域が５００平方メートル以上のもの",
+            "その他市長が特に必要と認めるもの",
+            "自己の居住の用に供する事業"
+          ],
+          "retrievedAt": "2026-12-05"
+        },
+        {
+          "url": "https://www.city.inzai.lg.jp/0000012485.html",
+          "title": "印西市開発事業指導要綱について",
+          "section": "要綱の適用対象について",
+          "quotes": [
+            "都市計画法に基づく区画形質の変更の有無、あるいは市街化区域、市街化調整区域の区分は適用対象の判断材料ではありません"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-R10",
+      "topic": "公式の用途地域・都市計画図の確認先",
+      "excerpt": {
+        "ja": "これは都市計画図への市の案内。地区計画・用途・地番は窓口確認。",
+        "en": "The city provides a planning map entry point. Ask the office about the district plan, use and lot."
+      },
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/0000004836.html",
+          "title": "都市計画情報の検索について",
+          "section": "都市計画情報の検索について・わが街ガイドリンク",
+          "quotes": [
+            "印西市の都市計画情報について、『わが街ガイド（地図検索）』より検索できます。",
+            "https://www2.wagmap.jp/inzai"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-R17",
+      "topic": "県出先機関所管の建築確認",
+      "excerpt": {
+        "ja": "限定特定行政庁の管内で、県所管の行政向け確認申請に限り、4階以下かつ延べ面積2,000 m²以下の区分は県出先機関。構造・用途・提出経路は要確認。",
+        "en": "In a limited-designation municipality, the prefectural field office size band for government-filed, prefecture-jurisdiction applications is at most four storeys AND 2,000 m² gross floor area. Confirm structure, use and filing route."
+      },
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/kenchiku/tetsuzuki/index-1.html",
+          "title": "建築物に関する手続の担当窓口及び書類の経由(1)",
+          "section": "建築物の確認申請（法第6条第1項）・市長が限定特定行政庁の管内",
+          "quotes": [
+            "4階以下かつ2000平方メートル以下",
+            "木造以外の建築物で2以上の階数を有し、又は延べ面積が200平方メートルを超えるもの",
+            "県出先機関"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-R18",
+      "topic": "大規模建築物の建築確認",
+      "excerpt": {
+        "ja": "同じ県所管の行政向け区分で5階以上又は延べ面積2,000 m²超は県庁の建築指導課。個別の担当は要確認。",
+        "en": "For the same prefecture-jurisdiction government route, five or more storeys OR over 2,000 m² gross floor area is the headquarters size band. Confirm project-specific responsibility."
+      },
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/kenchiku/tetsuzuki/index-1.html",
+          "title": "建築物に関する手続の担当窓口及び書類の経由(1)",
+          "section": "建築物の確認申請（法第6条第1項）・市長が限定特定行政庁の管内",
+          "quotes": [
+            "5階以上又は2000平方メートルを超えるもの",
+            "県庁建築指導課"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-R21",
+      "topic": "盛土で崖を生じる場合",
+      "excerpt": {
+        "ja": "規制区域で高さ1 m超の崖を生じる盛土の区分。崖の定義と施工形状は要確認。",
+        "en": "In a regulated area, one category is fill that creates a cliff over 1 m; confirm the statutory cliff definition and works geometry."
+      },
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/takuchi/morido/documents/moridotebiki.pdf",
+          "title": "盛土規制法に係る手引",
+          "section": "第1章・表1.1／第2章2.2.1・表2.1 p.2-3／法第12条第1項、施行令第3条第1号",
+          "quotes": [
+            "盛土で、高さが１ｍを超える崖を生ずるもの",
+            "地表面が水平面に対し30°を超える角度をなす土地で硬岩盤（風化の著しいものを除く。）以外のもの"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-R22",
+      "topic": "切土で崖を生じる場合",
+      "excerpt": {
+        "ja": "規制区域で高さ2 m超の崖を生じる切土の区分。崖の定義と施工形状は要確認。",
+        "en": "In a regulated area, one category is cut that creates a cliff over 2 m; confirm the statutory cliff definition and works geometry."
+      },
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/takuchi/morido/documents/moridotebiki.pdf",
+          "title": "盛土規制法に係る手引",
+          "section": "第2章2.2.1・表2.1 p.2-3／法第12条第1項、施行令第3条第2号",
+          "quotes": [
+            "切土で、高さが２ｍを超える崖を生ずるもの"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-R23",
+      "topic": "盛土・切土を同時に行う場合",
+      "excerpt": {
+        "ja": "盛土と切土を同時に行い2 m超の崖を生じる区分は、個別の盛土・切土区分が先に該当しない場合。",
+        "en": "Combined fill and cut creating a cliff over 2 m is a separate category when the individual fill or cut categories do not already cover the works."
+      },
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/takuchi/morido/documents/moridotebiki.pdf",
+          "title": "盛土規制法に係る手引",
+          "section": "第2章2.2.1・表2.1 p.2-3／施行令第3条第3号",
+          "quotes": [
+            "盛土と切土を同時に行う場合、盛土の高さが１ｍ以下であっても、切土と合わせて高さが２ｍを超える崖を生ずるもの（①、②を除く）"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-R24",
+      "topic": "崖を生じない盛土",
+      "excerpt": {
+        "ja": "先行する盛土・同時施工条件に該当しない盛土2 m超は別区分。これらは施工面積・規制区域・みなし許可の判定ではない。",
+        "en": "Fill over 2 m outside the earlier fill/combined categories is a separate category. These height categories do not determine works-area criteria, mapped zone or deemed permits."
+      },
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/takuchi/morido/documents/moridotebiki.pdf",
+          "title": "盛土規制法に係る手引",
+          "section": "第2章2.2.1・表2.1 p.2-3／施行令第3条第4号",
+          "quotes": [
+            "①、③に該当しない盛土で、高さが２ｍを超えるもの(崖を生じないもの)"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-R33",
+      "topic": "農地転用の面積による審査分担・大臣協議",
+      "excerpt": {
+        "ja": "2 haは県内審査分担、4 ha超は原則大臣協議。いずれも許可免除面積ではない。",
+        "en": "2 ha divides review work within the prefecture; over 4 ha generally requires ministerial consultation. Neither is a permit exemption."
+      },
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/noushin/tetsuzuki/documents/tenyoujimushishinn.pdf",
+          "title": "農地転用関係事務指針（令和8年4月）",
+          "section": "第2・1(2)注1〜注4 p.11／農地法附則第2項",
+          "quotes": [
+            "農地・農村振興課審査分‥‥‥２haを超える農地転用許可申請",
+            "農業事務所審査分‥‥‥２ha以下の農地転用許可申請",
+            "転用面積が４ヘクタールを超える場合（地域整備法による場合を除く。）",
+            "あらかじめ農林水産大臣（関東農政局長）に協議"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-R34",
+      "topic": "農業委員会ネットワーク機構への意見聴取",
+      "excerpt": {
+        "ja": "転用面積30 a超等は意見聴取の枠組み。許可免除ではない。",
+        "en": "Conversion over 30 a, among other cases, triggers an opinion-seeking process, not an exemption."
+      },
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/noushin/tetsuzuki/documents/tenyoujimushishinn.pdf",
+          "title": "農地転用関係事務指針（令和8年4月）",
+          "section": "第2・1(3)手続フロー注記 p.13",
+          "quotes": [
+            "農業委員会ネットワーク機構への諮問がなされるのは、転用面積が３０ａ超の場合や、農業委員会が必要と認める場合。"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "development-R35",
+      "topic": "農用地区域の確認・農振除外",
+      "excerpt": {
+        "ja": "農用地区域内の転用では、事前の農振除外の手続を確認。農地転用と別。",
+        "en": "For conversion within an agricultural-use area, ask about prior removal from agricultural designation, separately from farmland conversion."
+      },
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/0000020428.html",
+          "title": "農振計画（区域）の変更（農振除外、用途変更）",
+          "section": "農振農用地区域について／印西市農業振興地域整備計画の変更について",
+          "quotes": [
+            "あらかじめ農用地区域から除外する手続きが必要になります。",
+            "農用地区域の指定は地番ごとに定められています",
+            "必ず「農用地区域」から除外されるわけではありません"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-W02",
+      "topic": "計画給水区域と実際の給水可能性",
+      "excerpt": {
+        "ja": "令和4年3月の市水道ビジョンは計画区域内の未整備区域と事業区域外を記載。地番別の事業者・引込・給水量・圧力は不明。",
+        "en": "The March 2022 city water vision describes undeveloped areas within planned supply zones as well as areas outside providers’ zones. Provider, connection, flow and pressure at this site are unknown."
+      },
+      "sources": [
+        {
+          "url": "https://www.city.inzai.lg.jp/cmsfiles/contents/0000014/14174/inzaishisuidoubijyonkaiteiban_R4.3.pdf",
+          "title": "印西市水道ビジョン 改訂版（令和4年3月）",
+          "section": "第3章 3.給水区域 1)現状、印刷p.19／PDF p.21",
+          "quotes": [
+            "計画給水区域であっても、配水管が未整備で、給水を行っていない区域があります。",
+            "どの水道事業にも属してない区域も存在しています。"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-W05",
+      "topic": "千葉県営水道の大口・建築給水事前協議",
+      "excerpt": {
+        "ja": "県営水道の建築時の事前協議例は計画一日最大給水量5 m³以上。県営区域と実際の需要量は要確認。供給承諾ではない。",
+        "en": "Prefectural water guidance includes a planned maximum daily demand of at least 5 m³ as a building consultation trigger. Confirm provider area and demand; this is not supply approval."
+      },
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/tetsuzuki/jousuidou/jizenkyougi.html",
+          "title": "手続案内 給水に係る事前協議申請書",
+          "section": "手続の概要（事前協議を必要とする範囲）／受付窓口（節番号なし）",
+          "quotes": [
+            "計画一日最大給水量5立方メートル以上使用すると思われる建築物を建築する場合。",
+            "特殊な業態の建築物を建築する場合。",
+            "配水管の布設を伴わないもので、公共用地等を除く宅地造成面積が1,000平方メートル以上となる場合。",
+            "工事場所を受け持つ水道事務所または支所の給水装置課"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-W08",
+      "topic": "県営水道管路図のオンライン公開と窓口確認",
+      "excerpt": {
+        "ja": "県営管路閲覧は無料・メール認証・利用開始後30分、フリーメール不可。図面は現地の証明ではない。",
+        "en": "Prefectural pipe-map access is free, requires email authentication, lasts 30 minutes from login and excludes free email services. Maps do not prove field conditions."
+      },
+      "sources": [
+        {
+          "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/etsuran.html",
+          "title": "水道管路情報の閲覧について",
+          "section": "水道管の埋設状況を調査される方へ／利用開始手順／閲覧システムへのリンク（節番号なし）",
+          "quotes": [
+            "水道本管等の管路情報をインターネットで閲覧できます。",
+            "利用開始後30分閲覧が可能です",
+            "フリーメールは使用できません。",
+            "水道事務所・支所の窓口でご確認",
+            "電話やファックス等でのお問い合わせ",
+            "認証番号をEメールで受信"
+          ],
+          "retrievedAt": "2026-12-05"
+        },
+        {
+          "url": "https://www.pref.chiba.lg.jp/suidou/kyuusui/eturan-qanda.html",
+          "title": "管路情報閲覧システムQ&A",
+          "section": "Q5・Q9",
+          "quotes": [
+            "配水管の位置・口径、給水管の位置・口径、水道メータの位置などがわかります。",
+            "千葉県営水道の給水区域のものに限ります。",
+            "無料です。",
+            "通信等に要する費用は利用者にご負担"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-W11",
+      "topic": "長門川水道企業団の加入・大口径照会・申請様式",
+      "excerpt": {
+        "ja": "長門川水道企業団の案内では希望口径25 mm以上を照会。担当区域・口径・個別費用は未確認。",
+        "en": "The Nagatogawa water enterprise guidance asks for an inquiry at a requested diameter of 25 mm or more. Provider area, diameter and project charges are unestablished."
+      },
+      "sources": [
+        {
+          "url": "http://www.nagatogawa.jp/04general/index.html",
+          "title": "長門川水道企業団 利用者のみなさまへ",
+          "section": "これから水道に加入するとき（節番号なし、金額表は令和元年10月1日現在の表記）",
+          "quotes": [
+            "給水装置新規加入申込書、加入負担金、取り出し工事費が必要",
+            "口径２５ミリメートル以上の口径をご希望のかたは、企業団へお問合せください。"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-E03",
+      "topic": "需要側の供給側接続事前検討・申込者・公式回答期間",
+      "excerpt": {
+        "ja": "純需要側の希望による事前検討は必要情報を満たした受付から原則2週間で結果を回答。送電開始期限ではない。",
+        "en": "For optional pure-demand preliminary review, the quoted general period from complete intake is two weeks for a review response, not energization."
+      },
+      "sources": [
+        {
+          "url": "https://www.tepco.co.jp/pg/consignment/rule-tr-dis/pdf/20250401_keitouT-j.pdf",
+          "title": "系統アクセスルール［特別高圧版］（2025年4月1日改定）",
+          "section": "6.1(1)c需要側業務フロー、6.4.1（印刷pp.9・15／PDF pp.12・18）",
+          "quotes": [
+            "需要側の接続検討（事前検討）は系統連系希望者の希望に応じて実施する。",
+            "事前検討の受付日から２週間以内",
+            "申込書類に事前検討に必要な情報が記載されていることを確認",
+            "検討期間超過の理由・進捗状況及び今後の見込み"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-M01",
+      "topic": "発電側の系統連系空容量・予想潮流資料",
+      "excerpt": {
+        "ja": "逆潮流側のみの空容量図は需要の受電可能量を示さない。",
+        "en": "Generation-side-only spare-capacity maps do not show receiving capacity for demand."
+      },
+      "sources": [
+        {
+          "url": "https://www.tepco.co.jp/pg/consignment/system/pdf/chiba_yosochoryu.pdf",
+          "title": "千葉県 系統構成マッピング ～154kVの電力系統～",
+          "section": "系統構成マッピング・系統連系空容量マッピング 利用上の留意点(1)・(2)・(7)、PDF p.1",
+          "quotes": [
+            "2026年11月2日時点",
+            "空容量は目安",
+            "接続検討（要申込み）による詳細検討が必要",
+            "空容量マップは逆潮流側のみの空容量を示しています。",
+            "順潮流側の空容量は反映されておりません。"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "utilities-M02",
+      "topic": "WELCOME ZONE MAPは需要側の供給余力情報",
+      "excerpt": {
+        "ja": "需要者向けウェルカムゾーンマップは余力の変動や増強の可能性を含む参考情報。容量予約ではない。",
+        "en": "The demand-side Welcome Zone Map is reference information subject to capacity changes and reinforcement, not a capacity reservation."
+      },
+      "sources": [
+        {
+          "url": "https://www.tepco.co.jp/pg/consignment/zonemap/pref/all-area/",
+          "title": "ウェルカムゾーンマップ 全域",
+          "section": "供給余力から探す／供給電圧／留意事項（節番号なし）",
+          "quotes": [
+            "本マップは需要者さま向けのマップです。",
+            "2025年12月時点の情報",
+            "供給余力は系統状況および新規需要者さまへの供給等により変動",
+            "系統増強工事が必要になる虞",
+            "供給電圧が66kV/154kVになる場合"
+          ],
+          "retrievedAt": "2026-12-05"
+        }
+      ]
+    }
+  ]
+}

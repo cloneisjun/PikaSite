@@ -6,7 +6,7 @@ import type { FeatureCollection, Polygon, Position } from 'geojson'
 import type { Assumptions, Discipline, Evaluation, HazardKey, Lang, LayoutProperties, PowerData, RasterStats, Sample, Site, TerrainStats } from '../types'
 import { BASEMAP_MAX_ZOOM, DISPLAY_LAYERS, HAZARD_KEYS, TILE_LAYERS, fetchDisplayTile, REGIONS, retryTileManifest, samplePolygon, SAMPLES, type TileLayer } from '../data'
 import { isExistingDc, parseVoltage } from '../engine/evaluate'
-import { equipmentEnvelopes } from '../engine/layout'
+import { equipmentEnvelopes, separationBands } from '../engine/layout'
 import { SCREENING } from '../config'
 import { DISCIPLINES, ROLE_LABELS, tr } from '../i18n'
 import { Icon } from './ui'
@@ -186,7 +186,7 @@ async function reportCapture(source: GLMap, props: Props): Promise<string | null
     const context = output.getContext('2d')
     if (!context) throw new Error('Report canvas unavailable')
     context.drawImage(map.getCanvas(), 0, 0, 1200, 280)
-    const codes: Record<LayoutProperties['role'], string> = { hall: 'H', substation: 'R', generator: 'G', cooling: 'C', admin: 'A', road: '—' }
+    const codes: Record<LayoutProperties['role'], string> = { hall: 'H', substation: 'R', generator: 'G', cooling: 'C', admin: 'A', road: '—', battery: 'B', fuel: 'F' }
     context.font = 'bold 20px sans-serif'
     for (const feature of props.evaluation.fit.features.features.filter(f => f.properties.role !== 'road')) {
       const position = map.project(centroid(feature).geometry.coordinates as [number, number])
@@ -293,7 +293,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
         map.addSource(layer, { type: 'raster', tiles: [`sitecheck://${layer}/{z}/{x}/{y}`], tileSize: 256, minzoom: basemap ? 4 : 10, maxzoom: basemap ? BASEMAP_MAX_ZOOM[layer as keyof typeof BASEMAP_MAX_ZOOM] : TILE_LAYERS[layer as HazardKey].z })
         map.addLayer({ id: layer, type: 'raster', source: layer, layout: { visibility: layer === 'pale' ? 'visible' : 'none' }, paint: { 'raster-opacity': basemap ? 1 : .6, 'raster-fade-duration': 0 } })
       }
-      for (const id of ['assets', 'asset-points', 'site', 'setback', 'draft', 'connection', 'connection-endpoints', 'layout', 'water', 'water-edge', 'samples', 'discipline-objects', 'discipline-lines', 'context-assets', 'unused']) map.addSource(id, { type: 'geojson', data: EMPTY })
+      for (const id of ['assets', 'asset-points', 'site', 'setback', 'draft', 'connection', 'connection-endpoints', 'layout', 'separation', 'water', 'water-edge', 'samples', 'discipline-objects', 'discipline-lines', 'context-assets', 'unused']) map.addSource(id, { type: 'geojson', data: EMPTY })
       map.addLayer({ id: 'sample-fill', type: 'fill', source: 'samples', paint: { 'fill-color': '#246f64', 'fill-opacity': .3 } })
       map.addLayer({ id: 'sample-outline', type: 'line', source: 'samples', paint: { 'line-color': '#19584f', 'line-width': 2 } })
       map.addLayer({ id: 'substation-area', type: 'fill', source: 'assets', filter: ['all', ['==', ['get', 'power'], 'substation'], ['==', ['geometry-type'], 'Polygon']], paint: { 'fill-color': '#c08e3c', 'fill-opacity': .23 } })
@@ -312,6 +312,8 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       map.addLayer({ id: 'connection-line', type: 'line', source: 'connection', paint: { 'line-color': '#855015', 'line-width': 3, 'line-dasharray': [3, 2] } })
       map.addLayer({ id: 'connection-endpoints', type: 'circle', source: 'connection-endpoints', paint: { 'circle-radius': 7, 'circle-color': '#855015', 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } })
       for (const id of ['layout-muted', 'layout']) map.addLayer({ id, type: 'fill-extrusion', source: 'layout', paint: { 'fill-extrusion-color': id === 'layout' ? ['get', 'color'] : '#c1caca', 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': id === 'layout' ? .98 : .18 } })
+      map.addLayer({ id: 'separation-bands', type: 'fill-extrusion', source: 'separation', paint: { 'fill-extrusion-color': '#ce9253', 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-opacity': .3 } })
+      map.addLayer({ id: 'separation-outline', type: 'line', source: 'separation', paint: { 'line-color': '#b76d24', 'line-width': 2, 'line-dasharray': [2, 2] } })
       map.addLayer({ id: 'water-volume', type: 'fill-extrusion', source: 'water', paint: { 'fill-extrusion-color': '#087eee', 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-opacity': .55 } })
       map.addLayer({ id: 'water-top-edge', type: 'fill-extrusion', source: 'water-edge', paint: { 'fill-extrusion-color': '#075eb2', 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': ['max', 0, ['-', ['get', 'height'], .15]], 'fill-extrusion-opacity': 1 } })
       frameJapan(map, 0)
@@ -544,6 +546,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     if (!ready || !map) return
     const drawing = props.mode !== 'none'
     setData(map, 'layout', !drawing && props.evaluation ? campus(props.evaluation, props.assumptions) : EMPTY)
+    setData(map, 'separation', !drawing && props.evaluation ? separationBands(props.evaluation.fit.features, props.assumptions, props.site?.polygon) : EMPTY)
     const nearest = !drawing ? props.evaluation?.nearestSupply : null
     const yard = props.evaluation?.fit.features.features.find(f => f.properties.role === 'substation')
     setData(map, 'connection', nearest && props.site ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [yard ? centroid(yard).geometry.coordinates : centroid(props.site.polygon).geometry.coordinates, nearest.coordinates] } } : EMPTY)
@@ -735,7 +738,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     <div className="map-layer-notes">
       {props.basemap !== 'seamlessphoto' && props.view !== 'japan' && <button className="cartographic-note" onClick={props.onAerial}>{tr(detailLimit ? 'maxDetailReached' : 'cartographicZoom', props.lang)}</button>}
       {(props.layers.flood || props.layers.surge || props.layers.tsunami || props.layers.landslide) && <p className="overlay-coverage-note">{tr('overlayCoverage', props.lang)}</p>}
-      {props.mode === 'none' && props.evaluation && props.evaluation.fit.features.features.length > 0 && <div className="map-layout-key"><i className="hall-key" />{ROLE_LABELS.hall[props.lang]}<i className="power-key" />{DISCIPLINES.power[props.lang]}<i className="cooling-key" />{DISCIPLINES.cooling[props.lang]}<span>┄ {tr('setback', props.lang)}</span>{props.evaluation.fit.features.features.some(f => f.properties.id === 'provisional-access') && <span><i className="gate-key" /> {tr('provisionalGate', props.lang)}</span>}{(props.flood?.maxLower ?? 0) > 0 && <label><input type="checkbox" checked={waterVisible} onChange={event => setWaterVisible(event.target.checked)} />{tr('conceptWater', props.lang)}</label>}</div>}
+      {props.mode === 'none' && props.evaluation && props.evaluation.fit.features.features.length > 0 && <div className="map-layout-key"><i className="hall-key" />{ROLE_LABELS.hall[props.lang]}<i className="power-key" />{DISCIPLINES.power[props.lang]}<i className="cooling-key" />{DISCIPLINES.cooling[props.lang]}<span>┄ {tr('setback', props.lang)}</span><span>┄ {props.lang === 'ja' ? '消防離隔（仮定）' : 'Fire separation (assumed)'}</span>{props.evaluation.fit.features.features.some(f => f.properties.id === 'provisional-access') && <span><i className="gate-key" /> {tr('provisionalGate', props.lang)}</span>}{(props.flood?.maxLower ?? 0) > 0 && <label><input type="checkbox" checked={waterVisible} onChange={event => setWaterVisible(event.target.checked)} />{tr('conceptWater', props.lang)}</label>}</div>}
       {props.mode === 'none' && props.evaluation && <div className={`discipline-legend legend-${props.discipline}`} data-testid={`discipline-legend-${props.discipline}`}><strong>{tr('disciplineLegend', props.lang)} · {DISCIPLINES[props.discipline][props.lang]}</strong><span>{tr(`${props.discipline}Scene`, props.lang)}</span>{props.discipline === 'power' && <span className="voltage-key">≥154kV <i style={{ background: '#9b5b98' }} /> ≥66kV <i style={{ background: '#ac7121' }} /> {tr('voltageUnknown', props.lang)} <i style={{ background: '#718a8d' }} /></span>}{props.discipline === 'civil' && <span>{tr('unusedCorners', props.lang)} · GSI DEM / OSM</span>}</div>}
     </div>
     {props.mode === 'none' && props.evaluation && <>

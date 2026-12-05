@@ -1,0 +1,10 @@
+.venv/
+.cache/
+.python/
+node_modules/
+.run/
+logs/
+calls/
+__pycache__/
+*.pyc
+.ruff_cache/

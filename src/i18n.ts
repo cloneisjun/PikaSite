@@ -347,4 +347,5 @@ export const ROLE_LABELS = {
   hall: text('データホール', 'Data hall'), substation: text('受電ヤード', 'Receiving'),
   generator: text('発電機', 'Generators'), cooling: text('冷却', 'Cooling'),
   admin: text('管理棟', 'Admin'), road: text('構内道路', 'Road'),
+  battery: text('蓄電池ヤード', 'Battery yard'), fuel: text('燃料タンク', 'Fuel tank'),
 }

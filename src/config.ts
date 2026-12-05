@@ -31,7 +31,15 @@ export const ZONING_POLICY = text(
   `住居専用系が既知用途地域の${SCREENING.residentialKnownMajority * 100}%超、かつ既知区域が敷地の${SCREENING.zoningSufficientKnownFraction * 100}%以上の場合のみ一次足切り。それ以外の正の重複は要確認。自治体に過半用途地域ルール（建築基準法第91条）の適用と現行指定・DC用途分類を確認してください。法的禁止の確定ではありません。`,
   `Screening rejection only when exclusive residential exceeds ${SCREENING.residentialKnownMajority * 100}% of known zoning and known coverage is ≥${SCREENING.zoningSufficientKnownFraction * 100}% of the parcel. Other positive overlaps require Caution: confirm majority-zone rule with the municipality (Building Standards Act Article 91), current designation and DC use classification. Not a confirmed legal prohibition.`,
 )
+export const FACILITY_MIN_HA = { campus: .5, small: .1, container: .05 }
 export const DEFAULTS: Assumptions = {
+  facilityType: 'campus', moduleId: 'generic-40', coolingType: 'water',
+  modules: [
+    { id: 'generic-40', name: text('汎用40ftコンテナ（メーカー仕様に置換）', 'GENERIC 40 ft container — replace with manufacturer specifications'), lengthM: 12.2, widthM: 2.5, itKw: 250, clearanceM: 3, cooling: 'air' },
+    { id: 'generic-wide', name: text('汎用幅広モジュール（メーカー仕様に置換）', 'GENERIC wide module — replace with manufacturer specifications'), lengthM: 12, widthM: 4, itKw: 500, clearanceM: 3, cooling: 'water' },
+    { id: 'generic-small', name: text('汎用小型モジュール（メーカー仕様に置換）', 'GENERIC compact module — replace with manufacturer specifications'), lengthM: 6, widthM: 3, itKw: 100, clearanceM: 2, cooling: 'air' },
+  ],
+  batteryBuildingM: 3, batteryBoundaryM: 3, fuelBuildingM: 3, fuelBoundaryM: 3,
   minAreaHa: .5, maxPowerKm: 10, coverage: 60, setbackM: 10, floors: 2, floorHeightM: 7,
   substationHeightM: 6, generatorHeightM: 4, coolingHeightM: 5, adminHeightM: 4, roadSurfaceM: .15,
   whiteSpace: 55, rackAreaM2: 2.5, rackKw: 10, pue: 1.3, powerFactor: .95,
@@ -39,8 +47,12 @@ export const DEFAULTS: Assumptions = {
   generatorAreaM2: 100, transformerAreaM2: 180, switchgearM2PerMw: 12, coolingM2PerMw: 45,
   targetMw: 30, supplyDate: '', phasing: '',
 }
-export type NumericAssumption = Exclude<keyof Assumptions, 'supplyDate' | 'phasing'>
+export type NumericAssumption = { [K in keyof Assumptions]-?: Assumptions[K] extends number ? K : never }[keyof Assumptions]
 export const ASSUMPTION_FIELDS: { key: NumericAssumption; label: Text; unit: string; min: number; max: number; step: number; basis: Text }[] = [
+  ...(['batteryBuildingM', 'batteryBoundaryM', 'fuelBuildingM', 'fuelBoundaryM'] as const).map(key => ({
+    key, label: text(`${key.startsWith('battery') ? '蓄電池' : '燃料タンク'}：${key.includes('Building') ? '建物' : '敷地境界'}からの離隔`, `${key.startsWith('battery') ? 'Battery' : 'Fuel tank'} separation from ${key.includes('Building') ? 'buildings' : 'site boundary'}`),
+    unit: 'm', min: 0, max: 50, step: .5, basis: text('仮定 — 消防協議で確認。法定値・許可ではありません。', 'Assumption — confirm in fire department consultation. Not a statutory value or approval.'),
+  })),
   { key: 'rackKw', label: text('ラック電力', 'Rack power'), unit: 'kW', min: 1, max: 100, step: 1, basis: text('設計仮定。一般10 / AI 30・60kW。', 'Design scenario: conventional 10 / AI 30 or 60kW.') },
   { key: 'floors', label: text('データホール階数', 'Data hall floors'), unit: '', min: 1, max: 6, step: 1, basis: text('設計仮定。床面積＝棟面積×階数。', 'Design assumption; hall floor area = footprint × floors.') },
   { key: 'pue', label: text('ピーク負荷設計PUE', 'Peak sizing PUE'), unit: '', min: 1, max: 2.5, step: .05, basis: text('受電・冷却設計のピーク総負荷÷IT負荷の仮定。年間平均効率ではありません。', 'Assumed peak total / IT load for receiving and cooling sizing, not annual average efficiency.') },
@@ -52,7 +64,7 @@ export const ASSUMPTION_FIELDS: { key: NumericAssumption; label: Text; unit: str
   { key: 'generatorMw', label: text('発電機1台の容量', 'Generator unit rating'), unit: 'MW', min: .5, max: 10, step: .5, basis: text('仮定した定常負荷の台数：ceil(IT×PUE÷単機容量)+1。燃料・UPS・過渡性能・消防法許認可は未確認。', 'Steady-load component count: ceil(IT × PUE ÷ unit rating) + 1. Fuel, UPS, transients and hazardous-material approvals unresolved.') },
   { key: 'transformerMva', label: text('変圧器1台の容量', 'Transformer unit rating'), unit: 'MVA', min: 5, max: 150, step: 5, basis: text('設計仮定。ceil(受電MVA÷単機容量)+1。', 'Design assumption; ceil(receiving MVA ÷ unit rating) + 1 (N+1).') },
   { key: 'routeFactor', label: text('引込ルート係数', 'Connection route factor'), unit: '×', min: 1, max: 3, step: .1, basis: text('直線距離×1.3。道路・権利関係は未確認。', 'Straight-line distance × 1.3; route and rights unverified.') },
-  { key: 'minAreaHa', label: text('最小敷地面積', 'Minimum site area'), unit: 'ha', min: .1, max: 20, step: .1, basis: text('一次ふるい分け基準。既定0.5ha。', 'Screening assumption; default minimum 0.5ha.') },
+  { key: 'minAreaHa', label: text('最小敷地面積', 'Minimum site area'), unit: 'ha', min: .05, max: 20, step: .05, basis: text('一次ふるい分け仮定。キャンパス0.5 / 小規模0.1 / コンテナ0.05ha。', 'Screening assumption: campus 0.5 / small 0.1 / container 0.05ha.') },
   { key: 'maxPowerKm', label: text('電力アクセス上限', 'Maximum grid distance'), unit: 'km', min: 1, max: 30, step: 1, basis: text('特別高圧は交流7kV超。受電需要に適した電圧帯を確認。OSM未収録は不存在の証明ではありません。', 'Special high voltage is AC >7kV. Check the receiving-demand voltage band; missing OSM records do not prove absence.') },
   { key: 'floorHeightM', label: text('階高', 'Floor-to-floor height'), unit: 'm', min: 4, max: 10, step: .5, basis: text('3D表示用の設計仮定。既定7m。', '3D massing assumption; default 7m per floor.') },
   { key: 'roadWidthM', label: text('構内道路幅', 'Internal road width'), unit: 'm', min: 4, max: 16, step: 1, basis: text('矩形モジュール間の道路。既定8m。', 'Design assumption; default 8m between module rows.') },

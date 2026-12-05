@@ -1,0 +1,19 @@
+:root { font: 16px/1.55 system-ui, sans-serif; color: #18322b; background: #f1f5f2; }
+body { max-width: 900px; margin: 32px auto; padding: 0 20px; }
+h1 { font-size: 1.7rem; }
+.notice { border-left: 4px solid #168356; padding: 10px 16px; background: white; }
+button, select, input { font: inherit; padding: 10px 16px; border-radius: 7px; border: 1px solid #a4b7ac; }
+button { background: #106c48; color: white; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+.danger { background: #a63030; }
+.controls { display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; align-items: center; }
+#status { font-weight: 600; }
+#error { color: #a11d1d; white-space: pre-wrap; }
+#captions { background: white; min-height: 150px; max-height: 400px; overflow: auto; border-radius: 8px; padding: 16px; }
+.caption { margin-bottom: 14px; border-bottom: 1px solid #e4eae6; padding-bottom: 8px; white-space: pre-wrap; }
+.caption strong { color: #106c48; }
+pre { background: #152f26; color: #e4f4eb; padding: 18px; border-radius: 8px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+a { color: #086546; overflow-wrap: anywhere; }
+#audio audio { width: 100%; margin: 6px 0; }
+.small { font-size: .9rem; color: #52675d; }
+textarea { box-sizing: border-box; width: 100%; min-height: 110px; font: inherit; }

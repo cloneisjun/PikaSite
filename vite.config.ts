@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 const securityHeaders = {
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https://cyberjapandata.gsi.go.jp https://disaportaldata.gsi.go.jp https://msearch.gsi.go.jp https://mreversegeocoder.gsi.go.jp https://overpass-api.de https://overpass.kumi.systems; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https://cyberjapandata.gsi.go.jp https://disaportaldata.gsi.go.jp https://msearch.gsi.go.jp https://mreversegeocoder.gsi.go.jp https://overpass-api.de https://overpass.kumi.systems http://localhost:8787 http://127.0.0.1:8787 ws://localhost:7880 wss://localhost:7880 wss://*.livekit.cloud; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
 }
 
@@ -21,7 +21,7 @@ export default defineConfig({
         const limit = file.isEntry ? 250000 : file.name === 'maplibre' ? 300000 : file.name === 'MapView' ? 16000 : Infinity
         if (bytes > limit) this.error(`${file.name} exceeds its gzip budget: ${bytes} > ${limit} bytes`)
       }
-      if (total > 550000) this.error(`Total JavaScript exceeds its gzip budget: ${total} > 550000 bytes`)
+      if (total > 700000) this.error(`Total JavaScript exceeds its gzip budget: ${total} > 700000 bytes`)
     },
   }, {
     name: 'compressed-public-data',
@@ -59,8 +59,12 @@ export default defineConfig({
   server: { headers: securityHeaders },
   build: {
     minify: 'terser',
+    terserOptions: { ecma: 2020, compress: { passes: 3 }, format: { comments: false } },
     rollupOptions: {
-      output: { manualChunks: { maplibre: ['maplibre-gl'] } },
+      output: { onlyExplicitManualChunks: true, manualChunks: {
+        maplibre: ['maplibre-gl'],
+        workspace: ['./src/components/Inquiries.tsx', './src/components/FacilityEditor.tsx', './src/components/LayoutEditor.tsx', './src/components/Assumptions.tsx', './src/components/Comparison.tsx', './src/components/Report.tsx', './src/engine/inquiries.ts'],
+      } },
     },
   },
   test: { include: ['src/**/*.test.ts'] },

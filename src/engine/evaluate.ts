@@ -340,6 +340,25 @@ export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evide
         : text('公開された利用可能回線データがありません。通信事業者への照会が必要。', 'No public usable-fiber data. Carrier consultation is required.'),
       text('通信は未確認のため、配点5の中立値2.5点として扱います。', 'Connectivity always unknown; neutral 2.5 of 5 points.')),
   ])
+  let farmlandM2 = 0
+  for (const asset of power.assets.features) {
+    if (!['farmland', 'farm', 'orchard'].includes(String(asset.properties.landuse)) || !['Polygon', 'MultiPolygon'].includes(asset.geometry.type)) continue
+    const clip = intersect(featureCollection([site, asset as Feature<Polygon | MultiPolygon>]))
+    if (clip) farmlandM2 += area(clip)
+  }
+  const farmland: NonNullable<Evaluation['farmland']> = { state: farmlandM2 > 0 ? 'detected' : 'unknown', areaM2: Math.min(areaM2, farmlandM2) }
+  const mountainous = (terrain.maxSlope ?? 0) > SCREENING.terrainFailSlope
+  categories.find(c => c.id === 'regulation')!.metrics.push(metric('farmland', text('農地転用の確認', 'Farmland conversion check'),
+    farmlandM2 > 0 ? text(`OSM農地重複 ${fmt(farmlandM2, 0)}m²`, `OSM farmland overlap ${fmt(farmlandM2, 0)}m²`) : UNKNOWN,
+    farmlandM2 > 0 ? 'caution' : 'unknown',
+    text('農業委員会で現況・登記・農地法の許可/届出を確認。OSMの未収録は農地なしの証明ではありません。', 'Confirm current / registered status and Agricultural Land Act permit / notification with the agricultural committee. Missing OSM tags do not prove absence.'),
+    text('OSM landuse=farmland/farm/orchardと敷地の正の交差。法的農地台帳ではない。採点対象外。', 'Positive parcel overlap with OSM landuse=farmland/farm/orchard. Not a legal farmland register; unscored.'), { scored: false }))
+  categories.find(c => c.id === 'site')!.metrics.push(metric('earthwork', text('造成許可の可能性', 'Earthwork permit likelihood'),
+    platformAdverse ? text(mountainous ? '山地・急傾斜：造成許可の可能性あり' : '造成許可の可能性あり：窓口確認', mountainous ? 'Mountainous / steep terrain: earthwork permit may apply' : 'Earthwork permit may apply: confirm with office') : text('地形の閾値未満。許可要否は未確認', 'Below terrain screening threshold; permit applicability unconfirmed'),
+    platformAdverse ? 'caution' : 'unknown',
+    text('盛土規制法の適用は造成計画・区域で確認。DEM高低差を切土/盛土の高さとみなしません。', 'Confirm embankment-law applicability from works plan and regulated area. DEM relief is not cut / fill height.'),
+    text(`スクリーニング仮定：傾斜>${SCREENING.terrainCautionSlope}°または高低差>${SCREENING.terrainCautionReliefM}m。法定閾値ではない。採点対象外。`, `Screening assumption: slope >${SCREENING.terrainCautionSlope}° or relief >${SCREENING.terrainCautionReliefM}m, not a statutory threshold; unscored.`),
+    { source: text('GSI地形 / スクリーニング仮定', 'GSI terrain / screening assumptions'), sourceUrl: GSI_DEM_DOC, retrievedAt: terrain.retrievedAt, scored: false }))
   const score = Math.round(categories.reduce((sum, c) => sum + c.score, 0))
   const metrics = categories.flatMap(c => c.metrics)
   const completeness = Math.round(metrics.reduce((sum, m) => sum + (m.knownFraction ?? (m.verdict !== 'unknown' ? 1 : 0)), 0) / metrics.length * 100)
@@ -352,7 +371,7 @@ export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evide
     `Insufficient hazard evidence: any of the six layers is unassessed or ≥${SCREENING.criticalHazardUnknownFraction * 100}% unknown. This could hide material overlap; Conditional, never offset by averaging other layers.`,
   ), summary: text(`災害の根拠不足：各層の未評価・不明≥${SCREENING.criticalHazardUnknownFraction * 100}%は条件つき。他層の平均で相殺しません。`, `Insufficient hazard evidence: any layer unassessed / ≥${SCREENING.criticalHazardUnknownFraction * 100}% unknown is Conditional; no cross-layer offset.`), code: 'hazards-insufficient', category: 'hazards', metricId: 'flood' })
   const verdict: Verdict = knockouts.length || score < 50 ? 'fail' : score >= 70 && adverseCount < 3 && !categories.some(c => c.verdict === 'fail') && completeness >= 50 && !insufficientHazards && !gridUnconfirmed && !landUnverified && !platformAdverse && !inundationConstraint && !residentialReview && fit.itMw > 0 && !evidence.pending?.length ? 'pass' : 'caution'
-  return { score, verdict, completeness, hazardCompleteness, evidenceWarnings, knockouts, categories, fit, nearest66, nearest154, nearestLine, nearestSupply, nearestDc, nearestRoad: power.roadsUnknown ? null : nearestRoad, existing, areaM2, evaluatedAt: evidence.sampledAt }
+  return { score, verdict, completeness, hazardCompleteness, evidenceWarnings, knockouts, categories, fit, nearest66, nearest154, nearestLine, nearestSupply, nearestDc, nearestRoad: power.roadsUnknown ? null : nearestRoad, existing, areaM2, evaluatedAt: evidence.sampledAt, farmland, earthworkLikely: platformAdverse, mountainous }
 }
 
 export const SCORING_EXPLANATION = text(

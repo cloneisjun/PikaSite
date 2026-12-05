@@ -14,7 +14,7 @@ if (process.argv.includes('--features-only')) {
       const dx = .012 / Math.cos(lat * Math.PI / 180), dy = .012
       const bounds = [lon - dx, lat - dy, lon + dx, lat + dy]
       const b = `${bounds[1]},${bounds[0]},${bounds[3]},${bounds[2]}`
-      const query = `[out:json][timeout:60];(way["highway"](${b});way["building"](${b});way["railway"](${b});way["waterway"](${b}););out body geom;`
+      const query = `[out:json][timeout:60];(way["highway"](${b});way["building"](${b});way["railway"](${b});way["waterway"](${b});nwr["landuse"~"^(farmland|farm|orchard)$"](${b}););out body geom;`
       let data, endpoint
       for (const candidate of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
         try {

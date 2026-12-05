@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { area, centroid } from '@turf/turf'
 import type { Position } from 'geojson'
 import { DEFAULTS, HAZARD_CATALOG } from './config'
-import { bundledDataUrl, collectEvidence, loadPower, REGIONS, samplePolygon, searchAddress, setExternalServices, SAMPLES } from './data'
+import { collectEvidence, dataUrl, loadPower, REGIONS, reverseAddress, samplePolygon, searchAddress, setExternalServices, SAMPLES } from './data'
 import { jstDate } from './format'
 import { evaluate, intersectZoning } from './engine/evaluate'
 import { editLayout, validateLayout, type LayoutAction } from './engine/layout'
@@ -11,13 +11,19 @@ import { polygonFromVertices, rectangle } from './engine/geometry'
 import { tr } from './i18n'
 import type { UiKey } from './i18n'
 import { clearLocalSiteData, readExternalServices, readLanguage, readSaved, writeExternalServices, writeLanguage, writeSaved } from './storage'
-import type { Assumptions, Discipline, Evidence, LayoutInput, PowerData, Sample, SavedSite, Site, Text } from './types'
+import type { Assumptions, Discipline, Evidence, InquiryRecord, LayoutInput, PowerData, Sample, SavedSite, Site, Text } from './types'
 import { text } from './types'
 import { FLOOD_LEGEND } from './engine/raster'
 import type { DrawMode, Layers, MapHandle } from './components/MapView'
 import { EvaluationPanel } from './components/EvaluationPanel'
 import { CoordinateField, Icon, Modal, RecoveryBoundary } from './components/ui'
-import { LayoutEditor } from './components/LayoutEditor'
+const LayoutEditor = lazy(() => import('./components/LayoutEditor').then(module => ({ default: module.LayoutEditor })))
+import { useMunicipalData } from './components/useMunicipalData'
+import { useVoiceAvailability } from './components/useVoiceAvailability'
+import { inquiryIds, inquiryProgress } from './engine/inquiryState'
+const Inquiries = lazy(() => import('./components/Inquiries').then(module => ({ default: module.Inquiries })))
+const AnswerLog = lazy(() => import('./components/Inquiries').then(module => ({ default: module.AnswerLog })))
+const FacilityEditor = lazy(() => import('./components/FacilityEditor').then(module => ({ default: module.FacilityEditor })))
 
 const AssumptionsEditor = lazy(() => import('./components/Assumptions').then(module => ({ default: module.AssumptionsEditor })))
 const Comparison = lazy(() => import('./components/Comparison').then(module => ({ default: module.Comparison })))
@@ -53,7 +59,7 @@ export default function App() {
   const [basemap, setBasemap] = useState<'pale' | 'std' | 'seamlessphoto'>('pale')
   const [layers, setLayers] = useState<Layers>({ flood: false, surge: false, tsunami: false, landslide: false, lines: true, substations: true, dc: true })
   const [discipline, setDiscipline] = useState<Discipline>('all')
-  const [modal, setModal] = useState<'assumptions' | 'compare' | 'report' | 'sources' | null>(null)
+  const [modal, setModal] = useState<'assumptions' | 'compare' | 'report' | 'sources' | 'answers' | null>(null)
   const [snapshot, setSnapshot] = useState<string | null>(null)
   const [capturing, setCapturing] = useState(false)
   const [reportTab, setReportTab] = useState<'report' | 'draft'>('report')
@@ -76,6 +82,10 @@ export default function App() {
   const controller = useRef<AbortController | null>(null)
   const searchController = useRef<AbortController | null>(null)
   const result = useMemo(() => site && evidence ? evaluate(site.polygon, assumptions, evidence, layout) : null, [site, assumptions, evidence, layout])
+  const municipal = useMunicipalData(site)
+  const voice = useVoiceAvailability()
+  const inquiryRecords = saved.find(s => s.site.id === site?.id)?.inquiries ?? {}
+  const progress = site && result ? inquiryProgress(inquiryIds(result, assumptions).map(id => ({ id })), inquiryRecords, lang) : ''
   const drawingPolygon = useMemo(() => polygonFromVertices(vertices), [vertices])
   const drawnArea = drawingPolygon ? area(drawingPolygon) / 10000 : null
   useEffect(() => {
@@ -124,6 +134,12 @@ export default function App() {
     setView('site')
     if (nextAssumptions) setAssumptions(nextAssumptions)
     const signal = abort.signal
+    if (allowLive) void reverseAddress(centroid(next.polygon).geometry.coordinates, AbortSignal.any([signal, AbortSignal.timeout(4500)])).then(address => {
+      if (id !== request.current || signal.aborted) return
+      const code = address.match(/\((\d{5})\)$/)?.[1]
+      const city = code === '12231' ? text('印西市', 'Inzai City') : undefined
+      setSite(previous => previous?.id === next.id ? { ...previous, reverseLocality: address, municipalityCode: code, municipality: city, localityVerified: true } : previous)
+    }).catch(() => { if (id === request.current && !signal.aborted) setSite(previous => previous?.id === next.id ? { ...previous, localityVerified: false } : previous) })
     const started = performance.now()
     const complete = new Set<string>()
     let fast = false
@@ -141,6 +157,8 @@ export default function App() {
     const publish = (collected: Evidence) => {
       if (id !== request.current || signal.aborted) return
       setEvidence(collected); setPower(collected.power)
+      const utilityArea = collected.power.region?.utilityArea
+      if (utilityArea) setSite(previous => previous?.id === next.id ? { ...previous, utilityArea } : previous)
     }
     try {
       const collected = await collectEvidence(next.polygon, stage => complete.add(stage), signal, allowLive, publish)
@@ -202,9 +220,9 @@ export default function App() {
     } else if (action.type === 'add' && removedHalls.current.length) removedHalls.current.pop()
     setLayout(previous => ({ ...previous, features: changed.features, edited: true }))
   }
-  const layoutTools = result ? <LayoutEditor result={result} lang={lang} layout={layout} editing={editingLayout} setEditing={setEditingLayout} reason={layoutReason} onAction={layoutAction} onOption={option => {
+  const layoutTools = result ? <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><LayoutEditor result={result} lang={lang} layout={layout} editing={editingLayout} setEditing={setEditingLayout} reason={layoutReason} onAction={layoutAction} onOption={option => {
     setLayout({ option, rotation: 0, edited: true }); setLayoutReason(null); removedHalls.current = []
-  }} onReset={() => { setLayout({ option: 'A', rotation: 0, edited: false }); setLayoutReason(null); removedHalls.current = [] }} /> : null
+  }} onReset={() => { setLayout({ option: 'A', rotation: 0, edited: false }); setLayoutReason(null); removedHalls.current = [] }} /></Suspense> : null
   const makeCustom = (polygon: Site['polygon']): Site => {
     const number = String(sequence.current++).padStart(2, '0')
     const [lon, lat] = centroid(polygon).geometry.coordinates
@@ -269,8 +287,15 @@ export default function App() {
   }
   const save = () => {
     if (!site || !result || mode !== 'none') return
-    const next = [...saved.filter(s => s.site.id !== site.id), { site, assumptions, evaluation: result, layout, savedAt: new Date().toISOString() }]
+    const next = [...saved.filter(s => s.site.id !== site.id), { site, assumptions, evaluation: result, layout, inquiries: inquiryRecords, savedAt: new Date().toISOString() }]
     if (persist(next)) setNotice('savedToast')
+  }
+  const updateInquiry = (id: string, record: InquiryRecord) => {
+    if (!site || !result) return false
+    return persist([...saved.filter(s => s.site.id !== site.id), { site, assumptions, evaluation: result, layout, inquiries: { ...inquiryRecords, [id]: record }, savedAt: new Date().toISOString() }])
+  }
+  const changeFacility = (next: Assumptions) => {
+    setAssumptions(next); setLayout({ option: 'A', rotation: 0, edited: false }); removedHalls.current = []; setLayoutReason(null)
   }
   const openSaved = (savedSite: SavedSite) => {
     setDrawerOpen(false)
@@ -304,10 +329,10 @@ export default function App() {
     } finally { setCapturing(false) }
   }
   const dataLinks = [
-    { href: bundledDataUrl('power-manifest.json'), label: 'ledgerPower' },
-    { href: bundledDataUrl('tile-manifest.json'), label: 'ledgerTiles' },
-    { href: bundledDataUrl('zoning-manifest.json'), label: 'ledgerZoning' },
-    { href: bundledDataUrl('flood-legend.png'), label: 'ledgerLegend' },
+    { href: dataUrl('power-manifest.json'), label: 'ledgerPower' },
+    { href: dataUrl('tile-manifest.json'), label: 'ledgerTiles' },
+    { href: dataUrl('zoning-manifest.json'), label: 'ledgerZoning' },
+    { href: dataUrl('flood-legend.png'), label: 'ledgerLegend' },
     { href: HAZARD_CATALOG, label: 'ledgerCatalog' },
   ] satisfies { href: string; label: UiKey }[]
   return <main className="app-shell">
@@ -319,6 +344,7 @@ export default function App() {
     <div className={`workspace-grid ${site ? 'has-site' : 'map-first'}`}>
       {drawerOpen && <Modal title={tr(leftTab === 'sites' ? 'sites' : 'layers', lang)} lang={lang} onClose={() => setDrawerOpen(false)} className="site-drawer">
       <aside className="sidebar">
+
         <div className="tabs sidebar-tabs"><button className={leftTab === 'sites' ? 'active' : ''} onClick={() => setLeftTab('sites')}><Icon name="pin" size={15} />{tr('sites', lang)}</button><button className={leftTab === 'layers' ? 'active' : ''} onClick={() => setLeftTab('layers')}><Icon name="layers" size={15} />{tr('layers', lang)}</button></div>
         <div className="sidebar-scroll">
           {leftTab === 'sites' ? <>
@@ -338,7 +364,7 @@ export default function App() {
             </div>)}</div><p className="sidebar-hint">{tr('hazardLegend', lang)}</p>
           </>}
         </div>
-        <div className="drawer-actions"><button className="text-button" onClick={() => { setDrawerOpen(false); setModal('assumptions') }}><Icon name="settings" />{tr('assumptions', lang)}</button><button className="text-button" onClick={() => { setDrawerOpen(false); setModal('compare') }}><Icon name="compare" />{tr('compare', lang)} ({saved.length})</button></div>
+        <div className="drawer-actions"><button className="text-button" onClick={() => { setDrawerOpen(false); setModal('answers') }}>{lang === 'ja' ? '社内回答ログ' : 'Workspace answer log'}</button><button className="text-button" onClick={() => { setDrawerOpen(false); setModal('assumptions') }}><Icon name="settings" />{tr('assumptions', lang)}</button><button className="text-button" onClick={() => { setDrawerOpen(false); setModal('compare') }}><Icon name="compare" />{tr('compare', lang)} ({saved.length})</button></div>
         <div className="privacy-disclosure"><p className="national-coverage">{tr('nationwideCoverage', lang)}</p><label><input type="checkbox" checked={external} onChange={event => changeExternal(event.target.checked)} />{tr('externalServices', lang)}</label><details><summary>{tr('externalSummary', lang)}</summary><p>{tr('externalNotice', lang)}</p></details>{!external && <p>{tr('bundledOnly', lang)}</p>}</div>
         <div className="sidebar-footer"><button className="text-button" onClick={() => { setDrawerOpen(false); setModal('sources') }}><Icon name="layers" size={15} />{tr('dataSources', lang)}<Icon name="arrow" size={13} /></button><span className="tiny mono">GSI / OSM / MLIT · {jstDate(power?.retrievedAt, lang)} JST</span></div>
       </aside>
@@ -385,12 +411,13 @@ export default function App() {
         {capturing && <div className="capture-status" role="status">{tr('snapshotLoading', lang)}</div>}
         </div>
       </div>
-      {site && <EvaluationPanel layoutTools={layoutTools} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setDrawerOpen(true); setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />}
+{site && <EvaluationPanel inquiryProgress={progress} inquiries={site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceAvailable={voice.available} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={<><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setDrawerOpen(true); setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />}
     </div>
     <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
     {modal === 'assumptions' && <AssumptionsEditor values={assumptions} result={result} onChange={setAssumptions} onClose={() => setModal(null)} lang={lang} />}
     {modal === 'compare' && <RecoveryBoundary lang={lang} onClose={() => setModal(null)}><Comparison saved={saved} onOpen={openSaved} onRemove={id => { persist(saved.filter(s => s.site.id !== id)) }} onClose={() => setModal(null)} lang={lang} /></RecoveryBoundary>}
-    {modal === 'report' && site && result && <Report site={site} result={result} evidence={evidence} assumptions={assumptions} onChange={setAssumptions} snapshot={snapshot} lang={lang} initialTab={reportTab} external={external} onClose={() => setModal(null)} />}
+    {modal === 'report' && site && result && <Report inquiries={inquiryRecords} municipal={municipal.data} site={site} result={result} evidence={evidence} assumptions={assumptions} onChange={setAssumptions} snapshot={snapshot} lang={lang} initialTab={reportTab} external={external} onClose={() => setModal(null)} />}
+    {modal === 'answers' && <AnswerLog saved={saved} lang={lang} onClose={() => setModal(null)} />}
     </Suspense>
     {modal === 'sources' && <Modal title={tr('dataSources', lang)} lang={lang} onClose={() => setModal(null)} className="sources-dialog"><div className="dialog-content"><p>{tr('evidenceLed', lang)}</p><div className="source-links">{dataLinks.map(link => <a key={link.href} href={link.href} target="_blank" rel="noreferrer"><Icon name="report" />{tr(link.label, lang)}<Icon name="arrow" size={15} /></a>)}</div>
       {evidence && <div className="evidence-ledger">{Object.entries(evidence.hazards).map(([key, stats]) => <details key={key}><summary>{tr(key as 'flood' | 'surge' | 'tsunami' | 'debris' | 'steep' | 'landslip', lang)} · <span className="mono">{stats.known}/{stats.total}</span> · {tr(stats.state === 'ok' ? 'available' : stats.state === 'partial' ? 'partialData' : stats.state === 'outside' ? 'unpublished' : 'dataFailed', lang)}</summary>{stats.urls.map(url => <a key={url} href={url} target="_blank" rel="noreferrer">{url}</a>)}<p className="mono small">{jstDate(stats.retrievedAt, lang)} JST</p></details>)}</div>}

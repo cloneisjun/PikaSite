@@ -6,9 +6,23 @@ export type Text = { ja: string; en: string }
 export const text = (ja: string, en: string): Text => ({ ja, en })
 export type Verdict = 'pass' | 'caution' | 'fail' | 'unknown'
 export type Confidence = 'measured' | 'estimated' | 'unknown'
-export type Site = { id: string; name: Text; location: Text; polygon: Feature<Polygon>; boundaryBasis?: Text }
+export type Site = { id: string; name: Text; location: Text; polygon: Feature<Polygon>; boundaryBasis?: Text; municipality?: Text; municipalityCode?: string; localityVerified?: boolean; reverseLocality?: string; utilityArea?: UtilityArea }
+export type FacilityType = 'campus' | 'small' | 'container'
+export type ModuleSpec = { id: string; name: Text; lengthM: number; widthM: number; itKw: number; clearanceM: number; cooling: 'air' | 'water' }
 export type Sample = { id: string; region: string; center: number[]; width: number; height: number; ja: string; en: string; locationJa: string; locationEn: string; coordinates?: Position[]; rings?: Position[][]; boundaryBasis?: string; roadCrossing?: boolean }
 export type Assumptions = {
+  facilityType: FacilityType
+  modules: ModuleSpec[]
+  moduleId: string
+  coolingType: 'air' | 'water'
+  batteryBuildingM: number
+  batteryBoundaryM: number
+  fuelBuildingM: number
+  fuelBoundaryM: number
+  batteryKwh?: number
+  fuelLitres?: number
+  cutHeightM?: number
+  fillHeightM?: number
   minAreaHa: number
   maxPowerKm: number
   coverage: number
@@ -102,7 +116,7 @@ export type CategoryKey = 'power' | 'hazards' | 'site' | 'regulation' | 'surroun
 export type Category = { id: CategoryKey; score: number; weight: number; verdict: Verdict; metrics: Metric[] }
 export type Nearest = { name: string; id: string; km: number; voltage: number | null; voltages?: number[]; maxVoltage?: number | null; coordinates: Position; operator?: string; outsideGuide?: boolean }
 export type Discipline = 'all' | 'power' | 'cooling' | 'building' | 'civil' | 'access'
-export type LayoutProperties = { id: string; role: 'hall' | 'substation' | 'generator' | 'cooling' | 'admin' | 'road'; discipline: Discipline; height: number; color: string; units?: number }
+export type LayoutProperties = { id: string; role: 'hall' | 'substation' | 'generator' | 'cooling' | 'admin' | 'road' | 'battery' | 'fuel'; discipline: Discipline; height: number; color: string; units?: number; moduleId?: string; itKw?: number }
 export type FindingCode = 'no-fit' | 'flood' | 'surge' | 'tsunami' | 'landslide' | 'area' | 'residential' | 'grid-unconfirmed' | 'hazards-insufficient' | 'land-unverified' | 'grading-unverified' | 'zoning-unknown' | 'pending'
 export type Finding = Text & { code?: FindingCode; category?: CategoryKey; metricId?: string; summary?: Text }
 export type TestFit = {
@@ -130,6 +144,7 @@ export type TestFit = {
   option?: 'A' | 'B' | 'C'
   shapeEfficiency?: number
   buildable?: Feature<Polygon | import('geojson').MultiPolygon> | null
+  moduleCount?: number
 }
 export type LayoutInput = { option: 'A' | 'B' | 'C'; rotation: number; features?: TestFit['features']; edited: boolean }
 export type ExistingFeatures = {
@@ -143,6 +158,9 @@ export type ExistingFeatures = {
   reason?: Text
 }
 export type Evaluation = {
+  farmland?: { state: 'detected' | 'unknown'; areaM2: number }
+  earthworkLikely?: boolean
+  mountainous?: boolean
   score: number
   verdict: Verdict
   completeness: number
@@ -161,4 +179,15 @@ export type Evaluation = {
   existing?: ExistingFeatures
   nearestRoad?: Nearest | null
 }
-export type SavedSite = { site: Site; assumptions: Assumptions; evaluation: Evaluation; savedAt: string; layout?: LayoutInput }
+export type InquiryStatus = 'not-asked' | 'asked' | 'answered' | 'blocked'
+export type AnswerComparison = 'matches' | 'differs' | 'new_info'
+export type AgentAnswer = { questionId: string; question: string; answer: string; comparison: AnswerComparison; note: string }
+export type CallTranscriptEntry = { speaker: 'agent' | 'office'; text: string; t: number }
+export type InquiryCall = { id: string; date: string; summary: string; nextSteps: string[]; transcript: CallTranscriptEntry[]; answers: AgentAnswer[]; error: string | null }
+export type InquiryRecord = { status: InquiryStatus; date: string; who: string; answer: string; gap: string; capacityKva: string; energizationDate: string; contributionYen: string; comparison?: AnswerComparison; agentCalls?: InquiryCall[] }
+export type InquiryRecords = Record<string, InquiryRecord>
+export type RegulatorySource = { url: string; title: string; section: string; quotes: string[]; retrievedAt: string }
+export type MunicipalRule = { id: string; topic: string; excerpt: Text; sources: RegulatorySource[] }
+export type MunicipalOffice = { id: string; name: string; division: string; url: string; phone?: string; email?: string; sources: RegulatorySource[] }
+export type MunicipalData = { municipality: string; retrievedAt: string; offices: MunicipalOffice[]; rules: MunicipalRule[] }
+export type SavedSite = { site: Site; assumptions: Assumptions; evaluation: Evaluation; savedAt: string; layout?: LayoutInput; inquiries?: InquiryRecords }

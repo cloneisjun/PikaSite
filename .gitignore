@@ -18,3 +18,7 @@ factory/runs/
 
 # Local Impeccable critique archives
 .impeccable/critique/
+voice/.venv/
+voice/node_modules/
+voice/calls/
+voice/*.log

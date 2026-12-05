@@ -86,7 +86,7 @@ describe('evidence-led evaluation', () => {
     const regulation = result.categories.find(c => c.id === 'regulation')!
     expect(regulation.score).toBe(5.3)
     expect(regulation.verdict).toBe('unknown')
-    for (const metric of regulation.metrics) {
+    for (const metric of regulation.metrics.filter(m => m.scored !== false)) {
       expect(metric.verdict).toBe('unknown')
       expect(metric.confidence).toBe('unknown')
       expect(metric.knownFraction).toBeCloseTo(.0547, 3)
@@ -645,7 +645,7 @@ describe('contained, disjoint test-fit', () => {
   it('contains buildings and internal roads within setback, provisional access within the parcel', () => {
     const fit = checkGeometry(transformRotate(site, 32))
     expect(fit.features.features.filter(f => f.properties.role === 'hall').length).toBeGreaterThan(0)
-    expect(new Set(fit.features.features.map(f => f.properties.role)).size).toBe(6)
+    expect(new Set(fit.features.features.map(f => f.properties.role)).size).toBe(8)
     const [lon, lat] = [140.138, 35.801]
     checkGeometry(polygon([[[lon, lat], [lon + .004, lat], [lon + .004, lat + .001], [lon + .002, lat + .001], [lon + .002, lat + .003], [lon, lat + .003], [lon, lat]]]))
   })
