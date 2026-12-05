@@ -1,0 +1,63 @@
+{
+  "reviewer": "08-qa-tester",
+  "score": 82,
+  "summary": "The normal demo is fast and convincing: sample evaluation, flood differentiation, traceable metrics, contained non-overlapping layouts, four-site reload persistence, two-page bilingual PDFs and clipboard copying worked. Real Chromium testing at both required resolutions passed all 14 existing browser cases and all 14 unit tests, and an isolated-output production build succeeded; additional browser runs covered tiny and huge parcels, self-intersection, offshore and unbundled locations, assumption extremes and rapid toggling. I would not ship this round unchanged because an impossible zero-capacity layout still receives a positive verdict, relocated parcels retain an incorrect location, and print framing, localization, contrast and error-state interaction need correction.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "A parcel with no feasible layout is still declared Promising",
+      "evidence": "At http://127.0.0.1:4173 switch to English, select Inzai upland, choose Place rectangle, enter 0.5 ha, place at center and evaluate with default assumptions. The result is Promising, 75/100 and 0.0 MW, while Test-fit says 'The required equipment cannot fit inside the setback' and shows zero hall area, transformers and generators. The exported report also advertises Promising with 0.00 MW without explaining the failed fit. Evidence: reviews/round1/08-qa-tester/half-hectare-promising-zero-mw.png, reviews/round1/08-qa-tester/half-hectare-no-layout.png, reviews/round1/08-qa-tester/half-hectare-report.pdf and focused-results.json (halfHectare).",
+      "fix": "Include test-fit feasibility in the overall decision: when no hall and required service layout can be placed, do not issue a positive buildability verdict. Surface the failed-fit reason beside the headline and in the report, and add a default-assumption 0.5 ha regression case."
+    },
+    {
+      "severity": "major",
+      "title": "Moving a sample parcel offshore preserves its old location and saved identity",
+      "evidence": "Select Inzai upland, open Edit vertices, and move its four vertices to [141.4985,35.5988], [141.5015,35.5988], [141.5015,35.6012], [141.4985,35.6012] using the longitude/latitude inputs; close and evaluate. The map is offshore, yet the panel still identifies the site as 'Inzai · upland sample' and 'Inzai, Chiba', with the original sample selected. Saving retains id inzai-upland, so it replaces a previously saved original sample rather than preserving that original for comparison. Evidence: reviews/round1/08-qa-tester/sea-evaluation.png; exact UI reproduction is in edge-cases.mjs, coordinates(), and results are in edge-observations.json, case sea. src/App.tsx:106-113 preserves all site metadata when editing.",
+      "fix": "Invalidate the location label whenever the boundary changes and re-geocode or explicitly mark the address unverified. Fork edited bundled samples into custom candidates with a new identity, or explicitly distinguish replacing a saved candidate from creating a new one."
+    },
+    {
+      "severity": "minor",
+      "title": "The report snapshot crops away parcel boundaries and parts of the layout",
+      "evidence": "At 1280x800 select Inzai upland, wait for the map animation to finish, open Report and print to A4. The report's shallow landscape image crops the portrait map canvas: the upper layout row and parcel perimeter are cut off rather than showing the complete evaluated boundary. Evidence: reviews/round1/08-qa-tester/baseline-screening-print-preview.png and baseline-screening.pdf; the issue is also visible at 1440x900 in report-en-1440x900.png. src/styles.css:366 uses object-fit: cover, with the printed image constrained to 57mm at line 456.",
+      "fix": "Use a landscape-framed map capture that fits the complete parcel, or use object-fit: contain with an appropriate background. Verify that every boundary vertex remains visible in both required viewport sizes and the printed PDF."
+    },
+    {
+      "severity": "minor",
+      "title": "A stale polygon warning obscures the map's Evaluate button",
+      "evidence": "Draw a bow-tie polygon, click Finish parcel, then Cancel; next place a valid 0.1 ha rectangle. The old 'Use at least three vertices to form a non-self-intersecting parcel' toast remains indefinitely and overlaps the bottom map Evaluate this site button. A normal Playwright click was intercepted by .toast.warning for the entire 15-second timeout; the separate right-panel Evaluate button remained usable. Evidence: reviews/round1/08-qa-tester/stale-warning-blocks-evaluate.png and stale-warning-blocks-evaluate.log. src/App.tsx:89-97 does not clear the old notice when placing a valid rectangle.",
+      "fix": "Clear obsolete validation notices when drawing is cancelled or a valid replacement parcel is placed, and position notifications so they cannot cover primary map actions."
+    },
+    {
+      "severity": "minor",
+      "title": "Japanese mode leaves map-control tooltips and accessible names in English",
+      "evidence": "Load the app in its default Japanese mode, or switch back to Japanese, then inspect or keyboard-focus the map controls. Their title and aria-label remain 'Zoom in', 'Zoom out', 'Drag to rotate map, click to reset north' and 'Toggle attribution'. The application language changes but these UI strings do not. Evidence: reviews/round1/08-qa-tester/focused-results.json, controlsJapanese; controls are created without localized strings in src/components/MapView.tsx:81-84.",
+      "fix": "Supply Japanese/English MapLibre locale entries from the UI dictionaries, including navigation, compass and attribution controls, and update them when the selected language changes."
+    },
+    {
+      "severity": "minor",
+      "title": "Visible small labels fall below normal-text contrast requirements",
+      "evidence": "At 1280x800 in Japanese mode, computed browser styles give the 9px Workspace eyebrow rgb(113,128,136) on rgb(250,252,252), a 3.96:1 contrast ratio. The 7px CONCEPT label is rgb(104,131,122) on its nearly white dock, approximately 4.10:1. Both are below 4.5:1 for text at these sizes. Evidence: reviews/round1/08-qa-tester/focused-results.json, contrastSamples; src/styles.css:47 and :163.",
+      "fix": "Darken the affected text colors to achieve at least 4.5:1 against their rendered backgrounds, and audit the other small secondary labels at both required viewport sizes."
+    },
+    {
+      "severity": "minor",
+      "title": "Normal hazard-layer use produces browser console errors",
+      "evidence": "At 1280x800 evaluate Inzai upland, open Map layers, enable Flood, Storm surge, Tsunami and Landslide, then switch Aerial, Standard and Light. Chromium logged four Failed to load resource errors for genuine upstream 404 responses, including https://disaportaldata.gsi.go.jp/raster/04_tsunami_newlegend_data/16/58278/25775.png and the corresponding surge, debris-flow and landslip tiles. Broader offshore/out-of-region and rapid-toggle testing collected 127 HTTP resource errors, but no uncaught page exception. Evidence: reviews/round1/08-qa-tester/focused-results.json, errors/responses, and edge-observations.json, errors; the existing 14 browser tests passed because they did not encounter this visible-tile combination.",
+      "fix": "Extend the bundled tile manifest's negative-coverage records to the tiles visible in the supported demo views, and avoid requesting tiles already known to be unpublished. Preserve explicit unavailable-data messaging for genuine fetch failures and add a console-error assertion for this layer/viewport sequence."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A7"
+  ],
+  "failed_criteria": [
+    "A6",
+    "A8",
+    "A9",
+    "A10"
+  ]
+}

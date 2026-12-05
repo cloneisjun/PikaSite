@@ -1,0 +1,27 @@
+{
+  "reviewer": "03-ux-copy",
+  "score": 84,
+  "summary": "The sample-to-report flow is clear, with results in roughly 2–3 seconds, contrasting Inzai verdicts of 79/Promising and 59/Challenging, useful unknown-data caveats, two-page EN/JA reports, working draft copying and three-candidate persistence. A reproducible camera failure freezes the visible layout and makes the 2D/3D controls misleading, while Japanese method explanations still expose untranslated status tokens. Review used the existing server at 1280×800 and 1440×900, including keyboard dialog handling and sampled text-contrast checks; build and repository test suites were not run, and A9 fails on observed runtime errors.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Starting a drawing during the camera transition freezes the map without recovery feedback",
+      "evidence": "Reproduced in 3/3 fresh browser contexts without request mocking: select Inzai upland, wait for the result, immediately click Switch to 2D, click Draw parcel, add four vertices, finish and evaluate. The page throws 'this._onEaseFrame is not a function' followed by repeated 'Attempting to run(), but is already running.' errors. The result panel updates for the new parcel but the canvas retains the previous campus; subsequent Switch to 2D clicks leave camera pitch unchanged, including 18.317 degrees in attempt 1. See reviews/round4/03-ux-copy/camera-observations.json and camera-1.png; related automatic rotation callback: src/components/MapView.tsx:328–338. This prevents a reliable updated 3D presentation under A5 and fails A9.",
+      "fix": "Cancel pending automatic camera transitions when users change viewing or drawing modes, and avoid starting a new easeTo synchronously from an interrupted animation's moveend callback. Derive the toggle state from the actual camera, keep parcel/layout rendering current after interruption, and provide an actionable map-recovery message if rendering fails."
+    },
+    {
+      "severity": "minor",
+      "title": "Method explanations and drawing counts are not fully localized",
+      "evidence": "In Japanese, expanding 光回線・冗長ルート shows '通信は常にunknown、配点5の中立値2.5点。', and スコアの考え方・配点 starts with '項目 pass=1 / caution=0.6 / fail=0 / unknown=0.5' despite the visible Japanese status vocabulary. See reviews/round4/03-ux-copy/japanese-scoring.png and src/engine/evaluate.ts:307,325. The English drawing state displays '0 Vertex' and '4 Vertex', captured in drawing-en.png and edge-observations.json. These are small but observable A8 wording gaps.",
+      "fix": "Use the existing localized status names consistently in Japanese explanations, for example '良好=1／要確認=0.6／懸念=0／不明=0.5' and '通信は未確認のため、中立値の2.5点として扱います'. Give the English count its own localized plural form, such as '4 vertices', rather than reusing the singular coordinate-field label."
+    },
+    {
+      "severity": "minor",
+      "title": "Reloading a saved English workflow unexpectedly switches the interface back to Japanese",
+      "evidence": "Switch to English, evaluate and save a candidate, then reload to check persistence: saved candidates remain, but the interface returns to Japanese and the comparison dialog opens in Japanese. Confirmed in both observations.json and copy-observations.json; screenshot: reviews/round4/03-ux-copy/language-reset.png. Language initializes unconditionally to Japanese in src/App.tsx:25.",
+      "fix": "Persist the selected interface language separately from candidate data and restore it on reload, retaining Japanese as the default only when no language preference has been set."
+    }
+  ],
+  "passed_criteria": ["A1", "A2", "A3", "A4", "A6", "A7", "A10"],
+  "failed_criteria": ["A5", "A8", "A9"]
+}

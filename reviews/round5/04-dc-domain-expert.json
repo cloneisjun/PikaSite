@@ -1,0 +1,43 @@
+{
+  "reviewer": "04-dc-domain-expert",
+  "score": 87,
+  "summary": "The core electrical arithmetic is consistent, all nine tested sample layouts stay inside their setbacks without overlap, and the observed upland/riverside contrast, assumption changes, comparison persistence and bilingual two-page report with clipboard export work. I would not yet ship the engineering demo because mixed-zoning knockouts and exclusive MW-to-voltage matching can make unsupported Japanese feasibility decisions, while cooling resilience and site ingress remain incompletely represented. All 113 unit tests, type checking, source lint and a production build into the permitted review directory passed with no browser console or page errors in my journeys, but A9 is only partially verified because the exact npm build pipeline and full existing Playwright suite write into protected locations.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "A 2% residential overlap hard-rejects potentially developable mixed-zoning parcels",
+      "evidence": "src/config.ts:15; src/engine/evaluate.ts:86-91,285-290. The controlled, fully mapped fixture in reviews/round5/04-dc-domain-expert/domain-probes.json (mixedZoning) has 97.5% quasi-industrial zoning and a 2.5% exclusive-residential strip, yet receives a residential knockout and Fail despite a score of 90. The live Osaka sample also fails on 8.48% mapped exclusive-residential overlap while 91.52% of its zoning is unknown, as recorded in reviews/round5/04-dc-domain-expert/observations.json. This percentage policy is not a generally applicable Japanese legal prohibition: mixed-zone use controls require checking the applicable majority-zone rule and municipal interpretation.",
+      "fix": "Use Caution for minor or uncertain mixed-zone overlap until current zoning, the proposed DC's building-use classification and Building Standards Act Article 91 applicability are checked. Hard-reject only when prohibited use under the applicable zoning is established, rather than treating a 2% intersection as a legal veto."
+    },
+    {
+      "severity": "major",
+      "title": "The advisory demand-to-voltage guide becomes an exclusive connection-eligibility filter",
+      "evidence": "src/engine/layout.ts:17-32; src/engine/evaluate.ts:134-138,182-187. reviews/round5/04-dc-domain-expert/domain-probes.json records that 49,999 kW permits 66/77 kV, whereas 50,000 kW permits only 154 kV in Kanto. In the controlled gridAboveBoundary fixture, a mapped 66 kV substation 0.143 km away is discarded from nearestSupply at 56,542 kW receiving demand; the result instead says no demand-appropriate asset is confirmed within 10 km and proposes 154 kV. That demand at the assumed 0.95 power factor corresponds to approximately 521 A at 66 kV, so neither physics nor a universal Japanese rule makes 154 kV mandatory solely because this arbitrary boundary was crossed.",
+      "fix": "Keep these bands advisory, separate voltage preference from candidate eligibility, and permit a utility-confirmed receiving-voltage scenario to override them. Where available, cite dated regional utility supply conditions; retain alternative voltage candidates for consultation without inferring their available capacity."
+    },
+    {
+      "severity": "minor",
+      "title": "Cooling caps the advertised IT capacity with no explicit thermal redundancy allowance",
+      "evidence": "src/engine/layout.ts:183-189 implements N+1 counts for transformers and generators but only receivingMW × coolingM2PerMw for cooling; src/config.ts:34 and its cooling-area field describe access/clearances, not spare cooling capacity. reviews/round5/04-dc-domain-expert/domain-probes.json (cooling) shows the default 56.5415 MW receiving load consumes 2,544.3691 m² of a 2,544.3692 m² cooling yard, effectively 100% of its assumed thermal accommodation. src/i18n.ts:181 describes the bottleneck as 'N+1 plant / switchgear / cooling space', although no cooling-unit-out condition is evaluated.",
+      "fix": "State explicitly that the thermal cap does not verify cooling redundancy, and surface that unknown alongside the electrical N+1 caveats. If a resilient cooling capacity is intended, provide an explicit spare-unit or derated heat-rejection assumption and apply it before computing the IT cap."
+    },
+    {
+      "severity": "minor",
+      "title": "The internally connected road grid has no modeled gate or boundary access spur",
+      "evidence": "src/engine/layout.ts:64,100-101,117-125 keeps every road inside the building-setback polygon and checks only connections between internal modules. The default upland fit's five road polygons stop at least 11.76 m short of the parcel boundary, measured in reviews/round5/04-dc-domain-expert/domain-probes.json (uplandAccess); the omission is visible in reviews/round5/04-dc-domain-expert/upland-fit-1440.png. The app correctly discloses that public-road access is assumed, but the drawing does not represent even that assumed ingress, or a vehicle turning/loading envelope.",
+      "fix": "Add a clearly provisional gate/access spur to the parcel edge, distinguish building setbacks from access-road constraints, and show any public-road link as unverified. Reserve a concept turning/loading envelope or explicitly identify its missing area in the test-fit, without claiming legal frontage or fire-access compliance."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8",
+    "A10"
+  ],
+  "failed_criteria": []
+}

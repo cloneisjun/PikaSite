@@ -1,0 +1,51 @@
+{
+  "reviewer": "08-qa-tester",
+  "score": 83,
+  "summary": "Live Chromium testing covered tiny and large sites, self-intersection rejection, an ocean parcel, unbundled Nagoya, rapid toggling, extreme assumptions, bilingual printing, and four-site comparison after reload at the required desktop sizes. The normal demo flow is fast and convincing, but marine-site handling, print overflow, and input/focus defects keep this below demo-ready. All 48 unit tests and an isolated production build passed; the existing Playwright scenarios against port 4173 passed 33 of 36 cases, with failures in label dimming and the running host's response headers.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "An entirely offshore parcel receives a normal 40.4 MW development concept without a marine-site warning",
+      "evidence": "At 1280x800, select the Inzai upland sample, open Edit vertices, and change the four vertices to [139.979,35.599], [139.982,35.599], [139.982,35.601], [139.979,35.601]; close the editor and evaluate. The aerial image shows open Tokyo Bay, but the result is Conditional, 76/100, 40.4 MW, and hazard evidence 100%, with buildings drawn over water; terrain is Unknown lower in the panel, and no reason identifies water, reclamation, or unverified land availability. Screenshot: reviews/round2/08-qa-tester/sea-tokyo-bay.png; exact coordinates and result: reviews/round2/08-qa-tester/edge-results.json, sea-tokyo-bay.",
+      "fix": "Validate land/water status using a real coastline or land-mask dataset before presenting development yield. For a confirmed marine parcel, prominently identify the unsupported marine/reclamation scenario and suppress an ordinary land-development recommendation; when classification is unavailable, explicitly surface site validity as unknown rather than implying hazard coverage establishes usable land."
+    },
+    {
+      "severity": "major",
+      "title": "A6: a valid expansion plan pushes the report beyond its advertised two pages",
+      "evidence": "Evaluate Inzai upland, open Assumptions, and paste 'Phase 1: 10MW; Phase 2: 20MW; confirm utility allocation and dates. ' repeated 12 times into Phased expansion plan (816 characters). Close Assumptions and open Report, then print A4 with the app's print CSS. Both English and Japanese PDFs contain 3 pages rather than the default 2, although the document still labels its sections 01/02 and 02/02. PDFs: reviews/round2/08-qa-tester/print-phasing-12-en.pdf and print-phasing-12-ja.pdf; measured page counts: reviews/round2/08-qa-tester/confirm-results.json. The unbounded plan is printed inline at src/components/Report.tsx:72.",
+      "fix": "Give the two-page report a bounded expansion-plan summary with an explicit indication that the full plan is retained in the consultation draft, or validate the printable text budget with a clear message before accepting it. Add a pagination regression for a realistic multi-paragraph plan in both languages; do not silently truncate required sources or disclaimers."
+    },
+    {
+      "severity": "minor",
+      "title": "Invalid assumption input steals focus and redirects edits intended for another field",
+      "evidence": "Evaluate Inzai upland, open Assumptions, enter 6.5 in Data hall floors, then click Peak sizing PUE. Focus returns to Data hall floors rather than staying in PUE; selecting all and typing 2.5 changes floors to 2.5 while PUE remains 1.3. Verified activeElement and both input values are recorded in reviews/round2/08-qa-tester/confirm-results.json under invalid-focus-after-click and invalid-focus-after-typing; screenshot: reviews/round2/08-qa-tester/invalid-focus-repro.png. src/components/Assumptions.tsx:19 calls reportValidity() during blur.",
+      "fix": "Keep the existing inline validation and last valid applied assumption, but remove focus-changing reportValidity() from blur. Allow users to focus and edit other fields; request native validity reporting only on an explicit apply/confirmation action if needed."
+    },
+    {
+      "severity": "minor",
+      "title": "Discipline highlighting leaves unrelated building and cooling labels fully opaque",
+      "evidence": "At 1280x800, evaluate Inzai upland and select Power in the discipline dock. Hall, Cooling, and Admin labels have the dimmed class but computed opacity remains 1 at 0, 500, and 1500 ms because MapLibre writes inline opacity: 1. Screenshot: reviews/round2/08-qa-tester/power-label-opacity.png; measurements: reviews/round2/08-qa-tester/confirm-results.json. The existing A5/A8/A10 Playwright scenario also fails this assertion at tests/sitecheck.spec.ts:129. Markers are constructed without an opacity option at src/components/MapView.tsx:344, while src/styles.css:438 attempts CSS-only dimming.",
+      "fix": "Pass the discipline-dependent opacity through MapLibre's Marker opacity option or setOpacity(), including the covered-marker opacity as appropriate, instead of relying on CSS overridden by the library. Assert dimming after a map render/movement, not only immediately after selecting the discipline."
+    },
+    {
+      "severity": "minor",
+      "title": "Esc does not cancel drawing when focus is on the drawing controls",
+      "evidence": "Start Draw parcel and place four vertices in a bow-tie shape, then click Finish parcel. The app correctly rejects the self-intersection; press Esc immediately afterward, with Finish parcel still focused. Drawing remains active with four vertices despite the visible instruction 'Esc cancels.' Screenshot: reviews/round2/08-qa-tester/bowtie-rejected.png; post-Esc drawing state and focused button: reviews/round2/08-qa-tester/edge-results.json, escape-after-invalid-drawing. src/components/MapView.tsx:227-234 attaches the shortcut only to the map canvas.",
+      "fix": "Handle Escape at the active drawing workflow's container or document level while polygon/rectangle mode is active, so it works from Finish, Undo, and other drawing controls as well as the canvas. Remove the listener when drawing ends and preserve dialog Escape behavior."
+    },
+    {
+      "severity": "minor",
+      "title": "The printed evidence table omits the evidence behind two category scores",
+      "evidence": "Evaluate the default Inzai upland sample and open its English report. Surroundings shows 10/10 with an empty evidence cell, and Connectivity shows 2.5/5 with another empty evidence cell; the on-screen evidence panel does contain the DC distance, road distance, and explicitly unknown fiber status. The same empty rows are visible in reviews/round2/08-qa-tester/print-preview-en.png and recorded under blank-report-category-details in reviews/round2/08-qa-tester/confirm-results.json. src/engine/evaluate.ts:255-258 filters out ordinary pass metrics and most unknown metrics.",
+      "fix": "Ensure every category in the report retains its essential supporting metrics regardless of verdict, including nearest DC/road distances and the explicitly unknown fiber status. Preserve the neutral-unknown explanation rather than printing an unexplained category score."
+    },
+    {
+      "severity": "minor",
+      "title": "A9: the supplied running host does not meet the existing E2E response-header contract",
+      "evidence": "Run the existing scenarios against http://127.0.0.1:4173 using reviews/round2/08-qa-tester/playwright.config.ts, which changes only the target/output setup and does not start a server. The bundled-mode case fails at tests/sitecheck.spec.ts:448 in both viewport projects because GET / has no Content-Security-Policy header; an independent request with Accept-Encoding: gzip to /data/inzai.geojson also receives no Content-Encoding and a 7,050,743-byte response. See reviews/round2/08-qa-tester/playwright-suite.log and runtime-headers in confirm-results.json. This is specific to the supplied host: vite.config.ts:34 already declares preview headers.",
+      "fix": "Align the demo host with the configured Vite preview response headers and compressed-data middleware, or configure the actual static host with the equivalent behavior. Re-run the existing bundled-mode case against the same URL used for the demo; do not treat successful tests on a different server as evidence that this host passes."
+    }
+  ],
+  "passed_criteria": ["A1", "A2", "A3", "A4", "A5", "A7", "A8"],
+  "failed_criteria": ["A6", "A9", "A10"]
+}

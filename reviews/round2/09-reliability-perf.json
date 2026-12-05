@@ -1,0 +1,44 @@
+{
+  "reviewer": "09-reliability-perf",
+  "score": 87,
+  "summary": "On the supplied preview, three fresh Chromium contexts reached the interactive UI in 0.38-0.74s, sample evaluation took 2.23-2.34s, a drawn polygon took 2.50s, and blocked/hanging tiles still produced explicitly uncertain results in 2.75/7.79s; unavailable address search and reverse lookup failed visibly within about 5.6/4.9s and allowed retries. In five-second software-rendered SwiftShader measurements, initial 3D idle used 1.9% renderer CPU plus 56.8% GPU-process CPU, camera dragging used 20.1% plus 531% respectively (100% means one CPU core), and post-GC JS heap grew from 28 MiB to 84 MiB across all nine samples but plateaued on a second circuit, with renderer RSS around 599-655 MiB rather than evidence of a continuing leak. Normal journeys had no console errors or uncaught exceptions, the isolated production build and type check succeeded, and all 48 unit tests passed, but only 32 of 36 existing Playwright cases passed across the required viewports, so A9 is not satisfied and I would fix the observed delivery/regression issues before the demo.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Uncompressed bundled GeoJSON times out and removes known power evidence on a 5 Mbps connection",
+      "evidence": "reviews/round2/09-reliability-perf/network.json and slow-network.png: a fresh context with CDP download/upload 625000 bytes/s and 100ms latency returned the Inzai upland result in 8.07s, but its normally available nearest-substation value became Unknown and its verdict changed from pass to caution. On the supplied preview, GET /data/inzai.geojson with Accept-Encoding: gzip transfers 7,050,743 bytes without Content-Encoding; zoning.geojson similarly transfers 1,438,891 bytes. measurements.json records approximately 11.0-11.4 MB transferred through the first sample result even though packaged .gz versions of those datasets are only 1,199,462 and 386,177 bytes, and src/data.ts:30-34 imposes a six-second fetch deadline.",
+      "fix": "Ensure the actual demo/static host serves the existing compressed GeoJSON files with Content-Encoding: gzip, correct content types, and Vary: Accept-Encoding; the middleware in vite.config.ts:15-30 was not reflected in the observed responses. Recheck a cold 5 Mbps evaluation for complete power evidence rather than increasing deadlines beyond the A2 budget."
+    },
+    {
+      "severity": "minor",
+      "title": "MapLibre inline opacity defeats discipline-label dimming and fails the existing acceptance test",
+      "evidence": "tests/sitecheck.spec.ts:129 fails at both 1440x900 and 1280x800: selecting Power leaves .module-label.dimmed at computed opacity 1 rather than 0.2. Independently reproduced without reduced motion in reviews/round2/09-reliability-perf/network.json and power-label-opacity.png: the Hall 1 marker has class dimmed but inline style opacity: 1, overriding src/styles.css:438. Full failure traces and assertions are in reviews/round2/09-reliability-perf/playwright.log.",
+      "fix": "Apply the dimming class/opacity to an inner label element that MapLibre does not manage, or explicitly coordinate marker opacity through its API; retain the regression assertion and rerun it in both required viewports."
+    },
+    {
+      "severity": "minor",
+      "title": "The running preview omits configured response headers, causing two more A9 test failures",
+      "evidence": "tests/sitecheck.spec.ts:448 fails in both viewports because GET / has no content-security-policy header, although vite.config.ts:33-36 configures one. Confirmed independently by curl and the response headers captured in reviews/round2/09-reliability-perf/network.json; reviews/round2/09-reliability-perf/playwright.log records the resulting 32 passed / 4 failed suite. The suite used a scratch copy with only sample-file/artifact paths changed and baseURL redirected to the already-running 4173 preview; no server was started or stopped.",
+      "fix": "Align the demo server/deployment configuration with the checked-in preview headers and compression middleware, then rerun the existing Playwright suite against that exact serving environment before claiming A9."
+    },
+    {
+      "severity": "minor",
+      "title": "All application JavaScript is delivered as one 1.82 MB initial chunk",
+      "evidence": "dist/assets/index-Cet1LTbB.js is 1,821,687 bytes raw / 503,886 bytes gzip; the CSS is another 114,575 / 20,632 bytes. The isolated Vite build emitted the large-chunk warning and reproduced the served JS byte-for-byte, recorded in reviews/round2/09-reliability-perf/build-verification.json; measurements.json confirms that the complete JS chunk is downloaded on first navigation. Unthrottled local load remained fast, so this is not itself an observed A2 failure.",
+      "fix": "Introduce lazy boundaries for report/comparison and other noninitial evaluation UI, inspect the resulting chunks, and keep only the code necessary for the first map interaction on the initial path; compare compressed initial bytes and cold-load timing after the change."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8",
+    "A10"
+  ],
+  "failed_criteria": [
+    "A9"
+  ]
+}

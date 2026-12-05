@@ -1,0 +1,69 @@
+{
+  "reviewer": "04-dc-domain-expert",
+  "score": 64,
+  "summary": "The demo is usable, but I would not ship its engineering conclusions because the capacity claim is not constrained by plant accommodation and impossible sites can receive a positive verdict. The IT MW, MVA and steady-state N+1 arithmetic is dimensionally correct, while power-access classification, uncertainty handling, FAR massing and inverse sizing need correction. Direct testing of the existing preview verified the sample contrast, drawing, persistence, two-page English PDF and clipboard flow; A8-A10 were not fully certified, although 14 unit tests, read-only TypeScript checking, source linting and the sampled browser paths passed without browser errors.",
+  "findings": [
+    {
+      "severity": "blocker",
+      "title": "Capacity grows to 1.2 GW without resizing any equipment yard",
+      "evidence": "At http://127.0.0.1:4173 select Inzai upland, open Test-fit, then set six floors and AI 60 kW in Assumptions: the 6.19 ha parcel changes from 67.2 MW to 1209.1 MW IT, 1654.6 MVA, 29 x 60 MVA transformers and 525 x 3 MW generators, while still saying 'Target fits this concept layout'. src/engine/layout.ts:58-86 fixes the module footprints independently of rack power and equipment counts at :92-101. The engine probe measures the same two generator modules totaling approximately 5089 m2 in every scenario, leaving approximately 9.7 m2 per 3 MW generator in the AI case before fuel, exhaust, acoustic treatment or maintenance clearance; the cooling yard also stays approximately 2544 m2. See reviews/round1/04-dc-domain-expert/ai-6-floor-test-fit.png, browser-observations.json and engine-observations.json.",
+      "fix": "Couple usable IT capacity to explicit generator, transformer, switchgear and heat-rejection accommodation assumptions, including access and clearances, and repack or declare plant accommodation unverified when those limits are exceeded. Until that exists, label the number as rack-floor theoretical potential rather than a fitted capacity and do not assert that the target fits; retain the existing yard disclaimer but make it govern the headline and target verdict."
+    },
+    {
+      "severity": "blocker",
+      "title": "A parcel with no buildable interior is still rated Promising",
+      "evidence": "src/engine/layout.ts:41-47 correctly returns zero MW and 'The required equipment cannot fit inside the setback', but src/engine/evaluate.ts:210-215 ignores fit.reason and fit.itMw. The reproducible synthetic case in reviews/round1/04-dc-domain-expert/engine-probe.ts uses a 1000 m x 10 m parcel, the default 10 m setback and otherwise favorable evidence: engine-observations.json:narrowSite reports 0 MW, no-fit reason, score 87 and verdict pass. This is a geometry/aggregation failure, not a claim about a real parcel.",
+      "fix": "Propagate a confirmed geometric no-fit into the overall verdict and report, with an explicit reason that overrides the favorable screening score. Distinguish zero buildable capacity from merely falling short of the optional target, and suppress zero-demand consultation drafts or clearly mark them invalid."
+    },
+    {
+      "severity": "major",
+      "title": "Worsening terrain can improve the overall verdict",
+      "evidence": "src/engine/evaluate.ts:177 changes terrain from caution above 5 degrees to fail above 15 degrees, but :213 counts only caution categories, excluding fail. In engine-observations.json:worseningTerrain, identical synthetic evidence with quasi-industrial zoning gives Conditional/86 at a 10-degree maximum slope, then Promising/83 at 25 degrees because the site category stops contributing to cautionCount. Reproduce with reviews/round1/04-dc-domain-expert/engine-probe.ts.",
+      "fix": "Treat failed categories as at least as restrictive as cautions when deciding whether a result can be Promising, or add explicit severity precedence separate from the numeric score. Add a focused monotonicity test proving that changing any unchanged-evidence metric from caution to fail cannot improve the overall verdict."
+    },
+    {
+      "severity": "major",
+      "title": "All six disaster checks can be unknown while the headline says Promising",
+      "evidence": "The actual Inzai upland result is Promising/76 with 60% completeness, although flood, storm surge, tsunami and all three landslide checks classify zero pixels and remain unknown. The real Ishikari result also says Promising/76 despite five wholly unknown hazard checks and only 1110/20447 known tsunami pixels. See browser-observations.json:samples and reviews/round1/04-dc-domain-expert/upland-ja.png. src/engine/evaluate.ts:95-98 awards unknown hazards half their weight, while :212-214 counts unrelated known metrics toward the 50% completeness gate and does not count an entirely unknown category as a caution.",
+      "fix": "Keep missing publication coverage distinct from a mapped clear result, as the app already does, but cap the overall judgment at Conditional when material disaster exposure is unassessed. Expose a critical-evidence gate or per-category completeness alongside the aggregate percentage so numerous power-distance metrics cannot compensate for missing hazard evidence."
+    },
+    {
+      "severity": "major",
+      "title": "The power knockout mistakes a 66 kV screening preference for Japanese special high voltage",
+      "evidence": "src/engine/evaluate.ts:77-82,110-117 excludes every asset below 66 kV from the distance knockout, even though layout.ts:16-17 recommends 22/33 kV for 2-10 MW IT. In engine-observations.json:nearby33kV, a synthetic 6.72 MW IT case with a 33 kV substation approximately 90 m away and a distant 154 kV asset is rejected solely for having no mapped >=66 kV asset within 10 km. Japanese special high voltage is above 7 kV, so 22 and 33 kV are not excluded by that definition. In addition, the OSM coverage disclaimer in evaluate.ts:90,106 acknowledges incompleteness, yet the presence of one remote mapped asset is enough for the knockout to infer local absence.",
+      "fix": "Separate the statutory voltage class from project-specific preferred connection voltages, and make the screening band depend on facility demand and the utility area. Preserve the >=66 kV and >=154 kV distance metrics, but do not turn incomplete OSM mapping into proof that supply infrastructure is absent; use Conditional/utility confirmation unless absence is supported by authoritative evidence."
+    },
+    {
+      "severity": "major",
+      "title": "Receiving voltage is selected from IT MW rather than utility receiving demand",
+      "evidence": "src/engine/layout.ts:16-17,97 passes itMw to indicativeVoltage even though supplyKw and mva are already calculated from PUE and power factor. The probe's thresholdExample returns 6.6 kV for 1.9 MW IT with 2.47 MW facility demand at PUE 1.3. src/engine/draft.ts then copies that voltage into the utility request. The IT-based bands reproduce SPEC section 5.3, but Japan's commonly used approximately 2000 kW high-voltage/special-high-voltage supply boundary concerns receiving/contract demand, not the IT load alone; the available 22/33/66/77/154 kV choice is also utility-specific rather than a national entitlement.",
+      "fix": "Use an explicitly defined peak receiving or proposed contract demand for the indicative supply class, with utility-area-specific options or an unspecified-special-high-voltage outcome pending consultation. Clarify whether the selected PUE is a peak sizing assumption rather than an annual efficiency target, and reconcile the IT-based guide in SPEC with the engineering basis before reusing it in a consultation draft."
+    },
+    {
+      "severity": "major",
+      "title": "FAR caps the reported floor area but not the building shown on the map",
+      "evidence": "src/engine/layout.ts:22-24 sets hall height from all requested floors, and :82-88 places the full hall footprints, before :90-91 caps only the numeric floorAreaM2. In engine-observations.json:farFit, a synthetic six-floor case with 30% FAR still draws six 42 m halls representing 91598 m2 of hall floors, while reporting only 16019 m2 after the FAR/admin deduction. The geometry is contained, but the displayed building envelope is inconsistent with the regulatory assumption and calculated IT load.",
+      "fix": "Apply the floor-area budget when choosing hall footprints and floor counts, then derive both extrusion heights and IT MW from the same resulting buildings. If only a subset of a conceptual envelope is usable, show and label that distinction explicitly rather than presenting the full six-floor envelope as the fitted design."
+    },
+    {
+      "severity": "major",
+      "title": "The advertised required land area fails its own forward test-fit",
+      "evidence": "src/engine/layout.ts:100 scales total site area linearly by target/current MW even though setbacks, road widths, minimum cell sizes and plant allocation do not scale that way. The default preview advertises 2.76 ha for 30 MW; the probe rescales the same-aspect parcel to that advertised area and createTestFit returns only 24.70 MW. See engine-observations.json:inverseFit and browser-observations.json:checks.defaultFit. In the actual AI case, the same method advertises 0.15 ha for 30 MW, below the configured 0.5 ha minimum. The UI does disclose proportional estimation, but the number is not a verified necessary or sufficient area.",
+      "fix": "For a stated parcel shape, search parcel dimensions with repeated forward packing while preserving fixed setbacks, roads, regulatory limits and equipment requirements, then return an area only when the target actually fits. If proportional scaling remains, rename it as a non-feasibility density extrapolation and show the minimum-area and forward-fit failures alongside it."
+    },
+    {
+      "severity": "major",
+      "title": "Power-access points reward voltage-inappropriate lines and route candidates",
+      "evidence": "src/engine/evaluate.ts:76,81,122 scores the nearest line using distance alone, independent of voltage or planned receiving demand, and :127-130 derives the route from the nearest >=66 kV substation regardless of the fit's suggested voltage. In the actual riverside sample, a nearby 500 kV transmission line receives Pass at 0.34 km, while a 67.2 MW IT / 154 kV indicative project gets a 5.74 km route based on the 66 kV Inzai substation rather than the separately displayed 154 kV candidate 7.05 km away. See browser-observations.json:samples.inzai-river. A nearby backbone line or generator switchyard is geographic context, not equivalent to a usable distribution connection; the existing connectability disclaimer does not correct their positive scoring.",
+      "fix": "Separate geographic proximity from plausible receiving-network access, use the relevant voltage band and known asset function when presenting candidate routes, and keep connectability unknown. Do not award identical access credit to every power-line voltage or choose a route whose voltage contradicts the project's own indicative receiving class."
+    },
+    {
+      "severity": "minor",
+      "title": "Shape scoring penalizes a rectangular parcel simply for its compass orientation",
+      "evidence": "src/engine/evaluate.ts:163-174 uses a longitude/latitude-aligned bounding box, while layout.ts:31-39 already searches an oriented box for packing. Rotating the same 280 m x 220 m synthetic rectangle by 45 degrees changes shape efficiency from 100.0%/Pass to 49.3%/Review and the total score from 87 to 85; see engine-observations.json:shape. The land's intrinsic shape has not become less suitable for a principal-axis-aligned building.",
+      "fix": "Calculate compactness against a minimum-area oriented rectangle in a local metric projection, reusing the orientation approach already present in the layout engine. Add a rotation-invariance check for this metric."
+    }
+  ],
+  "passed_criteria": ["A1", "A2", "A4", "A6", "A7"],
+  "failed_criteria": ["A3", "A5"]
+}

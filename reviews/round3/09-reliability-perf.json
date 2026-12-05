@@ -1,0 +1,15 @@
+{
+  "reviewer": "09-reliability-perf",
+  "score": 88,
+  "summary": "Cold-load sample controls became usable in 0.16-0.29 seconds, sample evaluation took 2.12-2.22 seconds and polygon evaluation 2.43 seconds, but delaying bundled power/zoning by 12 seconds pushed fresh polygon evaluations to 13.57/13.03 seconds, failing A2 under slow requests. Aborted or 9-second-delayed tiles/geocoders showed explicit errors or unknown evidence without uncaught exceptions, normal console errors were zero, and 64 unit tests plus all 62 existing Playwright checks passed at both target viewports; A9 is not marked fully verified because the build command was not rerun under the read-only constraints. Initial JS/CSS totaled 1,939,905 bytes raw and 526,594 bytes gzip, initial observed resource transfers were 2.11-2.43 MB, idle 3D used about 49 MiB JS heap/650 MiB Chromium RSS and 0.05% aggregate process CPU, repeated discipline interaction used 47% renderer task CPU with 16.8 ms p95 frame intervals on SwiftShader, and post-GC heap stayed at 34.7-35.3 MiB across three multi-region switching cycles with stable DOM/listener counts; raw measurements are in reviews/round3/09-reliability-perf/measurements.json and followup.json.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "A2: slow bundled power or zoning requests bypass the ten-second evaluation deadline",
+      "evidence": "src/data.ts:27 gives local JSON requests a 20,000 ms timeout; src/data.ts:270-275 awaits power, hazards, terrain and zoning together, while src/App.tsx:99-108 adds ordered presentation waits. Reproduced independently for each dependency using Playwright: in a fresh context delay **/data/inzai.geojson or **/data/zoning.geojson by 12,000 ms before route.continue(), open http://127.0.0.1:4173, switch to English, draw and finish a four-vertex parcel around the map center, then time the Evaluate this site click until evaluation-result is visible. Results were absent after ten seconds and appeared at 13,565.94 ms for power and 13,028.46 ms for zoning. Evidence: reviews/round3/09-reliability-perf/followup.json, drawn-inzai.geojson-10s.png and drawn-zoning.geojson-10s.png in that directory; followup.mjs reproduces both cases. The separate rectangle probe also exceeded ten seconds for both dependencies.",
+      "fix": "Enforce an end-to-end evaluation budget rather than only the raster deadline: publish a clearly partial result within ten seconds with delayed power/zoning explicitly pending or unknown, retain and merge successful late responses without treating missing evidence as safety, and shorten or skip presentation delays when the budget is exhausted. Add regression tests delaying bundled power and zoning independently beyond ten seconds and assert both the initial deadline and subsequent evidence recovery."
+    }
+  ],
+  "passed_criteria": ["A1", "A3", "A4", "A5", "A6", "A7", "A8", "A10"],
+  "failed_criteria": ["A2"]
+}

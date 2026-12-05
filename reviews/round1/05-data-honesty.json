@@ -1,0 +1,49 @@
+{
+  "reviewer": "05-data-honesty",
+  "score": 72,
+  "summary": "OSM bundle counts and voltage parsing, official signed DEM decoding, capacity arithmetic, attribution, and explicit grid/fiber unknowns checked out, while the Inzai samples produced contrasting verdicts from real flood evidence. I found five material defects: incomplete official flood-color decoding, a non-monotonic overall verdict, unjustified precision for partially unknown hazards, incorrect report map framing, and suppressed adverse report metrics. I would not ship this demo until A3 and A6 are corrected; the passed criteria below are limited to directly exercised workflows.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Official flood colors are discarded, understating the mapped inundation percentage",
+      "evidence": "src/engine/raster.ts:3-15,31-35 recognizes only six RGB colors. The official legend also includes RGB (248,225,166) for 0.5-1m and (255,255,179) for depths below 0.3m; both decode to null. The bundled public/data/flood-legend.png and hazard-catalog.html matched the current official originals byte-for-byte. In the actual Osaka sample, independently counting the same interior pixels found 168 and 150 pixels in these two colors: 676 colored pixels out of 16,159, or 4.18%, whereas the app counts only 358 and displays 2.2%. See reviews/round1/05-data-honesty/numeric-checks.json, official-legend-white.png, and osaka-partial-flood.png.",
+      "fix": "Implement every distinct color in the official legend with its published depth interval, including the two additional shallow-depth colors. Count recognized hazard-colored pixels consistently, and add tests with explicit official RGB fixtures rather than deriving every expected case from FLOOD_LEGEND itself."
+    },
+    {
+      "severity": "major",
+      "title": "Worsening terrain from caution to fail can improve the overall verdict",
+      "evidence": "src/engine/evaluate.ts:213-214 counts only caution categories, excluding fail categories from the condition limiting a promising verdict. The real Keihanna sample has maximum slope 43.755 degrees, a failed site category, and an overall pass at 71 points. A controlled engine-only diagnostic using the same evidence except less-severe terrain slopes (maximum 14 degrees and mean 10 degrees) produces a caution verdict at the higher score of 74: converting the site category back to caution increases cautionCount to three. No diagnostic values were substituted into the app's public data. See reviews/round1/05-data-honesty/probes.json and keihanna-failed-terrain.png.",
+      "fix": "Treat failed categories as at least as adverse as caution categories when applying the many-cautions rule. Add a monotonicity regression ensuring that worsening otherwise identical evidence cannot upgrade the overall verdict."
+    },
+    {
+      "severity": "major",
+      "title": "Partially unknown hazard coverage is rendered as exact zero overlap or a whole-site depth range",
+      "evidence": "src/engine/raster.ts:49-50 calculates depth means only over classified pixels, while src/engine/evaluate.ts:135-148 displays unqualified maximum/mean ranges and overlap percentages whenever any pixels are known. The actual Ishikari tsunami result classifies only 1,110 of 20,447 pixels (5.4%) but its collapsed row and report say 'Mapped overlap 0.0%' rather than showing the 94.6% unknown coverage. The expanded row correctly says Unknown, but still assigns estimated confidence. Osaka reports mean 0.05-<0.10m although only 12,236 of 16,159 pixels are classified; the missing portion cannot support that finite site-wide range. See reviews/round1/05-data-honesty/probes.json, ishikari-partial-tsunami.png, and osaka-partial-flood.png.",
+      "fix": "Show Unknown/partial coverage prominently in summaries and exported reports. Label means and maxima explicitly as applying only to the classified subset, include the classified-area percentage, and present overlap as a confirmed lower bound plus unknown area rather than an exact whole-site percentage. Preserve that uncertainty in confidence and report unknowns."
+    },
+    {
+      "severity": "major",
+      "title": "Report snapshots can depict a different location or an unusable regional view",
+      "evidence": "At http://127.0.0.1:4173 with default browser motion settings, select Inzai upland, wait for the result, select Kitakyushu, wait two seconds, then return to Inzai and open Report. In the recorded run the map center after selecting Kitakyushu remained [140.067447,35.797938], far from its actual [130.785,33.945] sample; returning to Inzai still left a regional view instead of the parcel. The report blindly captured that view. An earlier nine-sample run captured a Tokyo waterfront view under the Inzai report heading. src/components/MapView.tsx:53 starts fitBounds, but line 171 starts a separate easeTo when fast local evaluation completes, interrupting the fit; capture at line 56 does not verify the selected parcel or rendering readiness. See reviews/round1/05-data-honesty/probes.json, mismatched-report-map.png, map-after-return-to-inzai.png, and report-ja.png.",
+      "fix": "Combine parcel framing and pitch/bearing into one coordinated camera transition, or apply the tilt only after framing finishes. Before generating the report snapshot, ensure the selected parcel is in frame and wait for the correct map view and required tiles to finish rendering."
+    },
+    {
+      "severity": "major",
+      "title": "The exported report omits failed terrain and all three landslide results",
+      "evidence": "src/components/Report.tsx:46 prints only the first three hazard metrics and the first two site metrics, systematically removing every landslide metric and elevation/slope/relief. The real Keihanna report says Promising / 71 but never shows its failed maximum slope of 43.8 degrees, steep-slope mapped overlap of 15.4%, or land-slip overlap of 6.5%. Its next-checks section contains only the generic grid warning, so the omitted adverse metrics are not surfaced elsewhere. See reviews/round1/05-data-honesty/keihanna-report.txt, keihanna-report.pdf, and sample-audit.json.",
+      "fix": "Include every fail/caution metric and every materially partial hazard result in the report, prioritizing adverse evidence instead of truncating by array position. Preserve values, verdicts, uncertainty, and source references while keeping the document within two readable pages."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4",
+    "A5",
+    "A7",
+    "A8"
+  ],
+  "failed_criteria": [
+    "A3",
+    "A6"
+  ]
+}

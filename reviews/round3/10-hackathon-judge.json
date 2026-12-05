@@ -1,0 +1,32 @@
+{
+  "reviewer": "10-hackathon-judge",
+  "score": 89,
+  "summary": "The value is obvious within 30 seconds: keyboard activation produced an assessment in 2 seconds, and drawing, bilingual two-page reports, draft copying and three-site persistence all worked in the running app. The aerial campus, discipline highlighting and flood volume are engaging and believable, with A4 clearly changing from Promising/93 on the upland to Challenging/82 beside the river, an explicit majority-at-least-3m knockout, traceable pixel evidence and an honest unknown-grid-capacity warning. The single highest-impact improvement is a bottleneck-aware assumptions demo preset that visibly changes MW without bypassing plant constraints; A9 is not certified because a production rebuild and the repository's full Playwright suite were not run under the write restrictions, although 64 unit tests, lint, type checking and the review's Playwright flows passed without observed console errors.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "The default what-if demonstration changes inputs but not the headline MW",
+      "evidence": "At http://127.0.0.1:4173, select Inzai upland, open Assumptions, change floors from 2 to 4 and select AI 30 kW: headline capacity remains 43.5 MW, the same value also shown for the riverside and Ishikari samples. Test-fit correctly explains that plant space is binding and shows 403.0 MW rack potential capped to 43.5 MW (reviews/round3/10-hackathon-judge/07-test-fit-power-1440.png; observations.json checks.changedMw and checks.fitText). A separate rack-limited check did respond: 1 kW racks produced 6.7 MW at two floors and 13.4 MW at four floors (focused-observations.json). This is an inert default demo beat, not evidence that the evaluation engine ignores assumptions.",
+      "fix": "Add one explicitly labeled, bottleneck-aware demo scenario that begins in a rack-limited configuration and offers a clearly described higher-density configuration, showing before/after MW and the binding constraint next to the control. Preserve the real plant cap and all disclosed assumptions rather than forcing MW to rise when it should not."
+    },
+    {
+      "severity": "minor",
+      "title": "A10: discipline filtering makes still-interactive map labels too faint",
+      "evidence": "Select Inzai upland, then Power in the discipline dock: Hall and Cooling marker buttons fade into the aerial imagery, but remain enabled and can still be focused and activated to open their inspection details. Computed opacity was 0.2 for the focused Hall 1 button; Enter opened 'Data hall 1 · 7.2 MW' (reviews/round3/10-hackathon-judge/focused-observations.json, dimmedLabel and dimmedLabelKeyboardAction; 12-dimmed-keyboard-label-1280.png). src/styles.css:445 applies opacity: .2 to the entire interactive label. Both requested viewport sizes otherwise fit, keyboard drawing and dialog Escape/focus return worked, and the sampled default-state text contrast check found no substantive text failure.",
+      "fix": "Dim the nonselected 3D geometry without reducing interactive label text/background opacity, and restore a fully opaque visible focus indicator for keyboard-focused labels. Alternatively hide filtered labels and remove them from keyboard navigation, retaining accessible inspection through the selected discipline."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8"
+  ],
+  "failed_criteria": [
+    "A10"
+  ]
+}

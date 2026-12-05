@@ -1,0 +1,15 @@
+You are the maintainer of this app (SiteCheck). Binding requirements: docs/SPEC.md. Do not relax the goal or acceptance criteria.
+
+Round 3 of ten reviewers averaged 87.4/100 (no blockers, 16 major, 16 minor). Reports: reviews/round3/01-*.json ... 10-*.json (ignore merged.json). Fix ALL major findings, then the minor ones. Key themes:
+- Zoning: score and badges must be weighted by the share of the parcel with known zoning. A parcel with 94.5% unknown zoning must show "mostly unknown" (neutral points per SPEC 5.2, caution/unknown badge, confidence unknown), never Pass 10/10. Boundary-only contact (tiny overlap, e.g. <1-2% of parcel area) with a residential zone must not trigger the knockout; unrecognized zoning categories are unknown, not pass.
+- Unavailable evidence is never a physical conclusion: DEM/elevation retrieval failure => terrain unknown and test-fit still computed with a stated flat-site assumption (flagged), not 0.0 MW / hard negative. Distinguish "sea / no land" (official no-data over water) from "request failed".
+- A site fully inside a mapped tsunami or storm-surge area must not be Promising (add depth-class based caution/knockout consistent with the flood rule and state the thresholds in config and UI).
+- Partial data failure isolation: a failed road shard must not discard loaded power data; slow bundled power/zoning requests must respect the 10 s evaluation deadline (partial result + clearly marked pending/unknown items that fill in when they arrive).
+- Coordinate editor fields overlap; custom parcels need unique default names (e.g. reverse-geocoded place + area + sequence) and a location column in comparison.
+- The default what-if in the assumptions panel must visibly change the headline MW (if yards cap capacity, say so next to the control and offer the lever that actually changes it).
+- Owner note: after evaluation the "site view" camera is now almost top-down, losing the 3D effect. Arrive at pitch 55-60 degrees with the campus filling ~50% of the map width and module heights clearly readable, with a slow short bearing sweep (respect prefers-reduced-motion).
+- JA/EN gaps and contrast issues listed by reviewers 02, 03 and 10.
+
+Add/adjust unit tests and Playwright checks for each fix. Finish with npm run lint, npm test, npm run build, npm run test:e2e all passing; inspect fresh 1440x900 screenshots of both Inzai samples (docs/screens/round3-*.png) and confirm the upland sample is still Promising and the riverside sample Challenging on the real evidence (do not tune thresholds to force it; if it changes, explain why in STATUS). Append "Round 3 fixes" to docs/STATUS.md, and update README.md so it matches the current app (run, test, data refresh, demo script of 90 seconds).
+
+Rules: real data and stated assumptions only; never fabricate values; no git commit/push, no gh; do not kill processes you did not start. A preview server owned by someone else runs on port 4173 — leave it; use other ports and stop your own servers.

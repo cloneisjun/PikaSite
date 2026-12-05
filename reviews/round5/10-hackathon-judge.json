@@ -1,0 +1,37 @@
+{
+  "reviewer": "10-hackathon-judge",
+  "score": 92,
+  "summary": "I would ship this for the demo: the first sample delivered an understandable verdict in under five seconds, and the riverside switch visibly changed 93/100 Promising into 68/100 Challenging with a majority-depth flood blocker and a blue water volume over the campus. The reveal is fun and believable, with traceable methods and explicit unknowns, working keyboard flows, readable contrast at both requested sizes, two-page bilingual reports, successful draft copying, persistent three-site comparison, and a low-density scenario that visibly changes capacity and buildings. The single highest-impact change is an output-focused opening headline that makes the land-to-report benefit explicit before the first click; A9 is not fully assessed because the production build and full repository Playwright suite were not rerun, although all 113 unit tests, the read-only type-check, and the observed browser journeys passed without console errors.",
+  "findings": [
+    {
+      "severity": "minor",
+      "title": "The opening headline undersells the concrete land-to-report payoff",
+      "evidence": "src/i18n.ts:50,86-87; reviews/round5/10-hackathon-judge/initial-ja-1440.png. The opening copy describes clearer decisions and power/hazards/site conditions, but does not say that selecting a parcel immediately produces a feasibility verdict, campus concept and printable report.",
+      "fix": "Replace the empty-state headline and supporting sentence with a concise bilingual promise such as 'Select land. Get a source-backed data-center screening report in seconds.' Keep the existing sample CTA directly underneath; do not add another onboarding step."
+    },
+    {
+      "severity": "minor",
+      "title": "A rejected flooded site still displays the same headline capacity without an immediate hypothetical label",
+      "evidence": "reviews/round5/10-hackathon-judge/inzai-river-en-1440.png and observations.json: the riverside site is correctly Challenging with 'Majority of site in flood depths ≥3m', yet its headline still reads 'Plant-capped IT 43.5 MW', identical to the upland site. The clarification 'Hypothetical test-fit, not confirmed development yield' is behind the collapsed coverage/capacity definitions in src/components/EvaluationPanel.tsx.",
+      "fix": "When a site has a screening knockout, label the visible capacity 'Hypothetical layout capacity — site blocked' and apply the same distinction in comparison/report headers. Preserve the calculated capacity and flooded campus visualization rather than zeroing or hiding them."
+    },
+    {
+      "severity": "minor",
+      "title": "The obvious AI-density demo interaction initially leaves headline MW unchanged",
+      "evidence": "reviews/round5/10-hackathon-judge/default-cap-unchanged-1280.png and followup.json: default 2 floors/10 kW gives 43.5 MW; changing to 4 floors/30 kW still gives 43.5 MW while rack-side potential rises to 390.4 MW. The existing 1 kW baseline does work: changing two to four floors increases capacity from 6.5 to 13.0 MW and visibly raises the halls, as shown in low-density-2floors-1280.png and low-density-4floors-1280.png.",
+      "fix": "Make the existing baseline-to-higher-density sequence the visually primary demo control, with a brief 'Start here to see capacity change' label, and show the binding plant limit inline before the AI presets. Keep the real equipment cap enforced; do not manufacture a capacity increase."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8",
+    "A10"
+  ],
+  "failed_criteria": []
+}

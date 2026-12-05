@@ -1,0 +1,25 @@
+{
+  "reviewer": "05-data-honesty",
+  "score": 92,
+  "summary": "The audited hazard, DEM, OSM voltage, attribution and unknown-data paths are evidence-backed: the bundled flood legend and two sampled tiles matched their official originals, DEM decoding matched GSI documentation, and forced fetch failures remained unknown. All nine samples were exercised, including the 79/100 upland versus 59/100 riverside contrast, but an edited scenario repeats the whole-site cooling load on individual yards, leaving A3 incompletely satisfied. All 95 unit tests, lint, non-emitting TypeScript checks and custom Playwright probes passed; the write-producing build and full repository Playwright suite were not run, so A9 is not certified.",
+  "findings": [
+    {
+      "severity": "minor",
+      "title": "Each cooling yard displays the entire site's MW rather than its allocated share",
+      "evidence": "src/components/MapView.tsx:98-115, especially line 106, formats result.fit.supplyKw / 1000 for every cooling module, while src/engine/layout.ts:133 sizes cooling against the combined yard area. Reproduced on http://127.0.0.1:4173: select the Inzai upland sample, switch to English, open Assumptions, set Hall module allocation to 20%, and inspect Cooling 1 and Cooling 2. Both have the accessible label/title 'Cooling \u00b7 28.2 MW', although the entire site's receiving load is only 28.1927243 MW; the repeated per-yard figure can be read as 56.4 MW of cooling. Evidence: reviews/round4/05-data-honesty/edge-observations.json and reviews/round4/05-data-honesty/cooling-yard-label.png.",
+      "fix": "Either allocate the assumed cooling load among yards in proportion to their usable area and label it as an estimated per-yard load, or explicitly label the repeated figure 'Whole-site cooling load (shared across all yards)' in both languages and accessible text. Do not present the whole-site figure as an individual module's capacity."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8"
+  ],
+  "failed_criteria": [
+    "A3"
+  ]
+}

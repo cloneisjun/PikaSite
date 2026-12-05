@@ -1,0 +1,206 @@
+{
+ "avg": 90.8,
+ "scores": {
+  "01-first-time-user": 92,
+  "02-visual-design": 85,
+  "03-ux-copy": 91,
+  "04-dc-domain-expert": 87,
+  "05-data-honesty": 95,
+  "06-code-quality": 88,
+  "07-security-privacy": 94,
+  "08-qa-tester": 92,
+  "09-reliability-perf": 92,
+  "10-hackathon-judge": 92
+ },
+ "findings": [
+  {
+   "severity": "major",
+   "title": "The initial basemap is a patchwork of sharp and enlarged blurry cartography",
+   "evidence": "reviews/round5/02-visual-design/1440x900-ja-empty-settled.png and 1280x800-ja-empty-settled.png, captured after six seconds: the central map tiles have fine road detail while adjacent tiles have visibly enlarged, blurred district labels and abrupt detail changes. This persists after loading, rather than being only a transition; src/data.ts:119-129 also shows native tiles mixed with cropped, enlarged parent tiles.",
+   "fix": "Bundle a contiguous tile neighborhood for the initial camera and render the visible cartographic viewport at a consistent native source zoom. If full detail is unavailable, use a consistent lower-detail viewport or explicitly indicate missing coverage instead of mixing label scales across neighboring tiles.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "major",
+   "title": "Notifications visually cover the map's primary toolbar",
+   "evidence": "reviews/round5/02-visual-design/1280x800-en-saved-toast.png hides the Edit vertices control; measured bounding-box overlap is 100% for that control and 9% for Place rectangle in followup-observations.json. The longer deliberate tile-failure notification in 1280x800-en-tile-error.png also covers the view controls; src/styles.css:325 positions notifications at top:76px, directly over the toolbars.",
+   "fix": "Reserve a notification region that does not overlap either map toolbar, such as a compact inline status strip beneath the camera controls, and reflow its contents at both viewport sizes. Keep retry and dismiss actions visible without concealing existing control labels.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "major",
+   "title": "A 2% residential overlap hard-rejects potentially developable mixed-zoning parcels",
+   "evidence": "src/config.ts:15; src/engine/evaluate.ts:86-91,285-290. The controlled, fully mapped fixture in reviews/round5/04-dc-domain-expert/domain-probes.json (mixedZoning) has 97.5% quasi-industrial zoning and a 2.5% exclusive-residential strip, yet receives a residential knockout and Fail despite a score of 90. The live Osaka sample also fails on 8.48% mapped exclusive-residential overlap while 91.52% of its zoning is unknown, as recorded in reviews/round5/04-dc-domain-expert/observations.json. This percentage policy is not a generally applicable Japanese legal prohibition: mixed-zone use controls require checking the applicable majority-zone rule and municipal interpretation.",
+   "fix": "Use Caution for minor or uncertain mixed-zone overlap until current zoning, the proposed DC's building-use classification and Building Standards Act Article 91 applicability are checked. Hard-reject only when prohibited use under the applicable zoning is established, rather than treating a 2% intersection as a legal veto.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "The advisory demand-to-voltage guide becomes an exclusive connection-eligibility filter",
+   "evidence": "src/engine/layout.ts:17-32; src/engine/evaluate.ts:134-138,182-187. reviews/round5/04-dc-domain-expert/domain-probes.json records that 49,999 kW permits 66/77 kV, whereas 50,000 kW permits only 154 kV in Kanto. In the controlled gridAboveBoundary fixture, a mapped 66 kV substation 0.143 km away is discarded from nearestSupply at 56,542 kW receiving demand; the result instead says no demand-appropriate asset is confirmed within 10 km and proposes 154 kV. That demand at the assumed 0.95 power factor corresponds to approximately 521 A at 66 kV, so neither physics nor a universal Japanese rule makes 154 kV mandatory solely because this arbitrary boundary was crossed.",
+   "fix": "Keep these bands advisory, separate voltage preference from candidate eligibility, and permit a utility-confirmed receiving-voltage scenario to override them. Where available, cite dated regional utility supply conditions; retain alternative voltage candidates for consultation without inferring their available capacity.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "Malformed successful reverse-geocoder responses falsely verify the locality",
+   "evidence": "src/data.ts:355-358 checks only whether results is truthy; src/components/Report.tsx:26-28 then marks the returned string as verified. In reviews/round5/06-code-quality/probe.mjs, intercept the reverse-geocoder response with HTTP 200 and {\"results\":{}}, enable external services, evaluate Inzai upland, open Utility draft and click Look up location: the app displays 'Locality checked with GSI' and inserts 'undefined (undefined)' into the draft. Screenshot: reviews/round5/06-code-quality/malformed-reverse.png; recorded draft: reviews/round5/06-code-quality/probe-results.json.",
+   "fix": "Parse the response as unknown and require a valid results object, nonempty locality string and valid municipality code before returning an address. Reject malformed successful responses through the existing reverseError state, retain the unverified-location disclaimer and add regression cases for empty results and invalid field types.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "major",
+   "title": "Address-search payloads bypass runtime validation and escape search-specific recovery",
+   "evidence": "src/data.ts:350-352 trusts json<Address[]> without validating entries; src/App.tsx:208 and 239 render and navigate those entries directly. The browser probe supplies an HTTP 200 entry with coordinates [140,100]; selecting Broken result raises 'Invalid LngLat latitude value: must be between -90 and 90'. Supplying a title object instead of a string produces React error #31 and replaces the application with the workspace recovery screen. These are injected malformed-success fixtures, not observed real-provider responses; normal probe flows had no console errors. Evidence: reviews/round5/06-code-quality/probe-results.json and reviews/round5/06-code-quality/malformed-search-title.png.",
+   "fix": "Validate the response array and each entry before updating addresses: require string display fields and exactly two finite coordinates within supported longitude/latitude bounds. Route invalid payloads to the existing searchError UI instead of rendering or navigating them, and cover both invalid coordinates and non-string titles in data and browser tests.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "minor",
+   "title": "The consultation draft omits the site's known flood disqualification",
+   "evidence": "Select 印西市 利根川沿いのサンプル区画, observe 難しい and 敷地の過半が洪水3m以上の想定区域, then open 相談案. The generated text requests supply for a new data center and includes capacity, voltage and general assumptions, but does not mention the known flood knockout. See reviews/round5/01-first-time-user/28-river-1280.png, reviews/round5/01-first-time-user/29-river-draft.png and the riverDraft field in reviews/round5/01-first-time-user/final-checks.json.",
+   "fix": "Include the current verdict and knockout reasons near the beginning of the generated draft, explicitly describing a failed site's capacity as hypothetical and the consultation as preliminary. Preserve this warning when the text is copied so the next action carries forward the screening result.",
+   "reviewer": "01-first-time-user"
+  },
+  {
+   "severity": "minor",
+   "title": "The ordinary AI presets produce a no-change capacity demonstration",
+   "evidence": "On the default upland sample, 前提を編集 → AI・30 kW left current IT capacity at 43.5 → 43.5 MW, despite rack potential increasing from 65.1 to 195.2 MW; increasing floors from 2 to 3 also left IT capacity at 43.5 MW. The equipment cap is explained, so this is not an observed calculation bug, but the heading 容量が変わる密度シナリオ promises a change that the ordinary presets do not show. The separate 1 kW scenario did change capacity to 6.5 MW, then 3 floors changed it to 9.8 MW. See reviews/round5/01-first-time-user/14-ai-30.png, reviews/round5/01-first-time-user/15-three-floors.png and reviews/round5/01-first-time-user/final-checks.json.",
+   "fix": "Rename the scenario heading to explain density versus binding capacity limits, and place an explicit Japanese no-change explanation beside the AI presets when plant area is binding. Make the existing capacity-changing demonstration clearly distinguishable from the normal 10/30/60 kW design presets without weakening the equipment cap.",
+   "reviewer": "01-first-time-user"
+  },
+  {
+   "severity": "minor",
+   "title": "Copy confirmation and clipboard-error feedback are outside the visible dialog",
+   "evidence": "Open Report > Utility draft and click Copy draft: 1280x800-en-copy-feedback-top.png shows no confirmation, while 1280x800-en-copy-feedback-scrolled.png reveals Copied only after scrolling. visual-verification.json measures the confirmation at y=898.9, below the dialog bottom at both sizes; simulated clipboard denial likewise leaves feedback below the draft in 1280x800-en-utility-copy-error.png. src/components/Report.tsx:86 appends the status after the textarea.",
+   "fix": "Place the live success/error status beside Copy draft in the sticky report toolbar, or immediately below that toolbar. Keep the manual-copy recovery instruction visible when clipboard access fails.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "Light and Standard retain a parcel-scale oblique camera that overwhelms the concept",
+   "evidence": "After evaluating Inzai upland, choose Map layers > Standard: reviews/round5/02-visual-design/1280x800-en-standard-settled.png and 1440x900-en-standard-settled.png show very large slanted district labels, bright road bands and dense orange map markings competing with the small campus. The Light variant in 1280x800-en-basemap-light.png has the same label-scale problem despite the zoom-limit notice.",
+   "fix": "Give cartographic basemaps a legible 2D, north-up camera at their useful source-detail scale instead of carrying over the aerial 3D site camera. Retain aerial imagery for the close-up extruded concept and allow an explicit return to that view.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "Japanese sample titles wrap into awkward one-character lines",
+   "evidence": "reviews/round5/02-visual-design/1280x800-ja-upland-3d.png and 1440x900-ja-empty-settled.png: the first sample's title breaks サンプル区画 between 区 and 画, leaving a lone 画 on the next line; the riverside sample also has an awkward short suffix line. The resulting card rhythm is noticeably less polished than the English list.",
+   "fix": "Use a concise localized primary title and move サンプル区画 into a consistent secondary caption, preserving the complete name in the accessible label. Alternatively reserve enough title width and keep the suffix together so Japanese cards use deliberate, balanced line breaks.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "Comparison labels the evaluation date as the data retrieval date",
+   "evidence": "reviews/round5/03-ux-copy/en-comparison-retrieved-label.png shows a 'Retrieved' row; src/components/Comparison.tsx:25 renders s.evaluation.evaluatedAt under that label, rather than a source retrieval timestamp. The Japanese dictionary label is '取得日'.",
+   "fix": "Use a dedicated bilingual 'Evaluation date / 評価日' label for this row. Keep source-specific retrieval dates in provenance details rather than implying that the evaluation timestamp dates the underlying datasets.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "English mode retains hard-coded Japanese map attribution",
+   "evidence": "Switch JA to EN and inspect the map's bottom-right attribution: '国土地理院 · ハザードマップポータル' remains Japanese, visible in reviews/round5/03-ux-copy/en-fit.png and en-1280-access.png. src/components/MapView.tsx:230 hard-codes these link labels; changing language updates control labels but not this attribution.",
+   "fix": "Dictionary-localize the attribution link text and update it on language changes, using 'Geospatial Information Authority of Japan' and 'Hazard Map Portal' in EN while retaining the required links and OpenStreetMap credit.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "Required-address error remains after the user supplies an address",
+   "evidence": "Submit an empty address search, then type 'Inzai' without submitting again: 'Enter an address or place name.' remains directly below the populated field in reviews/round5/03-ux-copy/en-search-stale-validation.png. The Japanese equivalent also persisted beneath '印西' in ja-upland.png; src/App.tsx:237 clears search state only when the field becomes empty.",
+   "fix": "Clear the 'invalid' state as soon as the input contains non-whitespace text, retaining the error for empty or whitespace-only values. Do not leave an instruction to enter an address under a field that already contains one.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "The empty workspace offers enabled parcel camera controls that do nothing",
+   "evidence": "On a fresh page before selecting or drawing a parcel, clicking the enabled '3D' button leaves the view and button unchanged with no explanation; see reviews/round5/03-ux-copy/en-empty-3d-noop.png and states.json. src/components/MapView.tsx:484-485 renders both 'Switch to 3D' and 'Fit to parcel' controls unconditionally, while their handlers require props.site.",
+   "fix": "Hide these parcel-specific controls until a parcel exists, or disable them with a visible bilingual explanation such as 'Select or draw a parcel first / 候補地を選ぶか敷地を描いてください'.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "Cooling caps the advertised IT capacity with no explicit thermal redundancy allowance",
+   "evidence": "src/engine/layout.ts:183-189 implements N+1 counts for transformers and generators but only receivingMW × coolingM2PerMw for cooling; src/config.ts:34 and its cooling-area field describe access/clearances, not spare cooling capacity. reviews/round5/04-dc-domain-expert/domain-probes.json (cooling) shows the default 56.5415 MW receiving load consumes 2,544.3691 m² of a 2,544.3692 m² cooling yard, effectively 100% of its assumed thermal accommodation. src/i18n.ts:181 describes the bottleneck as 'N+1 plant / switchgear / cooling space', although no cooling-unit-out condition is evaluated.",
+   "fix": "State explicitly that the thermal cap does not verify cooling redundancy, and surface that unknown alongside the electrical N+1 caveats. If a resilient cooling capacity is intended, provide an explicit spare-unit or derated heat-rejection assumption and apply it before computing the IT cap.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "minor",
+   "title": "The internally connected road grid has no modeled gate or boundary access spur",
+   "evidence": "src/engine/layout.ts:64,100-101,117-125 keeps every road inside the building-setback polygon and checks only connections between internal modules. The default upland fit's five road polygons stop at least 11.76 m short of the parcel boundary, measured in reviews/round5/04-dc-domain-expert/domain-probes.json (uplandAccess); the omission is visible in reviews/round5/04-dc-domain-expert/upland-fit-1440.png. The app correctly discloses that public-road access is assumed, but the drawing does not represent even that assumed ingress, or a vehicle turning/loading envelope.",
+   "fix": "Add a clearly provisional gate/access spur to the parcel edge, distinguish building setbacks from access-road constraints, and show any public-road link as unverified. Reserve a concept turning/loading envelope or explicitly identify its missing area in the test-fit, without claiming legal frontage or fire-access compliance.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "minor",
+   "title": "The eagerly loaded application chunk exceeds the build's size warning threshold",
+   "evidence": "reviews/round5/06-code-quality/build.log reports dist/assets/index-BMSyyk1j.js at 1,853.76 kB minified / 515.14 kB gzip and emits Vite's greater-than-500-kB chunk warning. src/App.tsx:15 eagerly imports MapView, whose src/components/MapView.tsx:2 imports MapLibre; optional dialogs are already lazy-loaded at src/App.tsx:20-22. The served HTML references the same main chunk, and observed sample evaluations still completed in approximately 2.5-3.0 seconds.",
+   "fix": "Profile the main chunk and isolate the large map implementation/vendor dependency from the shell and evaluation engine where useful, preserving the already-working dialog splitting. Establish an explicit bundle budget and verify cold-load performance rather than merely increasing chunkSizeWarningLimit.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "minor",
+   "title": "New hazard criteria require synchronized edits across acquisition, sampling and map setup",
+   "evidence": "scripts/fetch-tiles.mjs:9-19 independently defines official hazard IDs also defined in src/data.ts:12-22; src/data.ts:26 maintains another hazard-key list. src/components/MapView.tsx:213, 233-240, 303-317 and src/App.tsx:41 maintain additional source/layer lists, while src/types.ts:78-80 defines HazardKey and Evidence as separate contracts. The current definitions agree, but inspection shows that adding one hazard is not a single configuration change.",
+   "fix": "Share the official layer key/URL/extension metadata between acquisition and runtime, and derive applicable source and sampling lists from that metadata. Add a focused consistency test for acquisition versus runtime layer IDs; keep category scoring and bilingual presentation explicit instead of introducing a broad plugin framework.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "minor",
+   "title": "A malformed successful geocoder response takes down the whole workspace",
+   "evidence": "src/data.ts:350-352 returns address-search JSON without runtime validation; src/App.tsx:208-209 stores it and src/App.tsx:239 renders address.properties.title directly. Reproduced on http://127.0.0.1:4173 by enabling external services and intercepting AddressSearch with HTTP 200 JSON [{\"geometry\":{\"coordinates\":[140.12,35.8]},\"properties\":{\"title\":{\"invalid\":\"object instead of string\"},\"addressCode\":\"12231\"}}], then submitting a search: React error #31 appeared and the map/evaluation were replaced by the bilingual workspace-recovery screen. Evidence: reviews/round5/07-security-privacy/malformed-geocoder.png and reviews/round5/07-security-privacy/security-results.json (malformedSearch); saved data remained intact, and this was not executable XSS.",
+   "fix": "Validate address-search responses before returning or setting addresses: require an array of objects with a string title and finite in-range longitude/latitude coordinates using the existing validation guards. Reject malformed responses through the existing searchError state so the map and evaluation remain usable; add a regression case for a non-string title and invalid coordinates.",
+   "reviewer": "07-security-privacy"
+  },
+  {
+   "severity": "minor",
+   "title": "A6: an accepted 100-character candidate name makes the English report three pages",
+   "evidence": "At http://127.0.0.1:4173, switch to English, select Inzai riverside, choose Place rectangle, enter 100 ha, place at center and evaluate. Set Candidate name to '候補地一次評価' repeated 15 times and truncated to the input's permitted 100 characters, then open Report and Print / PDF with A4 portrait and the app's CSS page size. The English PDF has three pages although its internal headings still say 01 / 02 and 02 / 02; the first report article is 1047.1px high versus approximately 1032px of printable height. The same Japanese report has two pages. Evidence: reviews/round5/08-qa-tester/long-name-river-en.pdf, reviews/round5/08-qa-tester/long-name-print-en.png and reviews/round5/08-qa-tester/additional-results.json; src/styles.css:581-583.",
+   "fix": "Budget the print header for the full permitted name length, using a smaller readable title font or a compact title treatment so the entire first article remains within the A4 printable area. Add a bilingual PDF regression for a maximum-length name on an adverse custom parcel and assert no more than two pages.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "minor",
+   "title": "A10/A6: unbroken candidate names are clipped on screen and extend beyond the printed page",
+   "evidence": "At 1280x800, switch to English, select Inzai upland, place the default rectangle at center, evaluate, and enter 100 consecutive uppercase A characters in Candidate name. The result heading is visibly cut off at the right edge: its client width is 337px but its scroll width is 1150px. Open Report and render A4 print media: the title is 1405px wide inside a 703px-wide article, so the name extends beyond the printable page rather than wrapping. Evidence: reviews/round5/08-qa-tester/unbroken-name-1280.png, reviews/round5/08-qa-tester/unbroken-name-print.png, reviews/round5/08-qa-tester/unbroken-name-report.pdf and reviews/round5/08-qa-tester/unbroken-name-results.json; src/components/EvaluationPanel.tsx:83, src/styles.css:200 and src/styles.css:583.",
+   "fix": "Apply overflow-wrap: anywhere to the candidate heading and report title, keeping their containers width-constrained. Coordinate the print wrapping with the two-page header budget and add a 100-character unbroken-name screen/print regression.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "minor",
+   "title": "Tile-error notification buttons obstruct the 3D/2D control",
+   "evidence": "At 1440×900, route **/data/tiles/** in Playwright to continue only after a 12-second delay, load the Inzai riverside sample, expand its flood evidence, then click Switch to 2D: Playwright retried for 15 seconds because the warning's Dismiss notification button intercepted pointer events. Screenshot: reviews/round5/09-reliability-perf/tiles-slow-probe-error.png; exact failed interaction: reviews/round5/09-reliability-perf/tiles-slow.log. Dismissing the notification first restored the camera control and allowed a drawn-parcel evaluation in 7,831 ms. src/styles.css:139 places camera controls at the map's top right; src/styles.css:325–326 places the fixed notification at top:76px and enables pointer events on its buttons.",
+   "fix": "Place tile warnings in a reserved status area below the drawing/camera toolbar, or position their Retry and Dismiss buttons so they cannot overlap either toolbar at both specified viewport sizes; add an injected slow-tile Playwright check that clicks the camera control while the warning remains visible.",
+   "reviewer": "09-reliability-perf"
+  },
+  {
+   "severity": "minor",
+   "title": "Report map capture stalls the main thread for up to 2.36 seconds",
+   "evidence": "On the running build, evaluate Inzai upland and open/close Report three times without CPU or network throttling: openings took 2,592, 2,675 and 3,299 ms, with PerformanceObserver long tasks of 1,646, 1,747 and 2,355 ms during capture. Evidence: reviews/round5/09-reliability-perf/report-timing.json, reports array; src/components/MapView.tsx:134–224 creates another WebGL map from the entire existing style and performs synchronous canvas readback/export. The resulting reports still contained their map, printed to two pages in each language and copied the actual utility draft correctly.",
+   "fix": "Profile reportCapture's WebGL rendering and synchronous canvas export, use a minimal report-only style without invisible hazard/power layers, and reuse or cache the report image by parcel/evaluation/basemap/language instead of rebuilding an identical map on every opening; retain invalidation when assumptions change and add a main-thread blocking budget to the report-opening test.",
+   "reviewer": "09-reliability-perf"
+  },
+  {
+   "severity": "minor",
+   "title": "The opening headline undersells the concrete land-to-report payoff",
+   "evidence": "src/i18n.ts:50,86-87; reviews/round5/10-hackathon-judge/initial-ja-1440.png. The opening copy describes clearer decisions and power/hazards/site conditions, but does not say that selecting a parcel immediately produces a feasibility verdict, campus concept and printable report.",
+   "fix": "Replace the empty-state headline and supporting sentence with a concise bilingual promise such as 'Select land. Get a source-backed data-center screening report in seconds.' Keep the existing sample CTA directly underneath; do not add another onboarding step.",
+   "reviewer": "10-hackathon-judge"
+  },
+  {
+   "severity": "minor",
+   "title": "A rejected flooded site still displays the same headline capacity without an immediate hypothetical label",
+   "evidence": "reviews/round5/10-hackathon-judge/inzai-river-en-1440.png and observations.json: the riverside site is correctly Challenging with 'Majority of site in flood depths ≥3m', yet its headline still reads 'Plant-capped IT 43.5 MW', identical to the upland site. The clarification 'Hypothetical test-fit, not confirmed development yield' is behind the collapsed coverage/capacity definitions in src/components/EvaluationPanel.tsx.",
+   "fix": "When a site has a screening knockout, label the visible capacity 'Hypothetical layout capacity — site blocked' and apply the same distinction in comparison/report headers. Preserve the calculated capacity and flooded campus visualization rather than zeroing or hiding them.",
+   "reviewer": "10-hackathon-judge"
+  },
+  {
+   "severity": "minor",
+   "title": "The obvious AI-density demo interaction initially leaves headline MW unchanged",
+   "evidence": "reviews/round5/10-hackathon-judge/default-cap-unchanged-1280.png and followup.json: default 2 floors/10 kW gives 43.5 MW; changing to 4 floors/30 kW still gives 43.5 MW while rack-side potential rises to 390.4 MW. The existing 1 kW baseline does work: changing two to four floors increases capacity from 6.5 to 13.0 MW and visibly raises the halls, as shown in low-density-2floors-1280.png and low-density-4floors-1280.png.",
+   "fix": "Make the existing baseline-to-higher-density sequence the visually primary demo control, with a brief 'Start here to see capacity change' label, and show the binding plant limit inline before the AI presets. Keep the real equipment cap enforced; do not manufacture a capacity increase.",
+   "reviewer": "10-hackathon-judge"
+  }
+ ]
+}

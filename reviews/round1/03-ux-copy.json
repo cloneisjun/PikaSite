@@ -1,0 +1,62 @@
+{
+  "reviewer": "03-ux-copy",
+  "score": 79,
+  "summary": "日本語の主要文言は概ね自然で、サンプル評価は約0.25秒、自作敷地の評価は約0.20秒で完了し、洪水による判定差、前提変更、日英2ページPDF、相談文のコピー、3件の保存・再読込・比較を確認した。ただし、通常クリックで評価が消える操作、候補地と無関係な地図を載せられる検討書、異なる前提を伏せた比較があり、このままのデモ出荷は見送る。通常フローのコンソールエラーはなく単体テスト14件も成功したが、A9はビルドと既存Playwright全件を実行していないため未判定とした。",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "描画モードでない地図クリックが候補地と評価結果を予告なく置き換える",
+      "evidence": "印西高台サンプルを評価→2D表示→描画・矩形ツールを選ばず地図の空白部分を1回クリックすると、見出しが「地図で選んだ候補地」になり、76点の結果と保存・検討書ボタンが消えた。reviews/round1/03-ux-copy/14-idle-click-replaces-result.png、interactions.json の idleMapClick、src/App.tsx:104-106。",
+      "fix": "mode === 'none' では候補地を変更せず、矩形配置は「矩形を置く」を明示的に選択した場合だけに限定する。ワンクリック選択を残すなら、そのモードと置換される内容を事前表示し、直前の候補地へ戻す操作を用意する。"
+    },
+    {
+      "severity": "major",
+      "title": "検討書の地図が評価対象ではなく検索後の別地点になる",
+      "evidence": "印西高台サンプルを評価→住所検索で「印西市」を入力→検索結果を選択→矩形を配置せず「検討書」を開くと、見出し・座標・76点は高台サンプルのまま、地図は別地点の文化ホール周辺となり、敷地境界も概念配置も写らなかった。reviews/round1/03-ux-copy/22-report-wrong-map.png、23-report-map-detail.png。src/App.tsx:146 は現在のキャンバスをそのまま取得する。通常の日英PDFは各2ページでコピーも成功したが、A6の成果物として対象地を誤認させる。",
+      "fix": "検討書用の撮影は評価対象の敷地へフィットさせ、移動と描画の完了を待ってから行う。敷地・概念配置を含められない場合は別地点の画像を掲載せず、明示的な警告と再取得操作を表示する。"
+    },
+    {
+      "severity": "major",
+      "title": "「同じ基準で比較」と案内しながら異なる設計前提のMWを説明なく並べる",
+      "evidence": "既定の2階・10kWで印西高台を保存→前提を4階・30kWに変更→石狩を評価・保存→比較すると、同じ6.19haに67.2MWと403.0MWが並んだ。表には階数・ラック電力・前提差の警告がなく、冒頭は「同じ基準で比較」。reviews/round1/03-ux-copy/20-mixed-assumptions-comparison.png、details.json の mixedAssumptionsComparison、src/components/Comparison.tsx:9-23。",
+      "fix": "各候補地の階数・ラック電力・PUEなど主要前提を比較表に表示し、異なる場合は「前提が異なるため容量を単純比較できません」と警告する。容量順の比較には、共通前提で再計算する選択肢を設けるか、保存時点の別シナリオ比較であると明示する。"
+    },
+    {
+      "severity": "minor",
+      "title": "収録済み地域の取得失敗を「未収録地域」と誤って案内する",
+      "evidence": "Playwrightで /data/inzai.geojson のみ503にして印西高台を評価すると、詳細には「HTTP 503: /data/inzai.geojson」と出る一方、地図の通知は「Outside bundled power coverage. Live data is attempted」と表示した。reviews/round1/03-ux-copy/19-power-error-en.png、interactions.json の powerError / powerMetricError。src/App.tsx:204 は bundled 以外の全状態で同じ通知を使う。",
+      "fix": "収録範囲外・同梱ファイル取得失敗・実行時取得成功・実行時取得失敗を分けて表示する。今回なら「この地域の電力データを読み込めませんでした。再評価して再試行してください / Bundled power data could not be loaded. Evaluate again to retry」とし、実際に試していない取得を試行済みと書かない。"
+    },
+    {
+      "severity": "minor",
+      "title": "日本語モードでも地図操作のツールチップと読み上げ名が英語のまま",
+      "evidence": "初期の日本語画面で地図コントロールの title / aria-label を取得すると「Zoom in」「Zoom out」「Drag to rotate map, click to reset north」だった。reviews/round1/03-ux-copy/interactions.json の mapControlsJa。src/components/MapView.tsx:77 はMapLibre標準コントロールをロケール指定なしで生成しているため、A8の全UI文言の日英切替が不完全。",
+      "fix": "MapLibreの地図操作ラベルも辞書化し、「拡大」「縮小」「ドラッグで地図を回転、クリックで北向きに戻す」を日本語時に適用する。言語切替後も既存コントロールのtitleとアクセシブル名を更新する。"
+    },
+    {
+      "severity": "minor",
+      "title": "配点の分母が9px・コントラスト3.41:1で読みづらい",
+      "evidence": "評価カードの /35・/25・/15・/10・/5 は実際の計算済みスタイルで9px、通常ウェイト、rgb(124,143,140)の文字と白背景だった。計算したコントラストは3.4065:1で、小さな通常文字の4.5:1を下回る。reviews/round1/03-ux-copy/details.json の smallText、report-context.json の scoreDenominatorContrast、13-small-en.png、src/styles.css:213。1280×800と1440×900の主要配置自体には横方向の崩れを認めなかった。",
+      "fix": "配点の分母も白背景で4.5:1以上になる文字色へ変更する。少なくとも11〜12px程度へ拡大し、得点に対する配点を読み分けるために小ささや薄さだけへ依存しない。"
+    },
+    {
+      "severity": "minor",
+      "title": "初めて描いた未評価の敷地にも「再評価」と表示する",
+      "evidence": "「Draw parcel」で4頂点を作成して「Finish parcel」を押すと、新規のCustom map parcelに「Boundary changed. Evaluate again to refresh the results.」が表示された。日本語でも未評価状態の共通文言は「境界が変更されました。再評価して結果を更新してください」。reviews/round1/03-ux-copy/15-new-parcel-not-evaluated.png、src/components/EvaluationPanel.tsx の !result 分岐。まだ一度も評価していない敷地に、古い結果が存在するような案内になっている。",
+      "fix": "初回未評価は「敷地を作成しました。この敷地を評価してください / Parcel ready. Evaluate this site to see results」とする。既存評価の境界を編集した場合だけ、現行の変更・再評価メッセージを表示する。"
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A7"
+  ],
+  "failed_criteria": [
+    "A6",
+    "A8",
+    "A10"
+  ]
+}

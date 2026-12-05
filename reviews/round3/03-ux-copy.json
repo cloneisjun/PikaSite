@@ -1,0 +1,49 @@
+{
+  "reviewer": "03-ux-copy",
+  "score": 86,
+  "summary": "The core demo flow works well: sample results appeared in about four seconds, a drawn parcel evaluated in 2.4 seconds, and Japanese and English reports generated two-page PDFs with exact clipboard copies of the utility drafts. I would hold shipment because predominantly unknown zoning receives an unqualified full-mark presentation and saved custom parcels lack distinguishable identities, with additional Japanese action-label and accessibility-state inconsistencies. A5's full geometric containment guarantee and A9's build and repository test-suite requirements were not verified in this running-app UX review.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Zoning is presented as fully passing despite 94.53% being unknown",
+      "evidence": "reviews/round3/03-ux-copy/partial-zoning-pass-en.png and partial-zoning-pass-ja.png: evaluate the Inzai upland sample and scroll to Planning & zoning / 法規制; it receives 10/10 and green status dots while its own values say zoning coverage 5.47%, unknown 94.53%. Expanding the metrics shows Pass / 良好, and the same full score appears in the report and comparison; src/engine/evaluate.ts:242-255 assigns pass when any applicable mapped zoning or coverage value exists.",
+      "fix": "Present whole-parcel zoning and coverage/FAR as Partly unknown / 一部不明 when coverage is incomplete, distinguishing the mapped portion's result from the unverified remainder. Apply the documented neutral treatment to the unknown share rather than displaying it as fully confirmed passing evidence, and carry the same status into the report and comparison."
+    },
+    {
+      "severity": "major",
+      "title": "Different custom parcels have identical names and no identifying location in comparison",
+      "evidence": "reviews/round3/03-ux-copy/two-customs-visible-en.png and two-customs-visible-ja.png: place and save a centered rectangle near the Inzai upland sample, repeat near the riverside sample, then compare them. Both columns are named Custom map parcel / 地図で選んだ候補地, both have the same area and capacity, and neither comparison column provides coordinates, locality, or a rename control; src/App.tsx:128-130 gives every custom parcel the same name and generic location.",
+      "fix": "Allow naming a candidate before saving and display an identifying locality or centroid coordinate beneath its name in saved lists and comparison headers. Provide a unique default such as 候補地 01 / Parcel 01 when an address is unavailable, and use that identity in accessible names for open/remove actions."
+    },
+    {
+      "severity": "minor",
+      "title": "Japanese comparison says 'edit assumptions' but only displays saved values",
+      "evidence": "reviews/round3/03-ux-copy/comparison-assumptions-readonly-ja.png: open 候補地を比較 and activate 前提を編集 under 保存時の主要前提; it expands a read-only list without editing controls. src/components/Comparison.tsx:17 reuses tr('assumptions'), whose Japanese wording is 前提を編集 while its English wording is simply Assumptions.",
+      "fix": "Use a dedicated bilingual disclosure label such as 保存時の前提を表示 / View saved assumptions. Reserve 前提を編集 / Edit assumptions for an actual editing action, keeping the comparison explicitly a saved snapshot."
+    },
+    {
+      "severity": "minor",
+      "title": "The utility draft offers no route to fill its unspecified date and expansion plan",
+      "evidence": "reviews/round3/03-ux-copy/draft-input-discoverability-en.png and followup.json: Report → Utility draft shows Requested energization and Phased expansion plan as Unspecified (confirm), but its textarea is read-only and the only relevant actions are Copy draft and Look up location. These editable fields exist near the bottom of the separate Assumptions dialog, but the draft neither links to them nor explains where to enter them; src/components/Report.tsx:82.",
+      "fix": "Add Edit supply date and expansion plan / 希望受電時期・増設計画を入力 beside the draft, opening the relevant assumptions fields while preserving the return path. Alternatively place these two inputs directly above the generated text and regenerate the draft immediately."
+    },
+    {
+      "severity": "minor",
+      "title": "The 2D/3D control announces the opposite pressed state",
+      "evidence": "reviews/round3/03-ux-copy/followup.json records twoDAriaPressed='true' while the tilted 3D view is showing, then threeDAriaPressed='false' after switching to the flat view. src/components/MapView.tsx:457 combines the next-action label (tilted ? '2D' : '3D') with aria-pressed={tilted}, so assistive technology announces '2D, pressed' when 3D is active.",
+      "fix": "Either use a fixed 3D表示 / 3D view toggle label with aria-pressed reflecting tilted, or keep the next-action labels and remove aria-pressed, supplying explicit bilingual accessible names such as 平面表示に切り替え / Switch to 2D."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A6",
+    "A7"
+  ],
+  "failed_criteria": [
+    "A8",
+    "A10"
+  ]
+}

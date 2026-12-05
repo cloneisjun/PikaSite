@@ -1,0 +1,33 @@
+{
+  "reviewer": "06-code-quality",
+  "score": 88,
+  "summary": "The pure evaluation engine, shared bilingual types, declarative assumptions and nested storage validation provide a maintainable foundation, with no substantial dead application paths identified in the inspected code. An isolated npm run build, npm run lint, all 113 unit tests and all 108 existing Playwright tests against the already-running app passed, including both required viewport sizes, but additional malformed-success geocoder probes exposed false locality verification and console errors, so A9 is not fully met. Adding a region is a documented moderate-effort data-acquisition task with explicit utility policy, while adding a metric to an existing category benefits from automatic evidence and report rendering; adding a new hazard remains more coupled because acquisition and runtime layer definitions are duplicated.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Malformed successful reverse-geocoder responses falsely verify the locality",
+      "evidence": "src/data.ts:355-358 checks only whether results is truthy; src/components/Report.tsx:26-28 then marks the returned string as verified. In reviews/round5/06-code-quality/probe.mjs, intercept the reverse-geocoder response with HTTP 200 and {\"results\":{}}, enable external services, evaluate Inzai upland, open Utility draft and click Look up location: the app displays 'Locality checked with GSI' and inserts 'undefined (undefined)' into the draft. Screenshot: reviews/round5/06-code-quality/malformed-reverse.png; recorded draft: reviews/round5/06-code-quality/probe-results.json.",
+      "fix": "Parse the response as unknown and require a valid results object, nonempty locality string and valid municipality code before returning an address. Reject malformed successful responses through the existing reverseError state, retain the unverified-location disclaimer and add regression cases for empty results and invalid field types."
+    },
+    {
+      "severity": "major",
+      "title": "Address-search payloads bypass runtime validation and escape search-specific recovery",
+      "evidence": "src/data.ts:350-352 trusts json<Address[]> without validating entries; src/App.tsx:208 and 239 render and navigate those entries directly. The browser probe supplies an HTTP 200 entry with coordinates [140,100]; selecting Broken result raises 'Invalid LngLat latitude value: must be between -90 and 90'. Supplying a title object instead of a string produces React error #31 and replaces the application with the workspace recovery screen. These are injected malformed-success fixtures, not observed real-provider responses; normal probe flows had no console errors. Evidence: reviews/round5/06-code-quality/probe-results.json and reviews/round5/06-code-quality/malformed-search-title.png.",
+      "fix": "Validate the response array and each entry before updating addresses: require string display fields and exactly two finite coordinates within supported longitude/latitude bounds. Route invalid payloads to the existing searchError UI instead of rendering or navigating them, and cover both invalid coordinates and non-string titles in data and browser tests."
+    },
+    {
+      "severity": "minor",
+      "title": "The eagerly loaded application chunk exceeds the build's size warning threshold",
+      "evidence": "reviews/round5/06-code-quality/build.log reports dist/assets/index-BMSyyk1j.js at 1,853.76 kB minified / 515.14 kB gzip and emits Vite's greater-than-500-kB chunk warning. src/App.tsx:15 eagerly imports MapView, whose src/components/MapView.tsx:2 imports MapLibre; optional dialogs are already lazy-loaded at src/App.tsx:20-22. The served HTML references the same main chunk, and observed sample evaluations still completed in approximately 2.5-3.0 seconds.",
+      "fix": "Profile the main chunk and isolate the large map implementation/vendor dependency from the shell and evaluation engine where useful, preserving the already-working dialog splitting. Establish an explicit bundle budget and verify cold-load performance rather than merely increasing chunkSizeWarningLimit."
+    },
+    {
+      "severity": "minor",
+      "title": "New hazard criteria require synchronized edits across acquisition, sampling and map setup",
+      "evidence": "scripts/fetch-tiles.mjs:9-19 independently defines official hazard IDs also defined in src/data.ts:12-22; src/data.ts:26 maintains another hazard-key list. src/components/MapView.tsx:213, 233-240, 303-317 and src/App.tsx:41 maintain additional source/layer lists, while src/types.ts:78-80 defines HazardKey and Evidence as separate contracts. The current definitions agree, but inspection shows that adding one hazard is not a single configuration change.",
+      "fix": "Share the official layer key/URL/extension metadata between acquisition and runtime, and derive applicable source and sampling lists from that metadata. Add a focused consistency test for acquisition versus runtime layer IDs; keep category scoring and bilingual presentation explicit instead of introducing a broad plugin framework."
+    }
+  ],
+  "passed_criteria": ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A10"],
+  "failed_criteria": ["A9"]
+}

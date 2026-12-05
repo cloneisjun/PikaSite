@@ -1,0 +1,44 @@
+{
+  "reviewer": "03-ux-copy",
+  "score": 91,
+  "summary": "I would ship the core demo: samples evaluated in about two seconds, upland and riverside results clearly differed, drawn parcels worked, bilingual reports produced two readable A4 pages, drafts copied successfully, and three saved candidates survived reload. Japanese wording is generally natural, unknowns and concept limits are explicit, and the guided rack-limited scenario changes both capacity and building height without overlapping or escaping the parcel, but four minor labeling and interaction issues remain. All 113 unit tests passed and normal exercised flows produced no console or page errors; A9 remains unverified because I did not rerun the build or the full existing Playwright suite.",
+  "findings": [
+    {
+      "severity": "minor",
+      "title": "Comparison labels the evaluation date as the data retrieval date",
+      "evidence": "reviews/round5/03-ux-copy/en-comparison-retrieved-label.png shows a 'Retrieved' row; src/components/Comparison.tsx:25 renders s.evaluation.evaluatedAt under that label, rather than a source retrieval timestamp. The Japanese dictionary label is '取得日'.",
+      "fix": "Use a dedicated bilingual 'Evaluation date / 評価日' label for this row. Keep source-specific retrieval dates in provenance details rather than implying that the evaluation timestamp dates the underlying datasets."
+    },
+    {
+      "severity": "minor",
+      "title": "English mode retains hard-coded Japanese map attribution",
+      "evidence": "Switch JA to EN and inspect the map's bottom-right attribution: '国土地理院 · ハザードマップポータル' remains Japanese, visible in reviews/round5/03-ux-copy/en-fit.png and en-1280-access.png. src/components/MapView.tsx:230 hard-codes these link labels; changing language updates control labels but not this attribution.",
+      "fix": "Dictionary-localize the attribution link text and update it on language changes, using 'Geospatial Information Authority of Japan' and 'Hazard Map Portal' in EN while retaining the required links and OpenStreetMap credit."
+    },
+    {
+      "severity": "minor",
+      "title": "Required-address error remains after the user supplies an address",
+      "evidence": "Submit an empty address search, then type 'Inzai' without submitting again: 'Enter an address or place name.' remains directly below the populated field in reviews/round5/03-ux-copy/en-search-stale-validation.png. The Japanese equivalent also persisted beneath '印西' in ja-upland.png; src/App.tsx:237 clears search state only when the field becomes empty.",
+      "fix": "Clear the 'invalid' state as soon as the input contains non-whitespace text, retaining the error for empty or whitespace-only values. Do not leave an instruction to enter an address under a field that already contains one."
+    },
+    {
+      "severity": "minor",
+      "title": "The empty workspace offers enabled parcel camera controls that do nothing",
+      "evidence": "On a fresh page before selecting or drawing a parcel, clicking the enabled '3D' button leaves the view and button unchanged with no explanation; see reviews/round5/03-ux-copy/en-empty-3d-noop.png and states.json. src/components/MapView.tsx:484-485 renders both 'Switch to 3D' and 'Fit to parcel' controls unconditionally, while their handlers require props.site.",
+      "fix": "Hide these parcel-specific controls until a parcel exists, or disable them with a visible bilingual explanation such as 'Select or draw a parcel first / 候補地を選ぶか敷地を描いてください'."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A10"
+  ],
+  "failed_criteria": [
+    "A8"
+  ]
+}

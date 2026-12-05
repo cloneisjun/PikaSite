@@ -1,0 +1,57 @@
+{
+  "reviewer": "04-dc-domain-expert",
+  "score": 84,
+  "summary": "Not yet demo-shippable as an engineering screening tool: zoning and missing-data handling can create false rejections, while coastal inundation can still receive a promising verdict. The IT MW, peak-demand MVA and identical-unit N+1 arithmetic is dimensionally consistent, Japanese receiving-voltage bands are explicitly indicative rather than utility commitments, and all nine default sample layouts were contained and non-overlapping. All 64 unit tests and 62 browser acceptance tests passed, with a successful type-check and isolated production build, but additional domain probes exposed decision and physical-plausibility gaps outside those tests.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "A fully mapped tsunami or storm-surge site can still be rated Promising",
+      "evidence": "src/engine/raster.ts:47-50 treats non-flood inundation as presence only; src/engine/evaluate.ts:194 assigns caution for any affected fraction, and :272-277 permits an overall pass with two adverse categories. Running node reviews/round3/04-dc-domain-expert/engine-probes.mjs produced controlled fixtures surgeFullyMapped and tsunamiFullyMapped in reviews/round3/04-dc-domain-expert/engine-observations.json: each has 100% mapped overlap yet returns verdict pass and 86/100, versus the otherwise identical baseline's 88/100. These are engine fixtures, not claims about the real sample parcels.",
+      "fix": "Add a critical-hazard conclusion gate independent of the weighted average: material tsunami or storm-surge overlap must remain conditional pending a documented protection/platform strategy, even if other categories score well. Either decode the relevant depth legends for severity-sensitive decisions or explicitly retain severity as unknown; presence-only evidence cannot support an unqualified positive conclusion."
+    },
+    {
+      "severity": "major",
+      "title": "A residential zone touching only the parcel boundary triggers a development knockout",
+      "evidence": "src/engine/evaluate.ts:67-82 filters positive-area intersections into clips but derives zoning codes, coverage and FAR from the original booleanIntersects matches; :240 then rejects residential matches. The residentialBoundaryTouch probe in reviews/round3/04-dc-domain-expert/engine-observations.json places a residential polygon immediately outside the east edge: intersectionAreaM2 is 0 and knownFraction is 0, yet residential is true and the result is fail with a residential knockout.",
+      "fix": "Retain each source zoning feature together with its positive-area clipped geometry and derive codes and regulatory limits only from those retained overlaps. Add a boundary-touch regression case and an appropriate geometric tolerance; adjacency is not an on-site Japanese land-use designation."
+    },
+    {
+      "severity": "major",
+      "title": "Unavailable elevation evidence is converted into a physical no-development conclusion",
+      "evidence": "src/engine/evaluate.ts:112-116 zeroes the fit whenever terrain.count is zero, including when terrain.noData is zero; :128 adds a hard land-unverified knockout. In the controlled demTransportFailure fixture in reviews/round3/04-dc-domain-expert/engine-observations.json, all other site evidence is unchanged and no DEM sea/no-data pixels were decoded, but count=0/requested=100 changes the baseline pass into fail, IT=0 and a land-unverified knockout. This does not distinguish an unavailable DEM service from an unsuitable site.",
+      "fix": "Keep unavailable DEM evidence as an unknown land/terrain condition that caps the result at conditional and withholds an unverified layout or capacity value without asserting physical zero capacity. Preserve the separate decoded-no-data/coastline investigation path, and reserve hard physical knockouts for affirmative evidence or an explicitly identified conservative screening policy."
+    },
+    {
+      "severity": "major",
+      "title": "A tiny mapped zoning fragment earns full regulatory points for an almost entirely unknown parcel",
+      "evidence": "In the running app, Inzai upland displays zoning coverage 5.47% / unknown 94.53% but receives Regulation 10/10; see reviews/round3/04-dc-domain-expert/browser-observations.json, sample inzai-upland, and 13-partial-zoning.png. src/engine/evaluate.ts:244,252 marks both regulatory metrics pass on any matching data, while :137 ignores knownFraction when scoring. The onePercentZoning controlled probe raises Regulation from 5/10 to 10/10 and the overall score from 88 to 93 even though 99% remains unknown.",
+      "fix": "Keep the unknown fraction neutral in the regulatory score, for example knownFraction * classifiedScore + (1 - knownFraction) * 0.5 for each metric, while keeping confirmed adverse overlaps as explicit constraints. Do not label the whole regulatory category pass when most of the parcel has no zoning evidence."
+    },
+    {
+      "severity": "minor",
+      "title": "AI settings shrink six data halls into unvalidated 42 m micro-towers",
+      "evidence": "For Inzai upland, set rack power to 60 kW and floors to 6: the UI retains 43.5 MW and shows a 42 m, 7.2 MW Hall 1 in reviews/round3/04-dc-domain-expert/14-ai-hall-inspection.png. The aiGeometry probe in engine-observations.json measures each of six halls at approximately 11.01 x 8.31 m, only 91.53 m2 per floor. src/engine/layout.ts:139-141 uniformly shrinks every hall after applying plant limits without rechecking minimum building dimensions or reserving a fixed service core; the unchanged 55% white-space ratio leaves only about 41 m2 per floor for all non-white-space functions.",
+      "fix": "Introduce an explicit minimum viable hall module and fixed allowance for stairs, lifts, shafts and support/distribution space before calculating usable white space. When plant capacity binds, reduce occupied halls/floors or retain realistic building envelopes rather than proportionally shrinking all buildings indefinitely; label configurations outside that model as unverified."
+    },
+    {
+      "severity": "minor",
+      "title": "Known severe terrain does not qualify the apparently verified fit and required area",
+      "evidence": "The real Keihanna sample reports mean slope 14.9 degrees, maximum slope 43.8 degrees and relief 47.5 m, with a failed terrain metric, yet its fit still presents 43.5 MW and a same-shape required area of approximately 4.55 ha. See reviews/round3/04-dc-domain-expert/browser-observations.json, sample keihanna, plus 11-keihanna-terrain.png and 12-keihanna-fit.png. src/engine/evaluate.ts:111 passes only zoning limits into createTestFit; the terrain failure at :233-234 has no effect on packing or the forward-area claim.",
+      "fix": "Explicitly label the fit and inverse area as assuming a flat, serviced development platform, and carry a prominent grading/platform-feasibility warning into the fit and report whenever slope or relief is adverse. Treat the displayed area as plan-area-only until retaining structures, cut/fill and usable access gradients are assessed; a full civil design is not needed for the demo, but the omitted known constraint must accompany the result."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8",
+    "A9",
+    "A10"
+  ],
+  "failed_criteria": [
+    "A3"
+  ]
+}

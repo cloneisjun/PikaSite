@@ -1,0 +1,45 @@
+{
+  "reviewer": "10-hackathon-judge",
+  "score": 88,
+  "summary": "The value is obvious within 30 seconds: the first sample produced a verdict and a parcel-contained 3D campus about five seconds after navigation, and a custom parcel evaluated in 3.1 seconds. It is enjoyable and believable to watch the upland's Promising/89 become the riverside's Challenging/82 with visible water, a majority-at-least-3m blocker, and traceable evidence showing 87.6% severe-flood overlap. The single biggest improvement is a verdict-first comparison that keeps the flood disqualification above the fold; keyboard activation, Escape, focus restoration and sampled meaningful-text contrast worked, but narrow-screen clipping and two acceptance-test failures prevent a 90+ recommendation.",
+  "findings": [
+    {
+      "severity": "minor",
+      "title": "The comparison finale gives the flooded site a reassuring-looking 82/100",
+      "evidence": "reviews/round2/10-hackathon-judge/14-comparison.png: after saving upland, riverside and Ishikari and reloading, the comparison prominently displays 89/100, 82/100 and 87/100 in the same color. Riverside has a small Challenging badge, but its actual flood blocker is below the visible dialog area at 1440x900. src/components/Comparison.tsx:13-23 places the score first and blockers after every category.",
+      "fix": "Make the first comparison row the verdict plus its primary blocker, and de-emphasize/label a knocked-out site's score as a reference score, matching the main result panel. This single change would make the good-versus-flooded decision legible in a brief demo without scrolling."
+    },
+    {
+      "severity": "minor",
+      "title": "The obvious default what-if interaction leaves MW unchanged without naming the bottleneck",
+      "evidence": "reviews/round2/10-hackathon-judge/workflows.json and 10-assumptions-changed.png: on the default upland sample, changing floors from 2 to 4 and selecting AI 30 kW leaves plant-capped IT at 43.5 MW, although the building geometry changes. The test-fit panel explains generally that plant-area assumptions cap IT, but does not identify the binding yard. A separate 1 kW scenario changed from 6.7 MW to 43.5 MW when changed to four floors/30 kW, so recalculation itself works (followup.json).",
+      "fix": "Show the binding equipment-area constraint next to the live MW value, with a specific explanation when a rack/floor edit cannot increase capacity. Keep the physical cap rather than artificially increasing MW; make the changed layout and the reason for unchanged capacity visible together."
+    },
+    {
+      "severity": "minor",
+      "title": "A10: resizing to 1280x800 clips the flood-depth annotation",
+      "evidence": "reviews/round2/10-hackathon-judge/19-resize-1280-clipping.png and followup.json: evaluate riverside at 1440x900, enable Flood · maximum, then resize to 1280x800 without reselecting the sample. The water caption begins at x=250 while the map begins at x=260, clipping 10 px from its left edge and explanatory text. Reselecting the sample at the smaller size reframes it correctly.",
+      "fix": "Reframe the current parcel after a map-container resize, or clamp/re-anchor the water caption inside the map's visible bounds. Include the annotation's dimensions when calculating the safe camera padding."
+    },
+    {
+      "severity": "minor",
+      "title": "A9: the supplied demo server does not pass the complete acceptance suite",
+      "evidence": "reviews/round2/10-hackathon-judge/e2e.log: 34/36 repository Playwright cases passed against http://127.0.0.1:4173, using a scratch copy with only import/artifact paths redirected and no webServer. Both failures are the Content-Security-Policy assertion at tests/sitecheck.spec.ts:448: the response header is undefined; curl -I independently confirmed its absence. These are header assertions, not failures of the bilingual controls. Type-check, isolated production build and all 48 unit tests passed.",
+      "fix": "Serve the demo with the response-header configuration expected by the acceptance suite, including its frame-ancestors policy, then rerun the two failed cases against that exact demo URL. Do not mask the serving-configuration mismatch by weakening the assertion."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8"
+  ],
+  "failed_criteria": [
+    "A9",
+    "A10"
+  ]
+}

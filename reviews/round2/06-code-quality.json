@@ -1,0 +1,57 @@
+{
+  "reviewer": "06-code-quality",
+  "score": 86,
+  "summary": "Build, lint and all 48 unit tests pass, and the separated pure engine, strict TypeScript and reusable bilingual metric components support the main demo flows, but the provided-server Playwright run passes only 34 of 36 checks across the two required viewports. I would hold demo sign-off because voltage matching discards supported substation buses and malformed-data or recovery paths can blank the UI, retain corrupt tiles or overwrite valid saved candidates. Adding a region is a manageable documented change to region, sample and zoning registries followed by data acquisition, with automatic regional smoke coverage, while adding a criterion requires more care because warning dispatch depends on English prose and persisted model changes have no migration path.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Multi-voltage substations lose supported receiving bands",
+      "evidence": "src/engine/evaluate.ts:9-17 collapses semicolon-separated voltages to their maximum, then :92-101 uses that maximum for bounded receiving-band matching. The passing reproduction in reviews/round2/06-code-quality/probes.test.ts evaluates the same parcel with rackKw=5: a station tagged 66000 is selected for 66/77 kV, but changing only its tag to 275000;66000 makes nearestSupply null. This tag pattern occurs in real bundled data, including public/data/inzai.geojson:1, way/151374767, 北総変電所.",
+      "fix": "Parse and retain all voltage values, match any supported bus against the receiving band, and carry the selected compatible voltage into route and consultation outputs rather than the maximum bus voltage. Add a regression asserting that adding a higher-voltage bus cannot remove an existing compatible candidate."
+    },
+    {
+      "severity": "major",
+      "title": "Malformed GeoJSON bypasses TypeScript and unmounts the entire app",
+      "evidence": "src/data.ts:25-28 casts JSON to T without runtime validation and :188-191 caches it as Assets; src/components/MapView.tsx:264-267 dereferences each feature outside a recovery boundary. In reviews/round2/06-code-quality/browser-probes.mjs, returning HTTP 200 with {\"type\":\"FeatureCollection\",\"features\":[null]} for /data/inzai.geojson produced \"Cannot read properties of null (reading 'properties')\", zero children in #root and an empty page. Evidence: reviews/round2/06-code-quality/browser-probes.json and reviews/round2/06-code-quality/malformed-assets.png.",
+      "fix": "Validate parsed data as unknown before caching it, including feature, properties and geometry shapes, and route validation failures through the existing unavailable-data state. Add a workspace-level recovery boundary and a malformed-success-response browser test so invalid data cannot leave a blank screen."
+    },
+    {
+      "severity": "major",
+      "title": "One invalid saved entry hides the whole shortlist and the next save erases good entries",
+      "evidence": "src/storage.ts:73-85 rejects the entire document unless every entry passes isSaved, returning an empty list; src/App.tsx:164-167 subsequently saves that empty-list-derived state over the same key. The passing reproduction in reviews/round2/06-code-quality/probes.test.ts stores one valid candidate plus one missing fit.itMw, observes {sites:[],error:true}, then confirms that saving a new candidate removes the previously valid candidate. src/storage.ts:70 also requires every current assumption field while the stored version remains 1.",
+      "fix": "Recover valid entries independently, preserve or quarantine the original payload, and do not overwrite unreadable data implicitly. Introduce explicit schema migrations/default filling when assumptions or categories change; test saving after partial corruption, not only displaying the storage warning."
+    },
+    {
+      "severity": "minor",
+      "title": "A corrupt successful tile response cannot recover through reevaluation",
+      "evidence": "src/data.ts:69-75 retains raw buffers whenever HTTP succeeds, while :98-104 evicts only decoded tiles after image decoding fails. The browser probe served invalid PNG bytes once for riverside flood tiles, removed the interception, and reevaluated: flood remained Unknown with zero retry fetches; reloading restored real 3.00-<5.00m evidence and the fail verdict. Evidence: reviews/round2/06-code-quality/browser-probes.json and reviews/round2/06-code-quality/corrupt-tile-retry.png.",
+      "fix": "Invalidate the corresponding raw-buffer cache entry when decoding fails and allow a bounded retry without disrupting independent consumers. Add a same-session corrupt-then-valid response regression."
+    },
+    {
+      "severity": "minor",
+      "title": "A9 browser checks fail on the supplied server and are coupled to one preview configuration",
+      "evidence": "reviews/round2/06-code-quality/e2e-results.json records 34 passed and 2 failed browser checks, one failure at each viewport. Both fail the original tests/sitecheck.spec.ts:448 assertion because GET http://127.0.0.1:4173/ has no Content-Security-Policy header; they do not reach the subsequent compression assertions. The application behavior before that assertion passed. playwright.config.ts:11,21-25 instead hardcodes port 5191 and starts another server, so the review-only config had to reuse 4173; no server was started or stopped.",
+      "fix": "Parameterize the target URL and make server startup optional, then separate deployment/header checks from browser interaction checks. Configure equivalent headers on the supplied static host before claiming the complete A9 suite passes; this observed failure is deployment-specific, not evidence that the checked-in Vite preview configuration lacks the header."
+    },
+    {
+      "severity": "minor",
+      "title": "Criterion presentation is dispatched by English explanation text",
+      "evidence": "src/types.ts:121,130 stores knockouts and evidenceWarnings as Text arrays; src/components/EvaluationPanel.tsx:68-73 and :107 identify flood blockers using includes('flood') and hazard warnings using startsWith('Insufficient hazard'), treating other warnings as grid warnings. This makes adding a third warning kind or editing explanatory wording require coordinated UI changes despite the otherwise generic metric rendering.",
+      "fix": "Give warnings and blockers stable typed codes plus category/metric IDs and bilingual text, and render labels, links and placement from those codes. Add focused tests for an additional warning kind and for wording changes that should not change behavior."
+    },
+    {
+      "severity": "minor",
+      "title": "The production build ships one oversized initial JavaScript chunk",
+      "evidence": "npm run build succeeds but emits the greater-than-500-kB chunk warning: dist/assets/index-Cet1LTbB.js is 1,821.69 kB, 503.89 kB gzip. src/App.tsx:15-20 eagerly imports the map, assumptions, comparison and report components, so optional dialogs are included in the initial graph; no latency failure was observed in the passing A1/A2 checks.",
+      "fix": "Lazy-load optional report, comparison and assumptions dialogs first, then inspect bundle composition before deciding whether additional MapLibre/Turf splitting is useful. Keep the existing timing checks to ensure splitting does not regress the demo flow."
+    },
+    {
+      "severity": "minor",
+      "title": "Retired translation entries remain in the UI dictionary",
+      "evidence": "src/i18n.ts:75,125-126,141,159 defines nextChecks, noLayout, tilt, outsidePower and reportMethod, with no consumers found in the application source. In particular, outsidePower says live data is attempted, whereas src/data.ts:193-198 requires the explicit Fetch public OSM action; retaining the obsolete alternative wording increases maintenance ambiguity.",
+      "fix": "Remove the unused entries or deliberately reconnect the intended ones, keeping one authoritative explanation for each current behavior. Avoid retaining obsolete copy alongside the active reportDataMethod and explicit-fetch messaging."
+    }
+  ],
+  "passed_criteria": ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A10"],
+  "failed_criteria": ["A9"]
+}

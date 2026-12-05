@@ -1,0 +1,35 @@
+{
+  "reviewer": "09-reliability-perf",
+  "score": 84,
+  "summary": "On the existing preview, three fresh browser contexts reached the initial UI in 375-496ms, sample results in 716-815ms and hand-drawn parcel results in 321-890ms; typechecking, an isolated production build, 14 unit tests and all 14 existing Playwright cases passed, with no console errors during normal workflows. Headless Chromium 159 using SwiftShader consumed 0.08% of one CPU core while 3D was idle and approximately five cores during repeated rotation, with post-GC renderer JS heap increasing from 22.34 to 23.75MiB; a separate 36-evaluation run plateaued at 79.17-79.59MiB, while the production JS/CSS measured 1,738,538/107,707 bytes raw and 475,771/19,338 bytes gzip. I would not yet ship the demo because shared map/evaluation requests defeated the A2 deadline, although ordinary blocked or 12-second-delayed requests degraded without uncaught exceptions, search fell back after approximately 5.5 seconds, reverse geocoding fell back after approximately 5.1 seconds and reevaluation recovered flood evidence after connectivity returned.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "A2: a slow visible flood layer bypasses the evaluation deadline",
+      "evidence": "reviews/round1/09-reliability-perf/shared-tile.json and shared-tile-20000-10s.png: navigate to [140.159,35.864] using the script's deterministic address-search fixture, place a rectangle, draw and finish a four-vertex 1.22ha parcel, enable 'Flood · maximum', delay matching flood tile requests by 20 seconds, then evaluate after overlay requests begin. The result was absent and the hazards stage still loading at 10,049ms; it appeared at 19,460ms, while a separate rectangle case with 15-second tile delays took 14,432ms. src/data.ts:38-39 returns an existing tile promise without observing the later caller's AbortSignal; src/data.ts:47 uses the map controller signal instead of also enforcing a timeout, so src/App.tsx:77's 7.5-second evaluation signal cannot bound that shared wait.",
+      "fix": "Give shared tile transport its own bounded timeout and make each consumer's wait independently abortable, including waits on existing promises; preserve cancellation isolation between map rendering and evidence collection. Add a Playwright regression with an already-pending visible flood tile and assert a result with explicit unknown hazard data before 10 seconds."
+    },
+    {
+      "severity": "minor",
+      "title": "Uncompressed eager GeoJSON dominates cold-load transfer",
+      "evidence": "reviews/round1/09-reliability-perf/measurements.json baseline navigation resources recorded 7,051,043 transferred bytes for inzai.geojson and 1,439,191 for zoning.geojson, compared with 476,071 for the JavaScript bundle. http-headers.txt confirms actual GET responses omit Content-Encoding for both application/geo+json resources even when gzip/br is accepted, while JavaScript is gzip encoded. src/App.tsx:60 eagerly loads the Inzai power data before any selection; src/data.ts:195-204 loads the complete zoning dataset for evaluation. Locally compressing these exact GeoJSON files produced gzip sizes of 1,199,462 and 386,177 bytes respectively; no remote-network timing failure is inferred from the localhost results.",
+      "fix": "Enable gzip/Brotli delivery for application/geo+json in the preview/deployment path, or serve explicitly precompressed static copies with the correct Content-Encoding; retain the manifest-based regional selection and avoid downloading unnecessary geometry."
+    },
+    {
+      "severity": "minor",
+      "title": "Failed reverse geocoding still displays a successful verification claim",
+      "evidence": "reviews/round1/09-reliability-perf/blocked-geocoders.png and slow-geocoders.png: abort both GSI geocoder endpoints, or delay them for 12 seconds, evaluate a sample and open Report > Utility draft. The banner says 'Location checked with GSI reverse geocoding' directly above 'Address lookup unavailable' and a draft explicitly marked 'Location check: Unverified'. src/components/Report.tsx:75 renders draftHint unconditionally; src/i18n.ts:93 supplies the success-shaped claim.",
+      "fix": "Render the verification banner from addressState: pending while loading, verified only after a successful reverse-geocoder response, and an unverified coordinates/region fallback after failure in both languages."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A4",
+    "A6",
+    "A7",
+    "A9"
+  ],
+  "failed_criteria": [
+    "A2"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "reviewer": "01-first-time-user",
+  "score": 86,
+  "summary": "Playwrightの実ブラウザで稼働中アプリを操作し、初期画面から印西サンプルの判定まで約2.5秒、自作区画の評価実行から結果まで約2.7秒で到達できました。高台の「建つ見込み」と川沿いの「難しい」は理由と浸水表示で理解でき、電力会社への相談案のコピー、2ページの印刷出力、3件比較のリロード後保持、日本語・英語と両画面サイズも確認できました。ただし描画中に既存設備ラベルが頂点入力を奪い、Playwrightも33/36成功（ラベル減光1件と稼働サーバーのCSPヘッダー検査2件が失敗）に留まったため、初見ユーザー向けデモとしてそのまま出す判断は保留します。",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "描画中も既存の設備ラベルがクリックを奪い、意図した敷地を描けない",
+      "evidence": "再現手順: 印西のサンプルを評価 →「敷地を描く」→ 地図上の「ホール1」ラベルをクリック。描画は0頂点のまま、代わりに設備の説明が開いた。4隅をクリックした別の試行でも3頂点になった。reviews/round2/01-first-time-user/17-draw-click-intercepted.png、06-own-parcel-drawing.png、reproduction.json。src/components/MapView.tsx:342ではモードを確認せずstopPropagationしている。",
+      "fix": "描画中は既存設備ラベルと設備説明の表示・クリック処理を無効にし、ラベル位置のクリックも頂点入力として扱う。評価済みサンプルのラベル上を含む4隅をクリックして、必ず4頂点の区画になる回帰テストを追加する。"
+    },
+    {
+      "severity": "minor",
+      "title": "検討書では周辺環境と通信の根拠欄が空白になる",
+      "evidence": "高台サンプルの画面には最寄り既存DC 0.76km、主要道路0.06km、光回線・冗長ルート「不明」があるが、印刷用検討書の該当行は「周辺環境10/10」「通信2.5/5」と出典略称だけで根拠欄が空白だった。reviews/round2/01-first-time-user/14-print-preview.png、report-ja.pdf。src/engine/evaluate.ts:255-258のreportMetricsは通常のpass/unknown項目を落としている。",
+      "fix": "印刷時も各採点分野に最低1つの根拠を残す。周辺環境にはDC・道路距離を、通信には公開データなし・不明で中立点という説明を掲載し、空欄の採点行をなくす。"
+    },
+    {
+      "severity": "minor",
+      "title": "分野選択で非対象の設備ラベルが薄くならず、既存Playwrightも失敗する",
+      "evidence": "「電力」を選んでも「ホール1」などの非対象ラベルのcomputed opacityは1で、MapLibreが付けたinline styleのopacity:1が.module-label.dimmedのopacity:.2を上書きしていた。reviews/round2/01-first-time-user/18-power-highlight.png、reproduction.json。既存テストを出力先と接続先だけ変更して4173で実行すると、A5 A8 A10のテストが期待0.2・実際1で失敗した。詳細はreviews/round2/01-first-time-user/e2e-results/sitecheck-A5-A8-A10-assump-94668-oard-safe-bilingual-dialogs-1440x900/error-context.md。",
+      "fix": "MapLibreが管理するマーカー要素とは別の内側要素にラベルを置いて減光するなど、inline opacityと競合しない実装にする。分野選択時に対象設備が識別しやすくなることを画面で確認し、既存Playwrightを通す。"
+    }
+  ],
+  "passed_criteria": ["A1", "A3", "A4", "A5", "A6", "A7", "A8", "A10"],
+  "failed_criteria": ["A2", "A9"]
+}

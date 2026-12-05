@@ -1,0 +1,33 @@
+{
+  "reviewer": "06-code-quality",
+  "score": 89,
+  "summary": "Strict TypeScript, pure engine modules and generic evidence rendering provide a solid foundation: all 95 unit tests, lint, unused-symbol checks and an isolated npm run build pass, although Vite warns about the 1.84 MB entry bundle. All 96 existing Playwright cases pass against port 4173 across both required sizes, but additional FAR/no-fit and malformed-storage probes expose misleading geometry and a React console error, so A9 is not fully met. Adding a region is a documented, mostly data-driven change across region/sample/zoning inputs; adding a metric reuses existing views, while a new category requires coordinated type, weight, evaluator and bilingual-label changes.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "A FAR-rejected fit still displays a full 3D campus",
+      "evidence": "src/engine/layout.ts:64-70 shares the features collection with base, populates it at lines 109-113, then returns base on the FAR/minimum-floor-area failure at line 120 without clearing geometry. The direct probe in reviews/round4/06-code-quality/observations.test.ts returned 0 MW with 17 features for a 180x140m parcel, six floors, 60% coverage and 60% FAR. In the running app, a synthetic industrial-zoning fixture with those coverage/FAR limits and a 2.5ha custom parcel showed 'Full-plant layout does not fit' and 0.0 MW alongside 12 module labels, six discipline buttons and no no-layout notice: reviews/round4/06-code-quality/far-no-fit.png and browser-observations.json.",
+      "fix": "Return a fresh empty FeatureCollection from every no-fit branch, or only attach candidate geometry after all feasibility checks succeed. Add a FAR-constrained unit regression asserting zero features and a browser regression asserting that this failure hides module labels, the discipline dock and the layout legend."
+    },
+    {
+      "severity": "minor",
+      "title": "The saved-site type guard accepts malformed warning text that breaks comparison",
+      "evidence": "src/storage.ts:54-76 validates fit.reason but omits fit.platformWarning, which src/components/Comparison.tsx:15 renders directly. After saving a candidate, replacing its evaluation.fit.platformWarning in sitecheck:shortlist:v1 with {\"en\":{\"invalid\":true},\"ja\":{\"invalid\":true}}, and reloading, the entry was accepted without a storage warning; opening Compare produced the recovery dialog instead of a table and logged minified React error #31. Reproduced by reviews/round4/06-code-quality/browser-probes.mjs; evidence: browser-observations.json and malformed-platform-warning.png in the same directory.",
+      "fix": "Validate optional fit.platformWarning with isText before narrowing persisted input to SavedSite, so readSaved can reject that entry and salvage its valid neighbors. Extend storage and comparison regression coverage with this malformed optional field and assert that valid candidates remain comparable without a React console error."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8",
+    "A10"
+  ],
+  "failed_criteria": [
+    "A9"
+  ]
+}

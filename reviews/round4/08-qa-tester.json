@@ -1,0 +1,21 @@
+{
+  "reviewer": "08-qa-tester",
+  "score": 88,
+  "summary": "Real Chromium testing confirmed fast evaluations, the 79-versus-59 Inzai contrast, contained non-overlapping layouts under assumption extremes, four-site reload persistence, safe self-intersection rejection, explicit unknowns offshore and outside bundled regions, and usable bilingual layouts at both required resolutions. Two bugs remain: a large accepted parcel produces three printed pages in both languages, and restoring default assumptions leaves invalid draft inputs visible. All 95 unit tests, 96 existing Playwright checks, lint, type checking and an in-memory production build passed, but A9's exact npm run build wrapper was not executed because its prebuild writes protected data.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "A6: Large valid parcels overflow to three printed pages",
+      "evidence": "At 1440x900, open a fresh page, switch to English, focus the map and press '-' once; choose Draw parcel and click map-relative coordinates (221,318), (541,318), (541,518), (221,518), then Finish parcel and Evaluate this site. The accepted parcel is 2669.99 ha and evaluates in approximately 2.5 seconds, but Report -> A4 print output contains three pages in both English and Japanese, while the document still labels its sections 01 / 02 and 02 / 02. Reproduction: reviews/round4/08-qa-tester/large-draw.mjs; measured counts: reviews/round4/08-qa-tester/huge-drawn-polygon.json; PDFs: reviews/round4/08-qa-tester/huge-drawn-en.pdf and reviews/round4/08-qa-tester/huge-drawn-ja.pdf; first-page screenshot: reviews/round4/08-qa-tester/huge-drawn-en.pdf.png.",
+      "fix": "Budget report content against the printable A4 height, compact repeated warnings and zoning descriptions, and reduce the map's height when necessary so the complete readable report remains within two pages without clipping critical evidence. Add this large-parcel case to bilingual print-pagination checks."
+    },
+    {
+      "severity": "minor",
+      "title": "Restore defaults does not clear invalid assumption drafts",
+      "evidence": "Load Inzai upland -> Assumptions -> enter 0 for Rack power and clear Peak sizing PUE -> Restore defaults. Rack power remains 0 and PUE remains blank, both with aria-invalid=true, although saving the candidate confirms the actual applied values are 10 kW and 1.3. Closing and reopening the editor restores the correct display. Screenshot: reviews/round4/08-qa-tester/restore-invalid-drafts.png; reproduction results: reviews/round4/08-qa-tester/followup.json, reset-invalid-drafts. In src/components/Assumptions.tsx:9-11, draft/validation state resets only when the committed numeric value changes, which does not happen when that value was already the default.",
+      "fix": "Explicitly reset every NumberField draft and validation state on Restore defaults, even when its committed value is unchanged, for example through a reset revision passed to the fields. Cover invalid inputs followed by restoring already-applied defaults."
+    }
+  ],
+  "passed_criteria": ["A1", "A2", "A3", "A4", "A5", "A7", "A8", "A10"],
+  "failed_criteria": ["A6"]
+}

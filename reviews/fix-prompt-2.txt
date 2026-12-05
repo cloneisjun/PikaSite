@@ -1,0 +1,19 @@
+You are the maintainer of this app (SiteCheck). Binding requirements: docs/SPEC.md. Do not relax the goal or acceptance criteria.
+
+Round 2 of ten reviewers averaged 85.8/100 (no blockers, 17 major, 36 minor). Reports: reviews/round2/01-*.json ... 10-*.json (ignore merged.json). Fix ALL major findings, then as many minor findings as possible, most demo-visible first. In particular:
+- Module labels must not steal clicks while drawing; discipline selection must really dim non-selected labels (MapLibre inline opacity currently overrides the CSS class).
+- "Overview" camera must show a readable end-to-end connection from parcel to the candidate substation (line, distance, voltage label, both endpoints in frame).
+- Knockout / rejection reasons must never be ellipsized; comparison table needs a sticky candidate-name column/header.
+- Multi-voltage substations (e.g. "275000;66000") must keep every bus voltage; choose the receiving-voltage candidate from the matching band; follow regional practice (Hokkaido 187 kV, Kansai/Chubu 77 kV, 154 kV etc.) so the consultation draft voltage is consistent with the candidate named in it.
+- Generator N+1 capacity must be computed per physically placed yard, not by aggregating separate yards.
+- Scoring monotonicity: obtaining compatible zoning evidence must never worsen the verdict; show what share of the parcel has zoning data (the upland sample has ~95% without intersecting zoning data — say so).
+- Offshore / water parcels: detect (GSI elevation API returns "-----" / DEM no-data over sea) and show a clear knockout or warning instead of a normal development concept.
+- Report must stay within two A4 pages even with a long expansion plan (clamp / overflow to an appendix line); "Copied" state must reset when the draft text changes.
+- Robustness: validate bundled GeoJSON at load and show an error state instead of unmounting; one invalid saved entry must not hide or erase the others; add a React error boundary.
+- Performance: the bundled regional GeoJSON files are 1.6-12.8 MB uncompressed. Slim them at fetch/build time (keep only needed properties, round coordinates to 6 decimals, drop unused features) and/or load only the region in view, so evaluation meets the 10 s deadline on a 5 Mbps connection; known evidence must not be dropped on a slow load (show progress instead).
+- Console cleanliness (A9): ordinary hazard-layer browsing with live services logs HTTP 404 "Failed to load resource" for tiles that officially do not exist. Avoid requesting tiles known to be absent (e.g. use the bundled tile manifest / a per-layer coverage index of existing tiles at low zoom to skip requests outside coverage, and cap overzoom with source maxzoom) so normal use produces no console errors.
+- The e2e test that asserts a Content-Security-Policy response header must work against `npm run preview` (make sure vite preview really sends the headers, and also add an equivalent <meta http-equiv> CSP in index.html so static hosting is covered).
+
+Add/adjust unit tests and Playwright checks for each fix. Finish with npm run lint, npm test, npm run build, npm run test:e2e all passing; inspect fresh screenshots (docs/screens/round2-*.png). Append "Round 2 fixes" to docs/STATUS.md with each finding fixed / not fixed (reason).
+
+Rules: real data and stated assumptions only; never fabricate values; no git commit/push, no gh; do not kill processes you did not start. A preview server owned by someone else runs on port 4173 — leave it; use other ports and stop your own servers.

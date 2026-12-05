@@ -1,0 +1,199 @@
+{
+ "avg": 88.1,
+ "scores": {
+  "01-first-time-user": 92,
+  "02-visual-design": 85,
+  "03-ux-copy": 84,
+  "04-dc-domain-expert": 76,
+  "05-data-honesty": 92,
+  "06-code-quality": 89,
+  "07-security-privacy": 96,
+  "08-qa-tester": 88,
+  "09-reliability-perf": 88,
+  "10-hackathon-judge": 91
+ },
+ "findings": [
+  {
+   "severity": "major",
+   "title": "Light and Standard basemaps become grossly over-enlarged at the evaluated parcel scale",
+   "evidence": "Evaluate Inzai upland, open Map layers, then select Light or Standard without changing the camera. In reviews/round4/02-visual-design/en-basemap-pale-1280x800.png and en-basemap-standard-1440x900.png, giant raster place names and road strokes dominate the parcel and make the surrounding geography difficult to read; the 'Cartographic zoom is capped' notice does not prevent this presentation.",
+   "fix": "When selecting a cartographic basemap, constrain or reframe the camera to a readable zoom supported by the bundled raster resolution. Keep parcel-detail zoom on aerial imagery, with an explicit scale-aware switch rather than stretching low-resolution cartography underneath the test-fit.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "major",
+   "title": "Civil and Access panels cover the map legend at both required sizes",
+   "evidence": "reviews/round4/02-visual-design/en-discipline-civil-1280x800.png and en-discipline-access-1440x900.png show the expanded discipline dock over the Data hall / Power / Cooling / Setback key. supplement-observations.json records 17.375px of vertical overlap at both 1280x800 and 1440x900; src/styles.css:462 fixes the notes independently of the variable-height dock. This fails the no-breakage portion of A10.",
+   "fix": "Place the legend and discipline dock in one bottom-anchored stack with an explicit gap, or position the legend using the dock's measured height. Preserve that spacing when Civil/Access explanatory text wraps and when hazard notices are present.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "major",
+   "title": "Starting a drawing during the camera transition freezes the map without recovery feedback",
+   "evidence": "Reproduced in 3/3 fresh browser contexts without request mocking: select Inzai upland, wait for the result, immediately click Switch to 2D, click Draw parcel, add four vertices, finish and evaluate. The page throws 'this._onEaseFrame is not a function' followed by repeated 'Attempting to run(), but is already running.' errors. The result panel updates for the new parcel but the canvas retains the previous campus; subsequent Switch to 2D clicks leave camera pitch unchanged, including 18.317 degrees in attempt 1. See reviews/round4/03-ux-copy/camera-observations.json and camera-1.png; related automatic rotation callback: src/components/MapView.tsx:328–338. This prevents a reliable updated 3D presentation under A5 and fails A9.",
+   "fix": "Cancel pending automatic camera transitions when users change viewing or drawing modes, and avoid starting a new easeTo synchronously from an interrupted animation's moveend callback. Derive the toggle state from the actual camera, keep parcel/layout rendering current after interruption, and provide an actionable map-recovery message if rendering fails.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "major",
+   "title": "Severe flooding below the majority knockout can still receive Promising",
+   "evidence": "src/engine/evaluate.ts:216,225,238-250,320. In the explicitly synthetic favorable-evidence fixture in reviews/round4/04-dc-domain-expert/domain-probe.ts, replacing flood evidence with 49% official 5-10 m pixels and 51% outside-area pixels returns pass/74, no knockout and no evidence warning; see domain-results.json cases.flood49PercentFiveToTenM. createTestFit receives no flood geometry and retains 43.493489 MW. Unlike surge/tsunami, material river flooding has no Conditional gate below the majority threshold, and the layout has not demonstrated avoidance or protection of critical plant.",
+   "fix": "Retain the specified majority-depth knockout, but cap the overall verdict at Conditional for material flood exposure until a critical-equipment platform/protection or hazard-avoiding layout is demonstrated. Apply an explicit, disclosed material-overlap rule consistently across flood, surge and tsunami; do not treat the absence of a knockout as a protected development platform.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "A concave parcel receives 47.54 MW with zero internal roads",
+   "evidence": "src/engine/layout.ts:83-113,127-164. The second concave fixture in reviews/round4/04-dc-domain-expert/domain-results.json returns 47.538408 MW and zero road features. Its local-metre outer ring is [[0,0],[400,0],[400,400],[280,400],[280,100],[120,100],[120,400],[0,400],[0,0]], projected at [140.133,35.811] by domain-probe.ts. Candidate road rectangles that cross the notch are discarded, but surviving hall and plant slots are still accepted. This is not merely unverified public-road frontage: the modeled campus has no internal access network at all.",
+   "fix": "Require an internally connected road network serving each occupied module before reporting a full-plant fit. For concave sites, route roads within the usable polygon or return an explicitly unresolved layout rather than a positive accommodated IT capacity; add this U-shaped regression alongside the rectangular road-connectivity test.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "Nearly half of critical flood evidence may be unknown without blocking Promising",
+   "evidence": "src/engine/evaluate.ts:216-222,311,314-320. domain-results.json cases.flood49PercentUnknown returns pass/74 when 49% of flood samples fail and the remaining 51% are outside the published flood area. With 1% shallow-flood pixels, 50% outside and the same 49% unknown, cases.flood49PercentUnknownOnePercentWet still returns pass/74 and overall completeness 91%, identical to the fully evidenced favorable fixture's completeness. Hazard completeness separately shows 92%, but partial raster metrics do not carry knownFraction, so the overall completeness calculation counts the caution metric as entirely known.",
+   "fix": "Propagate each raster's known/total fraction into metric completeness, and distinguish observed hazard severity from evidence completeness. Keep an unresolved material fraction of an individual critical hazard Conditional unless a defensible, disclosed coverage policy establishes why it cannot affect the decision; do not let averaging across five other hazard layers conceal that gap.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "The fixed twelve-slot heuristic is mistaken for physical development impossibility",
+   "evidence": "src/engine/layout.ts:70,83-86,106; src/engine/evaluate.ts:142. domain-results.json small records a 5,327.79 m2 parcel above the default 0.5 ha minimum returning zero MW with transformerMva=5 and targetMw=1. The same probe constructs a contained, non-overlapping alternative with a 400 m2 two-storey hall, admin, road and three plant yards: 1.415896 MW rack-side IT, 26.77% occupied coverage, two required/accommodated transformers, two required/accommodated generators, and 82.83 m2 cooling demand within 100.45 m2. This only proves accommodation under the app's own assumptions, not an engineered design, but it disproves the heuristic's categorical cannot-fit conclusion.",
+   "fix": "Try fewer or unequal modules and size supporting yards to the proposed load before declaring no-fit. If the simple packer cannot find a layout, report algorithmic layout uncertainty separately from authoritative physical/legal knockouts, rather than automatically changing the site verdict to Challenging.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "The permanent unknown-capacity cap flattens the 35-point power-access ranking",
+   "evidence": "src/config.ts:4-8; src/engine/evaluate.ts:154-160,183-202. All nine observed sample evaluations score exactly 21/35 for power, including Inzai upland with a 0.71 km receiving candidate and Ishikari with an 8.18 km candidate; see observations.json. In domain-results.json cases.powerScores, moving only the electrical assets from about 0.09 km to 8.656686 km leaves power at 21 and the total at 84, despite crossing the displayed 3 km line, 5 km substation and 5 km substation-count thresholds. gridCapacity is always unknown, so its 60% worst-metric cap masks changes in the geographic metrics.",
+   "fix": "Separate permanently unavailable supply-capacity/timing evidence from the comparative geographic-access score, or give it a bounded explicit subweight rather than capping the entire category. Preserve the prominent utility-consultation warning and never infer spare capacity, while adding a regression that materially longer otherwise-identical connections actually lose geographic-access points.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "Large site relief does not affect the terrain score or positive verdict",
+   "evidence": "src/engine/evaluate.ts:128-133,269-275,320. The synthetic fiveDegreeTwentyMetreRelief case in domain-results.json has mean/max slope 5 degrees and relief 20 m, yet remains pass/84, exactly like the flat favorable fixture. Relief above 5 m sets only fit.platformWarning; the scored terrain verdict tests maxSlope alone. A roughly 20 m change across this 280 x 220 m parcel entails material platform, retaining and access-gradient work, so it should not receive the same site suitability result as level serviced land.",
+   "fix": "Include disclosed relief and grading-platform criteria in the site verdict, independently of local maximum slope. Carry material unresolved grading/access requirements into the overall Conditional decision and required-area qualification; do not invent cut/fill quantities from the DEM.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "A FAR-rejected fit still displays a full 3D campus",
+   "evidence": "src/engine/layout.ts:64-70 shares the features collection with base, populates it at lines 109-113, then returns base on the FAR/minimum-floor-area failure at line 120 without clearing geometry. The direct probe in reviews/round4/06-code-quality/observations.test.ts returned 0 MW with 17 features for a 180x140m parcel, six floors, 60% coverage and 60% FAR. In the running app, a synthetic industrial-zoning fixture with those coverage/FAR limits and a 2.5ha custom parcel showed 'Full-plant layout does not fit' and 0.0 MW alongside 12 module labels, six discipline buttons and no no-layout notice: reviews/round4/06-code-quality/far-no-fit.png and browser-observations.json.",
+   "fix": "Return a fresh empty FeatureCollection from every no-fit branch, or only attach candidate geometry after all feasibility checks succeed. Add a FAR-constrained unit regression asserting zero features and a browser regression asserting that this failure hides module labels, the discipline dock and the layout legend.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "major",
+   "title": "A6: Large valid parcels overflow to three printed pages",
+   "evidence": "At 1440x900, open a fresh page, switch to English, focus the map and press '-' once; choose Draw parcel and click map-relative coordinates (221,318), (541,318), (541,518), (221,518), then Finish parcel and Evaluate this site. The accepted parcel is 2669.99 ha and evaluates in approximately 2.5 seconds, but Report -> A4 print output contains three pages in both English and Japanese, while the document still labels its sections 01 / 02 and 02 / 02. Reproduction: reviews/round4/08-qa-tester/large-draw.mjs; measured counts: reviews/round4/08-qa-tester/huge-drawn-polygon.json; PDFs: reviews/round4/08-qa-tester/huge-drawn-en.pdf and reviews/round4/08-qa-tester/huge-drawn-ja.pdf; first-page screenshot: reviews/round4/08-qa-tester/huge-drawn-en.pdf.png.",
+   "fix": "Budget report content against the printable A4 height, compact repeated warnings and zoning descriptions, and reduce the map's height when necessary so the complete readable report remains within two pages without clipping critical evidence. Add this large-parcel case to bilingual print-pagination checks.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "major",
+   "title": "Tile-index failure triggers uncaught JavaScript exceptions, violating A9",
+   "evidence": "In Playwright, abort **/data/tile-index.json with route.abort('failed'), navigate to http://127.0.0.1:4173, select the Inzai upland sample, then remove the route and select it again; three fresh-navigation outage/recovery attempts produced 6, 7, and 7 pageerror events, including 18 instances of \"Cannot read properties of undefined (reading 'signal')\" and two reading 'bind'. These are uncaught TypeErrors, not the expected browser ERR_FAILED network messages; healthy scenarios had no console/page errors. Full stacks and attempt counts: reviews/round4/09-reliability-perf/measurements.json, final manifest-outage-repro scenario; screenshot: reviews/round4/09-reliability-perf/manifest-outage-repro-outage-1.png. The observed 'signal' stack reaches dist/assets/index-CfIzgCNP.js:18:361422; src/data.ts:103 awaits tileManifest without a failure guard, and src/components/MapView.tsx:31 awaits fetchDisplayTile directly inside the custom raster protocol.",
+   "fix": "Handle manifest/display-tile rejection at the custom protocol boundary, surface the existing tile-unavailable notification, and return the established transparent-tile fallback without letting the rejection escape into MapLibre's image queue; preserve cancellation semantics and verify the MapLibre queue error path if exceptions remain. Add an outage/recovery Playwright regression that aborts tile-index.json and asserts zero pageerror events as well as unknown evidence and successful recovery.",
+   "reviewer": "09-reliability-perf"
+  },
+  {
+   "severity": "minor",
+   "title": "別の敷地を描画中も前回の判定と配置が残り、評価対象を取り違えやすい",
+   "evidence": "reviews/round4/01-first-time-user/12-drawn-before-finish.png。印西高台を評価後、平面表示に切り替えて「敷地を描く」から4点を配置すると、描画面積は1.81haだが、地図上には元の敷地と設備配置、右側には元の6.19ha・79点・43.5MWが残る。前回結果であることを示す専用の表示はなく、「候補地を保存」「検討書」も表示されたままだった。",
+   "fix": "描画開始時に前回の設備配置を非表示または薄くし、右パネルに「新しい敷地を描画中／以下は前回の評価」と明示する。描画完了・再評価まで保存と検討書を無効化するか、前回候補地への操作であることを明記する。",
+   "reviewer": "01-first-time-user"
+  },
+  {
+   "severity": "minor",
+   "title": "外部サービスOFFでも緑の「公表データ接続」が接続中に見える",
+   "evidence": "reviews/round4/01-first-time-user/02-sample-result.png。左下の「外部の公開サービスを利用」は未チェックで「同梱データのみ：外部への送信なし」と表示される一方、ヘッダーは緑の点付き「公表データ接続」のままだった。初回表示のreviews/round4/01-first-time-user/01-landing.pngでも同じ組み合わせを確認した。",
+   "fix": "ヘッダーを実際の利用モードに連動させ、OFF時は「同梱公開データで評価」、ON時は「外部公開サービス利用ON」などと表示する。接続・鮮度を確認していない状態を接続済みのように見せない。",
+   "reviewer": "01-first-time-user"
+  },
+  {
+   "severity": "minor",
+   "title": "Summary explanations crowd the evidence categories out of the initial result view",
+   "evidence": "reviews/round4/02-visual-design/en-upland-1280x800.png and ja-inzai-upland-1440x900.png: completeness plus two hazard-coverage rows, capacity definitions and the equipment-capacity caveat consume most of the area below the tabs. At 1280x800 no category card is visible initially; even at 1440x900 the first category only begins near the fixed action footer. Much of the explanatory copy is 11px.",
+   "fix": "Keep the capacity number, concise supply-capacity disclaimer and one coverage summary visible, then put the glossary and detailed coverage definitions behind a clearly labeled disclosure. Use the recovered space for the first evidence category and raise explanatory body text to a more comfortable reading size.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "The assumptions editor prioritizes a large tutorial over the editable assumptions",
+   "evidence": "reviews/round4/02-visual-design/en-assumptions-result-1280x800.png: the density-scenario card occupies roughly y179-439, followed by another rack-preset row; only rack power and floor count are fully visible before the sticky footer. PUE and coverage start at the bottom, while many remaining assumptions require several screens of scrolling, documented in en-assumptions-complete-1 through -4-1280x800.png.",
+   "fix": "Reduce the density scenario to a compact live-capacity strip with an expandable explanation. Group the editor into labeled Rack/building, Electrical/cooling and Site constraints sections, prioritizing rack power, floors, PUE and coverage in the first viewport.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "Comparison prose inherits tiny monospaced typography intended for numbers",
+   "evidence": "reviews/round4/02-visual-design/en-comparison-details-1-1280x800.png shows the zoning/coverage explanation wrapping into several small, widely spaced monospaced lines, unlike the surrounding sans-serif UI. src/styles.css:360 applies the monospace family to every comparison data cell; its explanatory small text remains 11px.",
+   "fix": "Use the normal sans-serif body face at 12-13px for comparison descriptions, caveats and unknown-data explanations. Apply tabular monospace styling only to numeric values and units, keeping the score and key capacity rows visually dominant.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "Method explanations and drawing counts are not fully localized",
+   "evidence": "In Japanese, expanding 光回線・冗長ルート shows '通信は常にunknown、配点5の中立値2.5点。', and スコアの考え方・配点 starts with '項目 pass=1 / caution=0.6 / fail=0 / unknown=0.5' despite the visible Japanese status vocabulary. See reviews/round4/03-ux-copy/japanese-scoring.png and src/engine/evaluate.ts:307,325. The English drawing state displays '0 Vertex' and '4 Vertex', captured in drawing-en.png and edge-observations.json. These are small but observable A8 wording gaps.",
+   "fix": "Use the existing localized status names consistently in Japanese explanations, for example '良好=1／要確認=0.6／懸念=0／不明=0.5' and '通信は未確認のため、中立値の2.5点として扱います'. Give the English count its own localized plural form, such as '4 vertices', rather than reusing the singular coordinate-field label.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "Reloading a saved English workflow unexpectedly switches the interface back to Japanese",
+   "evidence": "Switch to English, evaluate and save a candidate, then reload to check persistence: saved candidates remain, but the interface returns to Japanese and the comparison dialog opens in Japanese. Confirmed in both observations.json and copy-observations.json; screenshot: reviews/round4/03-ux-copy/language-reset.png. Language initializes unconditionally to Japanese in src/App.tsx:25.",
+   "fix": "Persist the selected interface language separately from candidate data and restore it on reload, retaining Japanese as the default only when no language preference has been set.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "Generator N+1 is a steady-state count, not a verified emergency-power scheme",
+   "evidence": "src/config.ts:23-29,41,50-53; src/engine/layout.ts:124-133,148-162; reviews/round4/04-dc-domain-expert/observations.json fitText. The default Inzai scenario reports 20 x 3 MW generators for 56.542 MW peak demand. That integer arithmetic is correct, and the UI appropriately says concept/vendor confirmation required, but the assumptions contain no fuel-autonomy/consumption/tank allowance, UPS ride-through, generator alternator MVA or load-step/start-up condition. The 100 m2/unit envelope therefore cannot establish emergency operation or the Japanese bulk-fuel hazardous-material facility arrangements.",
+   "fix": "Label this explicitly as component-count N+1 at assumed steady load and list fuel autonomy/storage, UPS/transient performance and applicable 消防法 hazardous-material approvals as unresolved. If emergency operating hours are claimed later, introduce explicit fuel and alternator/transient assumptions and reserve the resulting tank, delivery and safety space rather than presenting the count alone as backup feasibility.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "minor",
+   "title": "Each cooling yard displays the entire site's MW rather than its allocated share",
+   "evidence": "src/components/MapView.tsx:98-115, especially line 106, formats result.fit.supplyKw / 1000 for every cooling module, while src/engine/layout.ts:133 sizes cooling against the combined yard area. Reproduced on http://127.0.0.1:4173: select the Inzai upland sample, switch to English, open Assumptions, set Hall module allocation to 20%, and inspect Cooling 1 and Cooling 2. Both have the accessible label/title 'Cooling · 28.2 MW', although the entire site's receiving load is only 28.1927243 MW; the repeated per-yard figure can be read as 56.4 MW of cooling. Evidence: reviews/round4/05-data-honesty/edge-observations.json and reviews/round4/05-data-honesty/cooling-yard-label.png.",
+   "fix": "Either allocate the assumed cooling load among yards in proportion to their usable area and label it as an estimated per-yard load, or explicitly label the repeated figure 'Whole-site cooling load (shared across all yards)' in both languages and accessible text. Do not present the whole-site figure as an individual module's capacity.",
+   "reviewer": "05-data-honesty"
+  },
+  {
+   "severity": "minor",
+   "title": "The saved-site type guard accepts malformed warning text that breaks comparison",
+   "evidence": "src/storage.ts:54-76 validates fit.reason but omits fit.platformWarning, which src/components/Comparison.tsx:15 renders directly. After saving a candidate, replacing its evaluation.fit.platformWarning in sitecheck:shortlist:v1 with {\"en\":{\"invalid\":true},\"ja\":{\"invalid\":true}}, and reloading, the entry was accepted without a storage warning; opening Compare produced the recovery dialog instead of a table and logged minified React error #31. Reproduced by reviews/round4/06-code-quality/browser-probes.mjs; evidence: browser-observations.json and malformed-platform-warning.png in the same directory.",
+   "fix": "Validate optional fit.platformWarning with isText before narrowing persisted input to SavedSite, so readSaved can reject that entry and salvage its valid neighbors. Extend storage and comparison regression coverage with this malformed optional field and assert that valid candidates remain comparable without a React console error.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "minor",
+   "title": "Restore defaults does not clear invalid assumption drafts",
+   "evidence": "Load Inzai upland -> Assumptions -> enter 0 for Rack power and clear Peak sizing PUE -> Restore defaults. Rack power remains 0 and PUE remains blank, both with aria-invalid=true, although saving the candidate confirms the actual applied values are 10 kW and 1.3. Closing and reopening the editor restores the correct display. Screenshot: reviews/round4/08-qa-tester/restore-invalid-drafts.png; reproduction results: reviews/round4/08-qa-tester/followup.json, reset-invalid-drafts. In src/components/Assumptions.tsx:9-11, draft/validation state resets only when the committed numeric value changes, which does not happen when that value was already the default.",
+   "fix": "Explicitly reset every NumberField draft and validation state on Restore defaults, even when its committed value is unchanged, for example through a reset revision passed to the fields. Cover invalid inputs followed by restoring already-applied defaults.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "minor",
+   "title": "Failed tile-index requests are retried repeatedly without backoff",
+   "evidence": "The same three outage/recovery attempts generated 40, 40, and 45 failed requests to the identical /data/tile-index.json URL before recovery, despite only loading the page and selecting one sample; a separate held-outage run generated 76 failed manifest requests in 4.96 s. Counts and request timestamps are recorded in reviews/round4/09-reliability-perf/measurements.json under manifest-outage-repro. src/data.ts:34-44 memoizes the request but immediately clears manifestPromise after rejection, allowing subsequent tile consumers to start another request during the same outage.",
+   "fix": "Share a failed-manifest state for a bounded cooldown and apply capped retry/backoff instead of restarting the fetch for every subsequent tile consumer; expose an explicit retry or reset the cooldown when connectivity is restored. Assert a bounded manifest request count in the same outage regression.",
+   "reviewer": "09-reliability-perf"
+  },
+  {
+   "severity": "minor",
+   "title": "The obvious AI presets do not deliver a visible capacity-change beat",
+   "evidence": "At http://127.0.0.1:4173, select English → Inzai upland → Assumptions: default 10 kW/2 floors shows 43.5 MW; AI 30 kW, AI 60 kW, and then 4 floors all still show 43.5 MW. The plant-cap explanation is present and honest, and the separate 1 kW baseline does work: I observed 6.5 → 43.5 MW after increasing density/floors, so A5 is functional rather than a failed calculation. See reviews/round4/10-hackathon-judge/followup.json (presets), observations.json (initialMw/changedMw), and 16-default-assumptions.png / 17-ai60-four-floors.png in that directory.",
+   "fix": "Show rack-side potential and plant-capped IT together in the existing live scenario panel, including their before/after values and the binding limit, so selecting 30/60 kW visibly demonstrates a calculation even when delivered IT remains capped. Preserve the honest plant cap and use the existing 1 → 10 kW scenario for the headline MW-change demonstration.",
+   "reviewer": "10-hackathon-judge"
+  },
+  {
+   "severity": "minor",
+   "title": "A10: unchecked layer switches fail non-text contrast",
+   "evidence": "English → Map layers → focus the unchecked Flood · maximum switch: the off track is rgb(197,208,208) against the sidebar rgb(250,252,252), only 1.53:1; the white thumb against that track is 1.58:1, both below 3:1. These computed colors are recorded in reviews/round4/10-hackathon-judge/followup.json (offSwitchStyles); screenshot: reviews/round4/10-hackathon-judge/19-layer-toggle-focus.png; styling: src/styles.css:106-107. Space successfully toggled the layer and the row had a visible focus outline, so this finding concerns contrast, not keyboard reachability.",
+   "fix": "Darken the unchecked track or give its boundary and thumb a sufficiently contrasting outline so the visible control/state achieves at least 3:1 against adjacent colors; retain the existing keyboard focus treatment.",
+   "reviewer": "10-hackathon-judge"
+  }
+ ]
+}

@@ -1,0 +1,61 @@
+{
+  "reviewer": "04-dc-domain-expert",
+  "score": 76,
+  "summary": "IT demand/MVA conversions, regional voltage candidates and arithmetic N+1 counts are consistent, but I would not ship this demo yet. Reproduced defects include a Promising verdict with 49% of the site in 5-10 m flooding, positive capacity without internal roads, and false small-site rejection. A9/A10 remain partly assessed: 95 unit tests, lint, isolated type-check/bundling and browser smoke checks passed, but I did not run the full configured Playwright suite, which writes into protected paths, or a complete contrast audit.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Severe flooding below the majority knockout can still receive Promising",
+      "evidence": "src/engine/evaluate.ts:216,225,238-250,320. In the explicitly synthetic favorable-evidence fixture in reviews/round4/04-dc-domain-expert/domain-probe.ts, replacing flood evidence with 49% official 5-10 m pixels and 51% outside-area pixels returns pass/74, no knockout and no evidence warning; see domain-results.json cases.flood49PercentFiveToTenM. createTestFit receives no flood geometry and retains 43.493489 MW. Unlike surge/tsunami, material river flooding has no Conditional gate below the majority threshold, and the layout has not demonstrated avoidance or protection of critical plant.",
+      "fix": "Retain the specified majority-depth knockout, but cap the overall verdict at Conditional for material flood exposure until a critical-equipment platform/protection or hazard-avoiding layout is demonstrated. Apply an explicit, disclosed material-overlap rule consistently across flood, surge and tsunami; do not treat the absence of a knockout as a protected development platform."
+    },
+    {
+      "severity": "major",
+      "title": "A concave parcel receives 47.54 MW with zero internal roads",
+      "evidence": "src/engine/layout.ts:83-113,127-164. The second concave fixture in reviews/round4/04-dc-domain-expert/domain-results.json returns 47.538408 MW and zero road features. Its local-metre outer ring is [[0,0],[400,0],[400,400],[280,400],[280,100],[120,100],[120,400],[0,400],[0,0]], projected at [140.133,35.811] by domain-probe.ts. Candidate road rectangles that cross the notch are discarded, but surviving hall and plant slots are still accepted. This is not merely unverified public-road frontage: the modeled campus has no internal access network at all.",
+      "fix": "Require an internally connected road network serving each occupied module before reporting a full-plant fit. For concave sites, route roads within the usable polygon or return an explicitly unresolved layout rather than a positive accommodated IT capacity; add this U-shaped regression alongside the rectangular road-connectivity test."
+    },
+    {
+      "severity": "major",
+      "title": "Nearly half of critical flood evidence may be unknown without blocking Promising",
+      "evidence": "src/engine/evaluate.ts:216-222,311,314-320. domain-results.json cases.flood49PercentUnknown returns pass/74 when 49% of flood samples fail and the remaining 51% are outside the published flood area. With 1% shallow-flood pixels, 50% outside and the same 49% unknown, cases.flood49PercentUnknownOnePercentWet still returns pass/74 and overall completeness 91%, identical to the fully evidenced favorable fixture's completeness. Hazard completeness separately shows 92%, but partial raster metrics do not carry knownFraction, so the overall completeness calculation counts the caution metric as entirely known.",
+      "fix": "Propagate each raster's known/total fraction into metric completeness, and distinguish observed hazard severity from evidence completeness. Keep an unresolved material fraction of an individual critical hazard Conditional unless a defensible, disclosed coverage policy establishes why it cannot affect the decision; do not let averaging across five other hazard layers conceal that gap."
+    },
+    {
+      "severity": "major",
+      "title": "The fixed twelve-slot heuristic is mistaken for physical development impossibility",
+      "evidence": "src/engine/layout.ts:70,83-86,106; src/engine/evaluate.ts:142. domain-results.json small records a 5,327.79 m2 parcel above the default 0.5 ha minimum returning zero MW with transformerMva=5 and targetMw=1. The same probe constructs a contained, non-overlapping alternative with a 400 m2 two-storey hall, admin, road and three plant yards: 1.415896 MW rack-side IT, 26.77% occupied coverage, two required/accommodated transformers, two required/accommodated generators, and 82.83 m2 cooling demand within 100.45 m2. This only proves accommodation under the app's own assumptions, not an engineered design, but it disproves the heuristic's categorical cannot-fit conclusion.",
+      "fix": "Try fewer or unequal modules and size supporting yards to the proposed load before declaring no-fit. If the simple packer cannot find a layout, report algorithmic layout uncertainty separately from authoritative physical/legal knockouts, rather than automatically changing the site verdict to Challenging."
+    },
+    {
+      "severity": "major",
+      "title": "The permanent unknown-capacity cap flattens the 35-point power-access ranking",
+      "evidence": "src/config.ts:4-8; src/engine/evaluate.ts:154-160,183-202. All nine observed sample evaluations score exactly 21/35 for power, including Inzai upland with a 0.71 km receiving candidate and Ishikari with an 8.18 km candidate; see observations.json. In domain-results.json cases.powerScores, moving only the electrical assets from about 0.09 km to 8.656686 km leaves power at 21 and the total at 84, despite crossing the displayed 3 km line, 5 km substation and 5 km substation-count thresholds. gridCapacity is always unknown, so its 60% worst-metric cap masks changes in the geographic metrics.",
+      "fix": "Separate permanently unavailable supply-capacity/timing evidence from the comparative geographic-access score, or give it a bounded explicit subweight rather than capping the entire category. Preserve the prominent utility-consultation warning and never infer spare capacity, while adding a regression that materially longer otherwise-identical connections actually lose geographic-access points."
+    },
+    {
+      "severity": "major",
+      "title": "Large site relief does not affect the terrain score or positive verdict",
+      "evidence": "src/engine/evaluate.ts:128-133,269-275,320. The synthetic fiveDegreeTwentyMetreRelief case in domain-results.json has mean/max slope 5 degrees and relief 20 m, yet remains pass/84, exactly like the flat favorable fixture. Relief above 5 m sets only fit.platformWarning; the scored terrain verdict tests maxSlope alone. A roughly 20 m change across this 280 x 220 m parcel entails material platform, retaining and access-gradient work, so it should not receive the same site suitability result as level serviced land.",
+      "fix": "Include disclosed relief and grading-platform criteria in the site verdict, independently of local maximum slope. Carry material unresolved grading/access requirements into the overall Conditional decision and required-area qualification; do not invent cut/fill quantities from the DEM."
+    },
+    {
+      "severity": "minor",
+      "title": "Generator N+1 is a steady-state count, not a verified emergency-power scheme",
+      "evidence": "src/config.ts:23-29,41,50-53; src/engine/layout.ts:124-133,148-162; reviews/round4/04-dc-domain-expert/observations.json fitText. The default Inzai scenario reports 20 x 3 MW generators for 56.542 MW peak demand. That integer arithmetic is correct, and the UI appropriately says concept/vendor confirmation required, but the assumptions contain no fuel-autonomy/consumption/tank allowance, UPS ride-through, generator alternator MVA or load-step/start-up condition. The 100 m2/unit envelope therefore cannot establish emergency operation or the Japanese bulk-fuel hazardous-material facility arrangements.",
+      "fix": "Label this explicitly as component-count N+1 at assumed steady load and list fuel autonomy/storage, UPS/transient performance and applicable 消防法 hazardous-material approvals as unresolved. If emergency operating hours are claimed later, introduce explicit fuel and alternator/transient assumptions and reserve the resulting tank, delivery and safety space rather than presenting the count alone as backup feasibility."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4",
+    "A6",
+    "A7",
+    "A8"
+  ],
+  "failed_criteria": [
+    "A3",
+    "A5"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "reviewer": "10-hackathon-judge",
+  "score": 91,
+  "summary": "I would ship this for the demo: value is apparent inside 30 seconds, sample results take about 2.2–2.7 seconds, and the engaging aerial 3D/flood reveal credibly changes Inzai from Promising/79 to Challenging/59 with a majority ≥3 m flood blocker and explicit utility unknowns. The single highest-impact improvement is to show live rack-side potential beside plant-capped capacity, making the default AI presets visibly informative instead of leaving the headline at 43.5 MW. Keyboard-only sampling, drawing, layer toggling and dialog dismissal worked at the required desktop sizes, but off-state switches lack sufficient contrast; A9 remains unassessed in full because I did not rebuild or run the complete repository Playwright suite.",
+  "findings": [
+    {
+      "severity": "minor",
+      "title": "The obvious AI presets do not deliver a visible capacity-change beat",
+      "evidence": "At http://127.0.0.1:4173, select English → Inzai upland → Assumptions: default 10 kW/2 floors shows 43.5 MW; AI 30 kW, AI 60 kW, and then 4 floors all still show 43.5 MW. The plant-cap explanation is present and honest, and the separate 1 kW baseline does work: I observed 6.5 → 43.5 MW after increasing density/floors, so A5 is functional rather than a failed calculation. See reviews/round4/10-hackathon-judge/followup.json (presets), observations.json (initialMw/changedMw), and 16-default-assumptions.png / 17-ai60-four-floors.png in that directory.",
+      "fix": "Show rack-side potential and plant-capped IT together in the existing live scenario panel, including their before/after values and the binding limit, so selecting 30/60 kW visibly demonstrates a calculation even when delivered IT remains capped. Preserve the honest plant cap and use the existing 1 → 10 kW scenario for the headline MW-change demonstration."
+    },
+    {
+      "severity": "minor",
+      "title": "A10: unchecked layer switches fail non-text contrast",
+      "evidence": "English → Map layers → focus the unchecked Flood · maximum switch: the off track is rgb(197,208,208) against the sidebar rgb(250,252,252), only 1.53:1; the white thumb against that track is 1.58:1, both below 3:1. These computed colors are recorded in reviews/round4/10-hackathon-judge/followup.json (offSwitchStyles); screenshot: reviews/round4/10-hackathon-judge/19-layer-toggle-focus.png; styling: src/styles.css:106-107. Space successfully toggled the layer and the row had a visible focus outline, so this finding concerns contrast, not keyboard reachability.",
+      "fix": "Darken the unchecked track or give its boundary and thumb a sufficiently contrasting outline so the visible control/state achieves at least 3:1 against adjacent colors; retain the existing keyboard focus treatment."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8"
+  ],
+  "failed_criteria": [
+    "A10"
+  ]
+}

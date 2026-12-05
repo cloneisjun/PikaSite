@@ -1,0 +1,49 @@
+{
+  "reviewer": "02-visual-design",
+  "score": 85,
+  "summary": "At both requested viewport sizes, the restrained navy/teal palette, consistent controls, clear verdict colors, tabular figures and site-specific 3D presentation look like a credible professional GIS product rather than a template. I would not ship the demo unchanged because cartographic basemaps become illegible at parcel zoom, the discipline dock obscures its legend, and explanatory content competes with the working information. A3 and A9 remain unverified in full: source drill-downs and clean normal-session console logs were observed, but this review did not audit every calculation or rerun build/unit/e2e suites.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Light and Standard basemaps become grossly over-enlarged at the evaluated parcel scale",
+      "evidence": "Evaluate Inzai upland, open Map layers, then select Light or Standard without changing the camera. In reviews/round4/02-visual-design/en-basemap-pale-1280x800.png and en-basemap-standard-1440x900.png, giant raster place names and road strokes dominate the parcel and make the surrounding geography difficult to read; the 'Cartographic zoom is capped' notice does not prevent this presentation.",
+      "fix": "When selecting a cartographic basemap, constrain or reframe the camera to a readable zoom supported by the bundled raster resolution. Keep parcel-detail zoom on aerial imagery, with an explicit scale-aware switch rather than stretching low-resolution cartography underneath the test-fit."
+    },
+    {
+      "severity": "major",
+      "title": "Civil and Access panels cover the map legend at both required sizes",
+      "evidence": "reviews/round4/02-visual-design/en-discipline-civil-1280x800.png and en-discipline-access-1440x900.png show the expanded discipline dock over the Data hall / Power / Cooling / Setback key. supplement-observations.json records 17.375px of vertical overlap at both 1280x800 and 1440x900; src/styles.css:462 fixes the notes independently of the variable-height dock. This fails the no-breakage portion of A10.",
+      "fix": "Place the legend and discipline dock in one bottom-anchored stack with an explicit gap, or position the legend using the dock's measured height. Preserve that spacing when Civil/Access explanatory text wraps and when hazard notices are present."
+    },
+    {
+      "severity": "minor",
+      "title": "Summary explanations crowd the evidence categories out of the initial result view",
+      "evidence": "reviews/round4/02-visual-design/en-upland-1280x800.png and ja-inzai-upland-1440x900.png: completeness plus two hazard-coverage rows, capacity definitions and the equipment-capacity caveat consume most of the area below the tabs. At 1280x800 no category card is visible initially; even at 1440x900 the first category only begins near the fixed action footer. Much of the explanatory copy is 11px.",
+      "fix": "Keep the capacity number, concise supply-capacity disclaimer and one coverage summary visible, then put the glossary and detailed coverage definitions behind a clearly labeled disclosure. Use the recovered space for the first evidence category and raise explanatory body text to a more comfortable reading size."
+    },
+    {
+      "severity": "minor",
+      "title": "The assumptions editor prioritizes a large tutorial over the editable assumptions",
+      "evidence": "reviews/round4/02-visual-design/en-assumptions-result-1280x800.png: the density-scenario card occupies roughly y179-439, followed by another rack-preset row; only rack power and floor count are fully visible before the sticky footer. PUE and coverage start at the bottom, while many remaining assumptions require several screens of scrolling, documented in en-assumptions-complete-1 through -4-1280x800.png.",
+      "fix": "Reduce the density scenario to a compact live-capacity strip with an expandable explanation. Group the editor into labeled Rack/building, Electrical/cooling and Site constraints sections, prioritizing rack power, floors, PUE and coverage in the first viewport."
+    },
+    {
+      "severity": "minor",
+      "title": "Comparison prose inherits tiny monospaced typography intended for numbers",
+      "evidence": "reviews/round4/02-visual-design/en-comparison-details-1-1280x800.png shows the zoning/coverage explanation wrapping into several small, widely spaced monospaced lines, unlike the surrounding sans-serif UI. src/styles.css:360 applies the monospace family to every comparison data cell; its explanatory small text remains 11px.",
+      "fix": "Use the normal sans-serif body face at 12-13px for comparison descriptions, caveats and unknown-data explanations. Apply tabular monospace styling only to numeric values and units, keeping the score and key capacity rows visually dominant."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8"
+  ],
+  "failed_criteria": [
+    "A10"
+  ]
+}

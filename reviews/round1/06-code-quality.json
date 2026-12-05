@@ -1,0 +1,69 @@
+{
+  "reviewer": "06-code-quality",
+  "score": 78,
+  "summary": "The production build, all 14 Vitest tests, and all 14 existing Playwright cases passed against the supplied server at both target resolutions; focused ESLint and TypeScript unused-symbol checks passed, although npm run lint failed on 12 undefined-Audit errors in another reviewer's scratch scripts under reviews/round1/05-data-honesty. The separation of pure geometry/evaluation functions, typed bilingual metrics, configurable assumptions, and reusable presentation is sound, with no unused TypeScript symbols detected, but new regions require coordinated sample/power/zoning changes and new criteria can disappear from the report's positional metric slices. I would not yet ship the demo because rapid reevaluation can turn the flooded riverside sample into Promising, an impossible test-fit can also be Promising, and insufficient saved-data validation can blank the application.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Cancelling a shared tile request removes flood evidence from the next evaluation",
+      "evidence": "src/data.ts:35-58,63-85 shares in-flight tile promises by tile key while binding their fetch to one caller's AbortSignal; src/App.tsx:70-80 aborts that caller on reevaluation. In reviews/round1/06-code-quality/cancellation.mjs, delaying real bundled flood responses by 1200ms and selecting inzai-river twice produced Promising, 75 points, Flood Unknown; selecting the same sample again after requests settled produced Challenging, 73 points, and the actual 3-5m flood classes. No response data was changed. See cancellation.json, cancelled-river.png and retried-river.png in that directory; this fails A4 during an ordinary rapid repeat selection despite the happy-path test passing.",
+      "fix": "Separate shared tile-request lifetime from an individual evaluation's cancellation, for example by caching completed successful data and isolating per-consumer cancellation, and retry aborted reads for the current evaluation rather than reusing the cancelled promise. Add a browser regression with delayed flood responses and repeated sample selection that must retain the flood knockout."
+    },
+    {
+      "severity": "major",
+      "title": "A zero-capacity, unplaceable concept still receives a Promising verdict",
+      "evidence": "src/engine/layout.ts:42-47,79 returns a zero-MW fit with a reason when equipment cannot fit, but src/engine/evaluate.ts:210-215 ignores that result when choosing the overall verdict. Reproduction: evaluate Inzai upland, switch to 2D, place a 0.6ha rectangle at the center, then evaluate; the app displays Promising / 75 with 0.0MW, while Test-fit says The required equipment cannot fit inside the setback. The report repeats Promising and zero equipment without including fit.reason (src/components/Report.tsx:43-69). Evidence: reviews/round1/06-code-quality/probes.json and small-parcel-summary.png, small-parcel-fit.png, small-parcel-report.png.",
+      "fix": "Propagate a no-fit result into a visible overall constraint so a parcel with no usable concept cannot be presented as unqualified Promising; include the actual no-fit reason in the overview and printed report. Add an evaluation-level regression for a parcel above the minimum-area threshold that cannot fit the required equipment."
+    },
+    {
+      "severity": "major",
+      "title": "The SavedSite type guard accepts data that crashes comparison",
+      "evidence": "src/storage.ts:7-16 checks that evaluation.fit is an object but not its numeric members, then asserts the complete SavedSite type; src/components/Comparison.tsx:12 calls fit.itMw.toFixed without a guard. Saving a valid candidate, deleting only evaluation.fit.itMw from its sitecheck:shortlist:v1 localStorage entry, reloading, and opening Compare sites produces Cannot read properties of undefined (reading 'toFixed') and an empty body, with no storage warning. Evidence: reviews/round1/06-code-quality/probe.mjs, probes.json and malformed-storage.png. There is no storage regression test in the existing test suites.",
+      "fix": "Validate every persisted field required by comparison, reopening and rendering, including finite fit numbers and nested category data, before narrowing unknown to SavedSite. Reject or migrate invalid entries with the existing storage warning and add malformed/older-schema persistence tests; add a recoverable rendering boundary so one bad entry cannot blank the workspace."
+    },
+    {
+      "severity": "minor",
+      "title": "A persistent save toast covers the next parcel's Evaluate action",
+      "evidence": "src/styles.css:155 and 299 place the site-ready chip and fixed toast over the same bottom-center area; src/App.tsx:65-69,96-100 does not clear the saved notification when placing a new rectangle. At 1440x900, saving Inzai upland and then placing a rectangle leaves the success toast intercepting Evaluate this site; an ordinary Playwright click retried for 30 seconds until timeout. document.elementFromPoint at the button center identifies div.toast.success. Evidence: reviews/round1/06-code-quality/probes.json and save-toast-overlap.png.",
+      "fix": "Move notifications outside the parcel-action area, dismiss success notices on parcel changes, or make noninteractive toast surfaces pointer-transparent while retaining an operable dismiss button. Add a save-then-create-and-evaluate interaction test without force-clicking or manually dismissing the toast."
+    },
+    {
+      "severity": "minor",
+      "title": "Automatic 3D presentation incorrectly depends on finding a substation",
+      "evidence": "src/components/MapView.tsx:159-172 returns when nearest66 is absent before executing the evaluation pitch animation. With /data/inzai.geojson returning HTTP 503, the upland evaluation still generates a 67.2MW concept but stays flat with the toggle labeled 3D; successful power loading automatically tilts it and labels the toggle 2D. See reviews/round1/06-code-quality/cancellation.json and power-failure-flat.png. The existing unavailable-data browser test does not check the 3D result.",
+      "fix": "Handle connection-line/marker availability separately from evaluation-driven camera and layout updates, allowing 3D massing even when power evidence is unknown. Extend the existing unavailable-data test to assert the automatic 3D state."
+    },
+    {
+      "severity": "minor",
+      "title": "Reports silently omit criteria according to their array position",
+      "evidence": "src/components/Report.tsx:46 renders only the first three hazard metrics and first two metrics in every other category. Current terrain/slope, all three landslide detail rows, and several power criteria are therefore omitted from the report results table; any new criterion appended to an existing category will appear in the evidence panel (src/components/EvaluationPanel.tsx:84-86) and affect scoring but disappear from this table. Existing A6 browser tests check PDF page count and clipboard behavior, not criterion coverage.",
+      "fix": "Replace positional slicing with an explicit, typed report policy that includes all decision-relevant constraints and their reasons in a compact two-page presentation. Add a report-content regression for terrain, landslide risk, and an appended criterion so criterion additions cannot silently lose their explanation."
+    },
+    {
+      "severity": "minor",
+      "title": "New-region support requires multiple registries and is skipped by the browser-test allowlist",
+      "evidence": "Sample parcels live in public/data/samples.json, power boxes in scripts/regions.mjs:1-7, and zoning prefecture/city/sample mappings in scripts/fetch-zoning.mjs:7-15. The runtime sample list is generated from SAMPLES, but tests/sitecheck.spec.ts:168-175 only exercises a hard-coded list of six IDs, so adding a sample does not automatically add region coverage. scripts/fetch-tiles.mjs:20-24 also uses a fixed geographic window instead of the sample width/height when selecting evaluation tiles.",
+      "fix": "Document the sample/power/zoning/tile checklist for adding a region, derive tile coverage from the actual sample polygon, and make the region smoke test iterate the sample registry rather than an ID allowlist. Keep acquisition metadata linked by region ID so missing power or zoning configuration is detected explicitly."
+    },
+    {
+      "severity": "minor",
+      "title": "Map controls bypass the Japanese/English UI dictionary",
+      "evidence": "src/components/MapView.tsx:66-79 creates MapLibre without localized control strings and src/components/MapView.tsx:108 hard-codes SiteCheck map. In the default Japanese interface, the live zoom and compass buttons retain English aria-label/title values Zoom in, Zoom out, and Drag to rotate map, click to reset north, recorded in reviews/round1/06-code-quality/cancellation.json. The existing A8 test checks the html lang attribute and selected content, not these controls.",
+      "fix": "Provide MapLibre locale strings from the bilingual dictionary and update accessible control/canvas labels when the language changes. Assert Japanese and English names for the map controls in the language-switching browser test."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A6",
+    "A7"
+  ],
+  "failed_criteria": [
+    "A4",
+    "A5",
+    "A8",
+    "A9",
+    "A10"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "reviewer": "05-data-honesty",
+  "score": 95,
+  "summary": "Across all nine sample parcels, the audited distances, counts, flood coverage, scores and plant-capped capacities traced to bundled public data or explicit design assumptions, with no fabricated or materially misleading value observed. The depth palette matched the official legend, sampled flood and DEM PNGs matched live official files byte-for-byte, and the signed DEM decoder and OSM multi-voltage parsing were correct. Missing hazard and DEM evidence, grid capacity, energization timing and fiber remained explicitly unknown, while Inzai upland scored 93/Promising and riverside scored 68/Challenging with 87.6% of sampled pixels in flood depths of at least 3m.",
+  "findings": [],
+  "passed_criteria": ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8"],
+  "failed_criteria": []
+}

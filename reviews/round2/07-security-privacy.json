@@ -1,0 +1,15 @@
+{
+  "reviewer": "07-security-privacy",
+  "score": 94,
+  "summary": "npm audit reported zero vulnerabilities, all 48 unit tests passed, and live Playwright checks found no executable geocoder/OSM injection or escaping of the OSM link hostname. Observed protections included plaintext clipboard output, explicit reverse-geocoding and Overpass actions, and a persistent external-service opt-out; saved candidates and evaluations contain precise site geometry in localStorage, while enabled public services receive the location-derived requests disclosed in the UI. Sample evaluation and three-candidate reload persistence passed, but the reviewed HTTP response lacked the configured CSP and Referrer-Policy headers; unlisted acceptance criteria were not certified by this security review.",
+  "findings": [
+    {
+      "severity": "minor",
+      "title": "Configured security headers are absent from the running app",
+      "evidence": "At the supplied running URL, `curl -sSI http://127.0.0.1:4173` returned HTTP 200 with Vary, Content-Type, Cache-Control, Etag, Date, Connection and Keep-Alive headers, but neither Content-Security-Policy nor Referrer-Policy. vite.config.ts defines both under preview.headers, so their presence in source does not establish protection on the reviewed server. No working XSS or referrer-based site-coordinate disclosure was demonstrated.",
+      "fix": "Ensure the server serving the demo/build actually applies the existing CSP and Referrer-Policy: no-referrer headers to HTML responses, including the production host rather than relying solely on Vite preview configuration; verify them against the final served URL."
+    }
+  ],
+  "passed_criteria": ["A1", "A7"],
+  "failed_criteria": []
+}

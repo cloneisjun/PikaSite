@@ -1,0 +1,14 @@
+{
+  "reviewer": "07-security-privacy",
+  "score": 96,
+  "summary": "Ship for the demo from the security/privacy perspective: npm audit reported zero vulnerabilities, all 95 unit tests passed, and the running preview delivered a restrictive CSP and no-referrer policy. The browser checks recorded no external requests or console errors during bundled sample/drawn-site evaluation, saving, reloading, reporting and copying; mocked geocoder and OSM HTML remained literal text, opted-in search/reverse lookup used fixed HTTPS endpoints without Referer, and confirmed deletion removed precise-coordinate shortlist/recovery records while preserving unrelated storage. Evidence is in reviews/round4/07-security-privacy/browser-evidence.json and check.mjs, with an English two-page PDF and screenshots alongside them; localStorage intentionally retains unencrypted site polygons, assumptions and evaluations until deletion, external responses were mocked rather than a live-provider availability test, and A3/A5/A8/A9/A10 were not fully certified because comprehensive provenance/layout/localization/accessibility checks and a fresh build/full Playwright suite were outside this focused review.",
+  "findings": [],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4",
+    "A6",
+    "A7"
+  ],
+  "failed_criteria": []
+}

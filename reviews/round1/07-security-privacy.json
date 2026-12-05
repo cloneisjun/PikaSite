@@ -1,0 +1,31 @@
+{
+  "reviewer": "07-security-privacy",
+  "score": 88,
+  "summary": "The principal risk is undisclosed candidate-location disclosure, with additional defense-in-depth and development-dependency issues rather than a demonstrated XSS exploit. Geocoder, OSM and saved-name payloads remained inert, search parameters were correctly encoded, and the expected localStorage shortlist retained complete site geometry, assumptions and evaluations without an observed shortlist-upload request. A1, A4 and A7 passed the scoped browser checks and all 14 unit tests passed, but the other acceptance criteria, a fresh build and the complete Playwright suite were not certified; all external browser requests were intercepted and synthetic external responses were used.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Selecting a parcel and opening its report automatically disclose location to external providers without an in-app privacy notice",
+      "evidence": "src/App.tsx:96-106 calls loadPower immediately on a normal map/rectangle click, before Evaluate; src/data.ts:170-173 constructs an Overpass GET query with a bounding box centered on the precise parcel centroid. In reviews/round1/07-security-privacy/browser-evidence.json, checks.outsideBeforeEvaluate records an attempted overpass-api.de request centered on the synthetic location 136.9,35.1 while resultCount is 0. src/components/Report.tsx:19-24 also reverse-geocodes on report mount: opening Report, before choosing Utility draft, attempted https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=35.811&lon=140.133. No privacy notice or lookup confirmation appeared in these flows; README.md:21 mentions external requests but is not an in-app disclosure. Uncached GSI tile requests additionally reveal the viewed area. These are intended providers allowed by the spec, not evidence of malicious exfiltration, but commercially sensitive locations are exposed in request URLs; intercepted attempts were not actually delivered to the providers during this review.",
+      "fix": "Add a bilingual in-app disclosure identifying recipients, address/coordinate/tile data sent, and provider URL-log exposure before external lookup. Move out-of-region Overpass requests behind an explicit live-data action instead of an ordinary parcel-selection click, and reverse-geocode only after an explicit address-lookup action rather than on report mount. Offer a bundled-data-only mode that suppresses external requests and clearly marks unavailable data."
+    },
+    {
+      "severity": "minor",
+      "title": "Development dependency tree includes a critically vulnerable XML parser",
+      "evidence": "package-lock.json:4248-4256 pins development-only @xmldom/xmldom 0.8.3, and package-lock.json:5621-5629 shows osmtogeojson 3.0.0-beta.5 depends on it. npm audit --json reported 1 critical and 1 moderate vulnerable dependency entry, including GHSA-crh6-fp67-6883 and multiple XML-injection/denial-of-service advisories; full evidence is reviews/round1/07-security-privacy/npm-audit.json. npm audit --omit=dev reported zero vulnerabilities in npm-audit-production.json. scripts/fetch-power.mjs:33-35 passes response.json() to osmtogeojson, and no browser use of the XML parser was found, so this is not a demonstrated critical browser vulnerability.",
+      "fix": "Update or replace the osmtogeojson development dependency, or apply a compatibility-tested override to a currently patched @xmldom/xmldom release outside the audited affected ranges. Re-run the data-conversion tests and both full and production-only npm audits; do not blindly accept npm audit fix --force's suggested major downgrade."
+    },
+    {
+      "severity": "minor",
+      "title": "The served build has no Content Security Policy",
+      "evidence": "GET http://127.0.0.1:4173/ and curl -sSI returned no Content-Security-Policy header; browser-evidence.json records the actual response headers and checks.cspMeta = 0. index.html:3-9 likewise contains no CSP meta policy. Thus the reviewed deployment has no CSP restriction on script execution or outbound connections if a future injection occurs, which would expose the precise polygons, evaluations and planning assumptions stored by src/storage.ts:29-30. The current geocoder, reverse-geocoder, OSM-name and stored-name probes created zero injected elements and executed no payload, so this finding is missing hardening, not a confirmed XSS.",
+      "fix": "Configure the static host to emit a tested CSP, beginning in Report-Only mode if needed: restrict script-src to self, allow only required GSI/Overpass origins in connect-src, and set object-src 'none', base-uri 'none' and frame-ancestors 'none'. Explicitly accommodate MapLibre blob workers, canvas snapshot data images and the app's required styles, without enabling unsafe-inline scripts; verify the deployed response header rather than relying solely on source configuration."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A4",
+    "A7"
+  ],
+  "failed_criteria": []
+}

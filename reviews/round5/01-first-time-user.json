@@ -1,0 +1,31 @@
+{
+  "reviewer": "01-first-time-user",
+  "score": 92,
+  "summary": "The obvious Japanese sample CTA reached a verdict in approximately 3 seconds, and my four-click custom polygon returned its evaluation approximately 2 seconds after submission. The contrasting flood verdicts, expandable numerical evidence, changing low-density layouts, two-page Japanese/English reports, working clipboard and three-site comparison surviving reload make the core journey usable without data-center expertise. I would ship this demo with the two minor UX issues below; A9's full build/test-suite requirement remains unassessed because the existing build and browser-test commands write outside the permitted review paths.",
+  "findings": [
+    {
+      "severity": "minor",
+      "title": "The consultation draft omits the site's known flood disqualification",
+      "evidence": "Select 印西市 利根川沿いのサンプル区画, observe 難しい and 敷地の過半が洪水3m以上の想定区域, then open 相談案. The generated text requests supply for a new data center and includes capacity, voltage and general assumptions, but does not mention the known flood knockout. See reviews/round5/01-first-time-user/28-river-1280.png, reviews/round5/01-first-time-user/29-river-draft.png and the riverDraft field in reviews/round5/01-first-time-user/final-checks.json.",
+      "fix": "Include the current verdict and knockout reasons near the beginning of the generated draft, explicitly describing a failed site's capacity as hypothetical and the consultation as preliminary. Preserve this warning when the text is copied so the next action carries forward the screening result."
+    },
+    {
+      "severity": "minor",
+      "title": "The ordinary AI presets produce a no-change capacity demonstration",
+      "evidence": "On the default upland sample, 前提を編集 → AI・30 kW left current IT capacity at 43.5 → 43.5 MW, despite rack potential increasing from 65.1 to 195.2 MW; increasing floors from 2 to 3 also left IT capacity at 43.5 MW. The equipment cap is explained, so this is not an observed calculation bug, but the heading 容量が変わる密度シナリオ promises a change that the ordinary presets do not show. The separate 1 kW scenario did change capacity to 6.5 MW, then 3 floors changed it to 9.8 MW. See reviews/round5/01-first-time-user/14-ai-30.png, reviews/round5/01-first-time-user/15-three-floors.png and reviews/round5/01-first-time-user/final-checks.json.",
+      "fix": "Rename the scenario heading to explain density versus binding capacity limits, and place an explicit Japanese no-change explanation beside the AI presets when plant area is binding. Make the existing capacity-changing demonstration clearly distinguishable from the normal 10/30/60 kW design presets without weakening the equipment cap."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8",
+    "A10"
+  ],
+  "failed_criteria": []
+}

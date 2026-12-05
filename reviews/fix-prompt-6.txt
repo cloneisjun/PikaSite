@@ -1,0 +1,12 @@
+You are the maintainer of this app (SiteCheck). Binding requirements: docs/SPEC.md. Do not relax the goal or acceptance criteria.
+
+Round 5 of ten reviewers averaged 90.8/100 (no blockers, 6 major, 21 minor). Reports: reviews/round5/01-*.json ... 10-*.json (ignore merged.json). Read each report's findings (evidence + fix) and fix ALL major findings, then the minors:
+- Zoning (04): a small exclusive-residential overlap (e.g. 2-9%) must not hard-reject a mostly non-residential or mostly-unknown parcel. Knock out only when exclusive-residential is the majority of the known zoning AND known coverage is sufficient; otherwise Caution with a stated "confirm majority-zone rule with the municipality" note. State the thresholds in config and UI.
+- Receiving voltage (04): the demand-to-voltage table is an advisory guide. It must not act as an exclusive eligibility filter for nearby substations/lines; show nearby assets of other voltage classes as candidates with a caveat, and keep the guide labelled as indicative.
+- Geocoding (06): validate reverse-geocoder and address-search payloads at runtime; a malformed "successful" response must never show a verified locality, and search failures must use the search-specific recovery state.
+- Visual (02): the initial basemap mixes sharp and over-enlarged blurry tiles — make the first view uniformly sharp (consistent zoom/tile coverage). Notifications/toasts must not cover the map toolbar.
+- Failed criteria named by reviewers: A6 and A10 (08, 09, 02), A8 (03), A9 (06, 07) — read why each failed and fix the cause.
+
+Add/adjust unit tests and Playwright checks. Finish with npm run lint, npm test, npm run build, npm run test:e2e all passing. Confirm on real evidence that the Inzai upland sample stays Promising and riverside stays Challenging with a clearly lower reference score (currently 93 vs 68; no threshold tuning to force it; explain in STATUS if it changes). Append "Round 5 fixes" to docs/STATUS.md and keep README.md current.
+
+Rules: real data and stated assumptions only; never fabricate values; no git commit/push, no gh; do not kill processes you did not start. A preview server owned by someone else runs on port 4173 — do not stop it or use that port; use another port for your own previews and stop them when done. Do not copy any competitor's branding, text or images.

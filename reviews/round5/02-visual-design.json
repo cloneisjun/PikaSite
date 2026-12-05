@@ -1,0 +1,39 @@
+{
+  "reviewer": "02-visual-design",
+  "score": 85,
+  "summary": "The restrained navy/teal workspace, clear verdict hierarchy, consistent controls, traceable evidence and integrated 3D/flood views read as a credible professional screening GIS rather than a template. The core demo flows work, but visibly mixed cartographic resolution, notifications covering map tools and offscreen copy feedback keep this below the demo-ship threshold. Screens and state variants were captured at both requested sizes; A3 numerical/source correctness and the complete A9 build/E2E gate remain unverified, although 113 unit tests passed and normal captured flows produced no console or page errors.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "The initial basemap is a patchwork of sharp and enlarged blurry cartography",
+      "evidence": "reviews/round5/02-visual-design/1440x900-ja-empty-settled.png and 1280x800-ja-empty-settled.png, captured after six seconds: the central map tiles have fine road detail while adjacent tiles have visibly enlarged, blurred district labels and abrupt detail changes. This persists after loading, rather than being only a transition; src/data.ts:119-129 also shows native tiles mixed with cropped, enlarged parent tiles.",
+      "fix": "Bundle a contiguous tile neighborhood for the initial camera and render the visible cartographic viewport at a consistent native source zoom. If full detail is unavailable, use a consistent lower-detail viewport or explicitly indicate missing coverage instead of mixing label scales across neighboring tiles."
+    },
+    {
+      "severity": "major",
+      "title": "Notifications visually cover the map's primary toolbar",
+      "evidence": "reviews/round5/02-visual-design/1280x800-en-saved-toast.png hides the Edit vertices control; measured bounding-box overlap is 100% for that control and 9% for Place rectangle in followup-observations.json. The longer deliberate tile-failure notification in 1280x800-en-tile-error.png also covers the view controls; src/styles.css:325 positions notifications at top:76px, directly over the toolbars.",
+      "fix": "Reserve a notification region that does not overlap either map toolbar, such as a compact inline status strip beneath the camera controls, and reflow its contents at both viewport sizes. Keep retry and dismiss actions visible without concealing existing control labels."
+    },
+    {
+      "severity": "minor",
+      "title": "Copy confirmation and clipboard-error feedback are outside the visible dialog",
+      "evidence": "Open Report > Utility draft and click Copy draft: 1280x800-en-copy-feedback-top.png shows no confirmation, while 1280x800-en-copy-feedback-scrolled.png reveals Copied only after scrolling. visual-verification.json measures the confirmation at y=898.9, below the dialog bottom at both sizes; simulated clipboard denial likewise leaves feedback below the draft in 1280x800-en-utility-copy-error.png. src/components/Report.tsx:86 appends the status after the textarea.",
+      "fix": "Place the live success/error status beside Copy draft in the sticky report toolbar, or immediately below that toolbar. Keep the manual-copy recovery instruction visible when clipboard access fails."
+    },
+    {
+      "severity": "minor",
+      "title": "Light and Standard retain a parcel-scale oblique camera that overwhelms the concept",
+      "evidence": "After evaluating Inzai upland, choose Map layers > Standard: reviews/round5/02-visual-design/1280x800-en-standard-settled.png and 1440x900-en-standard-settled.png show very large slanted district labels, bright road bands and dense orange map markings competing with the small campus. The Light variant in 1280x800-en-basemap-light.png has the same label-scale problem despite the zoom-limit notice.",
+      "fix": "Give cartographic basemaps a legible 2D, north-up camera at their useful source-detail scale instead of carrying over the aerial 3D site camera. Retain aerial imagery for the close-up extruded concept and allow an explicit return to that view."
+    },
+    {
+      "severity": "minor",
+      "title": "Japanese sample titles wrap into awkward one-character lines",
+      "evidence": "reviews/round5/02-visual-design/1280x800-ja-upland-3d.png and 1440x900-ja-empty-settled.png: the first sample's title breaks サンプル区画 between 区 and 画, leaving a lone 画 on the next line; the riverside sample also has an awkward short suffix line. The resulting card rhythm is noticeably less polished than the English list.",
+      "fix": "Use a concise localized primary title and move サンプル区画 into a consistent secondary caption, preserving the complete name in the accessible label. Alternatively reserve enough title width and keep the suffix together so Japanese cards use deliberate, balanced line breaks."
+    }
+  ],
+  "passed_criteria": ["A1", "A2", "A4", "A5", "A6", "A7", "A8"],
+  "failed_criteria": ["A10"]
+}

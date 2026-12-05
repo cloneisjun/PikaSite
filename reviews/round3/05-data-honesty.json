@@ -1,0 +1,29 @@
+{
+  "reviewer": "05-data-honesty",
+  "score": 86,
+  "summary": "The audited flood RGB intervals match the official legend, signed DEM decoding matches GSI's specification, OSM multivoltage parsing preserves supported bus values, and attribution, acquisition dates, design assumptions, and unknown grid capacity and fiber are disclosed. All nine bundled samples produced results, the upland and riverside samples had clearly different evidence-led verdicts, the checked reports contained two PDF pages, three saved sites survived reload, and all 64 existing unit tests passed. A3 still fails because partial zoning earns full regulatory marks and a controlled DEM outage converts an unverified development yield into numerical zero and a rejection; build, the complete existing Playwright suite, and exhaustive bilingual and viewport acceptance were not verified in this review.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "A DEM retrieval failure becomes 0.0 MW and a hard negative verdict rather than an unknown result",
+      "evidence": "Reproduction on http://127.0.0.1:4173: in a fresh Playwright context, fulfill **/data/tiles/dem/** with HTTP 503, then select Inzai upland. The normally Promising, 43.5 MW sample becomes Challenging, with 0/88 valid terrain samples, zero decoded DEM no-data samples, Plant-capped IT 0.0 MW, receiving demand 0 kW, receiving capacity 0.0 MVA, and 'Target exceeds this concept layout'. The text acknowledges that land status is unverified, but the numerical yield and rejection still assert an adverse outcome not established by the missing data. src/engine/evaluate.ts:112-116 replaces the computed fit with zeros, :128 creates a knockout, and :277 forces fail; src/components/EvaluationPanel.tsx:23-43 renders those zeros as calculated quantities. Evidence: reviews/round3/05-data-honesty/dem-outage-zero-capacity.png and reviews/round3/05-data-honesty/edge-observations.json, demOutage.",
+      "fix": "Represent an unverified fit separately from a computed no-fit result, with nullable capacity, demand, equipment counts, and target-fit status. Continue withholding the ordinary land layout, but display Unknown / assessment withheld rather than zero, distinguish transport failure from decoded DEM no-data, and use an evidence-insufficient Conditional/Unknown state rather than a physical no-fit knockout unless another independent constraint actually fails. Propagate that state into reports and comparisons."
+    },
+    {
+      "severity": "major",
+      "title": "Only 5.47% known zoning earns 10/10 regulatory marks and two Pass badges",
+      "evidence": "Select Inzai upland and expand Planning & zoning. Zoning explicitly says 'Zoning coverage 5.47% / unknown 94.53%', and Coverage / FAR says the uncovered 94.53% is unknown, yet both metrics are Pass and the category receives 10/10; the total is 93/100 and Promising. The saved comparison repeats the full 10/10. src/engine/evaluate.ts:242-255 chooses pass from any mapped non-residential overlap / coverage value, while :135-139 scores only verdicts and ignores the knownFraction used separately for completeness at :271. Thus the uncovered portion receives the same regulatory credit as verified compatible zoning despite the stated neutral treatment of unknowns. Evidence: reviews/round3/05-data-honesty/partial-zoning-full-score.png; reviews/round3/05-data-honesty/edge-observations.json, partialZoning and comparison.",
+      "fix": "Keep the mapped zoning name and conservative design-limit assumptions, but label the whole-parcel regulatory assessment Partially unknown rather than Pass. For non-failing partial coverage, combine the known-area score with the documented neutral unknown score, or keep the metric unknown until sufficiently covered; for example, 5.47% pass plus 94.53% neutral would yield approximately 5.3/10 rather than 10/10. Preserve actual residential-overlap knockouts and expose the partial-coverage scoring rule in the method."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4",
+    "A6",
+    "A7"
+  ],
+  "failed_criteria": [
+    "A3"
+  ]
+}

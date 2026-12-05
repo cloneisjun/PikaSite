@@ -1,0 +1,68 @@
+{
+  "reviewer": "02-visual-design",
+  "score": 78,
+  "summary": "The navy/teal three-pane workspace, consistent line icons, disciplined spacing, and tabular metrics feel like a credible professional GIS tool rather than a template; 103 UI states were captured at both 1280x800 and 1440x900, including explicitly named fault-injected recovery states. Both layouts retain their structure, but lost parcel framing, accidental parcel replacement, cropped report maps, and undersized supporting text keep this below demo-ready quality. PDFs contained two A4 pages in both languages and both draft-copy flows worked; A3 numeric authenticity and the build/full repository E2E portions of A9 were not certified by this visual review.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Selecting another candidate can leave its parcel completely outside the map",
+      "evidence": "At both sizes: load the upland sample, wait for evaluation, select the riverside sample, then wait six seconds. The panel shows the riverside result, but the map remains around the previous area without the selected boundary or layout: reviews/round1/02-visual-design/repro-river-settled-ja-1280x800.png and reviews/round1/02-visual-design/repro-river-settled-ja-1440x900.png. At 1440x900 the parcel's distance marker was at x=1126, y=-84, outside the map bounds x=276..1038, y=64..900; pressing Fit to parcel restores it in repro-river-after-fit-ja-1440x900.png. See followup-observations.json and src/components/MapView.tsx:133,171.",
+      "fix": "Coordinate fitting and tilting as one camera operation, or complete the parcel fit before starting the tilt. Fit using the final pitch, bearing, and overlay padding, and verify that the complete selected boundary stays visible after every candidate change without requiring the user to discover Fit to parcel."
+    },
+    {
+      "severity": "major",
+      "title": "A neutral click on the 3D layout replaces the candidate instead of inspecting it",
+      "evidence": "Evaluate Inzai upland, press Fit to parcel, leave both drawing tools inactive, and click a colored hall near the map center. Hovering provides no object identification; clicking changes the title to Custom map parcel, removes the evaluation and 3D layout, and displays Boundary changed. Reproduced at both sizes: reviews/round1/02-visual-design/map-object-hover-en-1440x900.png, map-object-click-en-1440x900.png, map-object-click-en-1280x800.png, and edge-observations.json. The neutral-mode rectangle creation is in src/App.tsx:106.",
+      "fix": "Restrict parcel creation to explicit Draw parcel or Place rectangle modes. Keep neutral map clicks non-mutating and provide an inspection tooltip or selection card identifying a building or asset, with its role and relevant dimensions; preserve the current evaluation while browsing the map."
+    },
+    {
+      "severity": "major",
+      "title": "The printed report crops away the parcel boundary and part of the layout",
+      "evidence": "After fitting the upland parcel and opening Report, the generated two-page A4 PDFs crop the live, tall map canvas into a shallow landscape image. The top and bottom of the site boundary and portions of the upper equipment blocks are cut off in reviews/round1/02-visual-design/report-ja-1280x800-page-1.png and report-en-1280x800-page-1.png; the same problem appears in the 1440x900 exports. src/styles.css:366 uses object-fit: cover, with the print height fixed at 57mm at line 456. Page counts were independently confirmed in pdf-and-sheets.log.",
+      "fix": "Produce a report-specific map image at the destination aspect ratio, framing the entire parcel with contextual padding. Preserve the full extent instead of cropping the live canvas with object-fit: cover, and include a scale and a compact layout key so the exported image works independently of the app."
+    },
+    {
+      "severity": "major",
+      "title": "The secondary type scale is too small, with measurable contrast failures",
+      "evidence": "At both required sizes, metric labels are 9px, hazard and power legends are 8px, and the concept badge is 7px; the extra 1440px width does not improve the type scale. Category score denominators use #7c8f8c on white, approximately 3.41:1 contrast, while the 8px INITIAL SCREENING label is approximately 4.33:1. Evidence: reviews/round1/02-visual-design/metric-provenance-ja-1440x900.png, legend-en-1280x800.png, observations.json, and followup-observations.json; src/styles.css:121,213,221. Report explanations and sources are also visibly miniature in report-en-1440x900-page-2.png.",
+      "fix": "Raise core labels and table text to about 12px, supporting labels and legends to at least 11px, and printed explanatory text to approximately 9pt. Darken normal-size secondary text to at least 4.5:1 contrast, and reclaim space from generous card padding and decorative whitespace rather than shrinking decision-support text."
+    },
+    {
+      "severity": "minor",
+      "title": "Bottom-centered notifications cover the discipline controls",
+      "evidence": "The natural tile warning overlaps the bottom of the discipline dock, obscuring its labels in reviews/round1/02-visual-design/river-flood-overlay-ja-1280x800.png and target-exceeded-en-1440x900.png. The same collision is reproducible with an explicitly injected save failure in storage-save-error-injected-en-1440x900.png. src/styles.css:160 anchors the dock 40px above the bottom, while line 299 places a higher-z-index toast 20px above the viewport bottom.",
+      "fix": "Reserve a notification region outside the discipline controls, or position notifications above the dock using its actual bounds. Keep persistent errors dismissible without covering any map action; success messages can disappear automatically."
+    },
+    {
+      "severity": "minor",
+      "title": "Flood depth labels do not align with their color bins",
+      "evidence": "In reviews/round1/02-visual-design/river-fitted-flood-ja-1280x800.png and legend-en-1440x900.png, six color segments span the legend width, but the single tiny string '0 - 0.5 - 3 - 5 - 10 - 20+ m' is compressed under only the left portion of the band. It is difficult to associate the parcel's pink overlay with a specific depth interval. The equal-width swatches and separate inline text are rendered in src/App.tsx:174 and styled in src/styles.css:121-123.",
+      "fix": "Use a six-column legend with each swatch paired directly with its depth range, or align boundary ticks across the full band. Keep the labels legible at the default zoom and make the 3m screening threshold especially easy to identify."
+    },
+    {
+      "severity": "minor",
+      "title": "A high numerical score visually outweighs the hard-stop verdict",
+      "evidence": "The riverside parcel is correctly labeled Challenging / difficult and has an explicit flood knockout, but its dominant 73/100 score and 67.2MW estimate occupy substantially more visual weight than the small verdict and lower warning. Compare reviews/round1/02-visual-design/inzai-river-ja-1280x800.png with inzai-upland-ja-1280x800.png, and comparison-top-en-1280x800.png: 73 versus 76 appears like a marginal difference despite opposite screening outcomes.",
+      "fix": "Move the knockout reason directly into the top verdict area and give it stronger visual priority than the score. For failed sites, explicitly indicate that the numerical score does not override the hard stop and present capacity as a hypothetical test-fit, not the primary takeaway."
+    },
+    {
+      "severity": "minor",
+      "title": "Ordinary hazard-layer exploration does not satisfy the console-clean criterion",
+      "evidence": "The dual-viewport capture recorded 186 non-injected browser console errors reporting HTTP 404 resource responses during ordinary layer exploration, including river-flood-overlay-ja, layer-flood-en, and layer-storm-en. These are separate from the two deliberately injected address-service 503 errors; no JavaScript page exceptions were recorded. Evidence: reviews/round1/02-visual-design/console-errors.json. This fails the console-error portion of A9 even though the 14 evaluation unit tests passed in unit-tests.log.",
+      "fix": "Use the bundled tile manifest to avoid network requests for tiles already known to be unpublished, and render their transparent/outside-coverage state explicitly. Preserve genuine failure reporting and unknown evidence rather than globally suppressing console errors."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4",
+    "A5",
+    "A7",
+    "A8"
+  ],
+  "failed_criteria": [
+    "A6",
+    "A9",
+    "A10"
+  ]
+}

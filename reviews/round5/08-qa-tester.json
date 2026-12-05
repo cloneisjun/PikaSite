@@ -1,0 +1,21 @@
+{
+  "reviewer": "08-qa-tester",
+  "score": 92,
+  "summary": "The main demo flow is ship-ready: sample/custom evaluations completed in 6.1/3.0 seconds, four saved sites survived reload, and tiny/huge/self-intersecting/offshore/unbundled inputs, rapid toggling and assumption extremes were exercised in real Chromium. Two supported candidate-name edge cases fail A6/A10: a three-page English report and clipped unbroken names, while normal bilingual two-page reports and draft copying work. All 113 unit tests and 108 existing Playwright runs passed, with no console errors in exploratory QA, and the matching TypeScript/Vite build passed using isolated output without the mutating npm prebuild.",
+  "findings": [
+    {
+      "severity": "minor",
+      "title": "A6: an accepted 100-character candidate name makes the English report three pages",
+      "evidence": "At http://127.0.0.1:4173, switch to English, select Inzai riverside, choose Place rectangle, enter 100 ha, place at center and evaluate. Set Candidate name to '候補地一次評価' repeated 15 times and truncated to the input's permitted 100 characters, then open Report and Print / PDF with A4 portrait and the app's CSS page size. The English PDF has three pages although its internal headings still say 01 / 02 and 02 / 02; the first report article is 1047.1px high versus approximately 1032px of printable height. The same Japanese report has two pages. Evidence: reviews/round5/08-qa-tester/long-name-river-en.pdf, reviews/round5/08-qa-tester/long-name-print-en.png and reviews/round5/08-qa-tester/additional-results.json; src/styles.css:581-583.",
+      "fix": "Budget the print header for the full permitted name length, using a smaller readable title font or a compact title treatment so the entire first article remains within the A4 printable area. Add a bilingual PDF regression for a maximum-length name on an adverse custom parcel and assert no more than two pages."
+    },
+    {
+      "severity": "minor",
+      "title": "A10/A6: unbroken candidate names are clipped on screen and extend beyond the printed page",
+      "evidence": "At 1280x800, switch to English, select Inzai upland, place the default rectangle at center, evaluate, and enter 100 consecutive uppercase A characters in Candidate name. The result heading is visibly cut off at the right edge: its client width is 337px but its scroll width is 1150px. Open Report and render A4 print media: the title is 1405px wide inside a 703px-wide article, so the name extends beyond the printable page rather than wrapping. Evidence: reviews/round5/08-qa-tester/unbroken-name-1280.png, reviews/round5/08-qa-tester/unbroken-name-print.png, reviews/round5/08-qa-tester/unbroken-name-report.pdf and reviews/round5/08-qa-tester/unbroken-name-results.json; src/components/EvaluationPanel.tsx:83, src/styles.css:200 and src/styles.css:583.",
+      "fix": "Apply overflow-wrap: anywhere to the candidate heading and report title, keeping their containers width-constrained. Coordinate the print wrapping with the two-page header budget and add a 100-character unbroken-name screen/print regression."
+    }
+  ],
+  "passed_criteria": ["A1", "A2", "A3", "A4", "A5", "A7", "A8", "A9"],
+  "failed_criteria": ["A6", "A10"]
+}

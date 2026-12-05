@@ -1,0 +1,14 @@
+You are the maintainer of this app (SiteCheck). Binding requirements: docs/SPEC.md. Do not relax the goal or acceptance criteria.
+
+Round 4 of ten reviewers averaged 88.1/100 (no blockers, 12 major, 14 minor). Reports: reviews/round4/01-*.json ... 10-*.json (ignore merged.json). The domain expert (04) dropped to 76 — read that report first and resolve every one of its findings properly. Fix ALL major findings, then minors:
+- Severe flooding below the majority knockout (e.g. 30-49% of parcel at >=3 m) must not be Promising; nearly half of flood evidence unknown must block Promising (state thresholds in config/UI).
+- The permanent "grid capacity unknown" cap must not flatten the power-access ranking: capacity/energization stays explicitly unknown and outside the points, while distance/voltage-band suitability still differentiates sites across the full 35 points. The worst-metric cap added in round 4 should apply only to physically decisive failed metrics, not to permanently-unknown ones.
+- Terrain: large site relief must reduce the terrain score and can block Promising above a stated threshold.
+- Layout: concave parcels need internal road access to every module or the affected modules are dropped; the fixed twelve-slot heuristic must be described as a concept limit, not physical impossibility; a FAR-rejected fit must not display a full 3D campus.
+- Basemaps: pale/standard become grossly over-enlarged at parcel scale — clamp source maxzoom correctly and, at site view, default to aerial photo or show a "max detail reached" state rather than blurry tiles. Civil and Access panels must not cover the legend at 1280x800 and 1440x900.
+- Starting a drawing during the camera transition must cancel the transition and work; tile-index failure must be handled without uncaught exceptions; large valid parcels must still print on two A4 pages.
+- JA/EN and copy issues from reviewer 03.
+
+Add/adjust unit tests and Playwright checks. Finish with npm run lint, npm test, npm run build, npm run test:e2e all passing. Confirm on real evidence that the Inzai upland sample is Promising and riverside is Challenging with a clearly lower reference score (no threshold tuning to force it; explain in STATUS if it changes). Append "Round 4 fixes" to docs/STATUS.md and keep README.md current.
+
+Rules: real data and stated assumptions only; never fabricate values; no git commit/push, no gh; do not kill processes you did not start. A preview server owned by someone else runs on port 4173 — leave it; use other ports and stop your own servers.

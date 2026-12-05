@@ -1,0 +1,15 @@
+{
+  "reviewer": "07-security-privacy",
+  "score": 94,
+  "summary": "I would ship this demo: no executable XSS, unsafe external navigation, unexpected third-party transmission, or vulnerable dependency was observed, with one minor geocoder-response availability defect. OSM names/operators, address-search titles and reverse-geocoder HTML payloads remained inert text; external services defaulted off with zero third-party requests, enabled lookups used encoded HTTPS URLs without referrers and explicit reverse-lookup consent, precise polygons/plans stayed in the disclosed localStorage shortlist, recovery-copy deletion passed, and the running server supplied restrictive CSP and framing protection. All 22 selected acceptance/privacy Playwright checks passed at both requested sizes, as did 113 unit tests, TypeScript and lint, but the malformed-search console error fails A9 under adversarial input; a fresh build was not run because its prebuild/build hooks write prohibited source-data and configuration-adjacent artifacts.",
+  "findings": [
+    {
+      "severity": "minor",
+      "title": "A malformed successful geocoder response takes down the whole workspace",
+      "evidence": "src/data.ts:350-352 returns address-search JSON without runtime validation; src/App.tsx:208-209 stores it and src/App.tsx:239 renders address.properties.title directly. Reproduced on http://127.0.0.1:4173 by enabling external services and intercepting AddressSearch with HTTP 200 JSON [{\"geometry\":{\"coordinates\":[140.12,35.8]},\"properties\":{\"title\":{\"invalid\":\"object instead of string\"},\"addressCode\":\"12231\"}}], then submitting a search: React error #31 appeared and the map/evaluation were replaced by the bilingual workspace-recovery screen. Evidence: reviews/round5/07-security-privacy/malformed-geocoder.png and reviews/round5/07-security-privacy/security-results.json (malformedSearch); saved data remained intact, and this was not executable XSS.",
+      "fix": "Validate address-search responses before returning or setting addresses: require an array of objects with a string title and finite in-range longitude/latitude coordinates using the existing validation guards. Reject malformed responses through the existing searchError state so the map and evaluation remain usable; add a regression case for a non-string title and invalid coordinates."
+    }
+  ],
+  "passed_criteria": ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A10"],
+  "failed_criteria": ["A9"]
+}

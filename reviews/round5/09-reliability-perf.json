@@ -1,0 +1,21 @@
+{
+  "reviewer": "09-reliability-perf",
+  "score": 92,
+  "summary": "The demo is shippable from a reliability perspective: sample controls loaded in 0.24 seconds normally and 3.39 seconds at 1.6 Mbps, drawn-parcel evaluations took 2.16–2.52 seconds normally, 2.97 seconds with 4× CPU throttling and 7.83 seconds with tile requests delayed 12 seconds, while aborted tiles remained explicitly unknown and recovered on Retry and slow address/reverse-geocoder requests returned recoverable errors in 5.61/4.92 seconds. Settled 3D consumed under 0.1% of one CPU core across the measured browser processes, retained JS heap increased from 21.54 to 22.82 MiB after 16 alternating camera/discipline cycles without sustained node growth, the owned Chromium processes occupied approximately 669 MiB RSS, and the initial JavaScript bundle was 1,853,755 bytes uncompressed or 515,138 bytes gzip, with no normal-path console errors or uncaught exceptions. The 113 unit tests, read-only TypeScript check, lint and custom Playwright journeys passed; the production build and complete repository Playwright suite were not rerun because they write outside the permitted review directory, A3/A8/A9 are therefore not claimed as fully verified, and the observed warning/control overlap plus report-capture stalls are detailed below.",
+  "findings": [
+    {
+      "severity": "minor",
+      "title": "Tile-error notification buttons obstruct the 3D/2D control",
+      "evidence": "At 1440×900, route **/data/tiles/** in Playwright to continue only after a 12-second delay, load the Inzai riverside sample, expand its flood evidence, then click Switch to 2D: Playwright retried for 15 seconds because the warning's Dismiss notification button intercepted pointer events. Screenshot: reviews/round5/09-reliability-perf/tiles-slow-probe-error.png; exact failed interaction: reviews/round5/09-reliability-perf/tiles-slow.log. Dismissing the notification first restored the camera control and allowed a drawn-parcel evaluation in 7,831 ms. src/styles.css:139 places camera controls at the map's top right; src/styles.css:325–326 places the fixed notification at top:76px and enables pointer events on its buttons.",
+      "fix": "Place tile warnings in a reserved status area below the drawing/camera toolbar, or position their Retry and Dismiss buttons so they cannot overlap either toolbar at both specified viewport sizes; add an injected slow-tile Playwright check that clicks the camera control while the warning remains visible."
+    },
+    {
+      "severity": "minor",
+      "title": "Report map capture stalls the main thread for up to 2.36 seconds",
+      "evidence": "On the running build, evaluate Inzai upland and open/close Report three times without CPU or network throttling: openings took 2,592, 2,675 and 3,299 ms, with PerformanceObserver long tasks of 1,646, 1,747 and 2,355 ms during capture. Evidence: reviews/round5/09-reliability-perf/report-timing.json, reports array; src/components/MapView.tsx:134–224 creates another WebGL map from the entire existing style and performs synchronous canvas readback/export. The resulting reports still contained their map, printed to two pages in each language and copied the actual utility draft correctly.",
+      "fix": "Profile reportCapture's WebGL rendering and synchronous canvas export, use a minimal report-only style without invisible hazard/power layers, and reuse or cache the report image by parcel/evaluation/basemap/language instead of rebuilding an identical map on every opening; retain invalidation when assumptions change and add a main-thread blocking budget to the report-opening test."
+    }
+  ],
+  "passed_criteria": ["A1", "A2", "A4", "A5", "A6", "A7"],
+  "failed_criteria": ["A10"]
+}

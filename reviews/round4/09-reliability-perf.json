@@ -1,0 +1,27 @@
+{
+  "reviewer": "09-reliability-perf",
+  "score": 88,
+  "summary": "Healthy paths were fast at both requested viewport sizes: cold UI readiness was 253-423 ms, initial sample evaluations took 2.24-2.64 s, and a manually drawn polygon evaluated in 2.68 s; at 1.6 Mbps with 150 ms latency and 4x CPU throttling, UI readiness was 3.67 s and evaluation took 7.98 s. Blocked tiles produced explicit unknown evidence, held tiles returned results within 7.55-7.98 s, geocoder failure/timeout remained recoverable (84 ms/5.39 s), and delayed power updated automatically; 95 unit tests and 10 existing targeted Playwright cases passed, but the reproduced tile-index outage fails A9, while build/full E2E remain unverified because they write outside the permitted review directory. In headless Chromium using software SwiftShader, settled 3D consumed 1.84% of one CPU core, sustained bearing-only rotation consumed 560% across browser processes with 33.4 ms p95 animation-frame intervals, and post-GC page heap grew from 19.5 to 36.8 to 37.7 MiB across two nine-site cycles (renderer RSS approximately 302 to 556 MiB); the production entry JS is 1,840,073 bytes raw/510,988 gzip, CSS is 117,812/21,352 bytes, and supporting measurements, profiles, screenshots, and test results are under reviews/round4/09-reliability-perf/.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Tile-index failure triggers uncaught JavaScript exceptions, violating A9",
+      "evidence": "In Playwright, abort **/data/tile-index.json with route.abort('failed'), navigate to http://127.0.0.1:4173, select the Inzai upland sample, then remove the route and select it again; three fresh-navigation outage/recovery attempts produced 6, 7, and 7 pageerror events, including 18 instances of \"Cannot read properties of undefined (reading 'signal')\" and two reading 'bind'. These are uncaught TypeErrors, not the expected browser ERR_FAILED network messages; healthy scenarios had no console/page errors. Full stacks and attempt counts: reviews/round4/09-reliability-perf/measurements.json, final manifest-outage-repro scenario; screenshot: reviews/round4/09-reliability-perf/manifest-outage-repro-outage-1.png. The observed 'signal' stack reaches dist/assets/index-CfIzgCNP.js:18:361422; src/data.ts:103 awaits tileManifest without a failure guard, and src/components/MapView.tsx:31 awaits fetchDisplayTile directly inside the custom raster protocol.",
+      "fix": "Handle manifest/display-tile rejection at the custom protocol boundary, surface the existing tile-unavailable notification, and return the established transparent-tile fallback without letting the rejection escape into MapLibre's image queue; preserve cancellation semantics and verify the MapLibre queue error path if exceptions remain. Add an outage/recovery Playwright regression that aborts tile-index.json and asserts zero pageerror events as well as unknown evidence and successful recovery."
+    },
+    {
+      "severity": "minor",
+      "title": "Failed tile-index requests are retried repeatedly without backoff",
+      "evidence": "The same three outage/recovery attempts generated 40, 40, and 45 failed requests to the identical /data/tile-index.json URL before recovery, despite only loading the page and selecting one sample; a separate held-outage run generated 76 failed manifest requests in 4.96 s. Counts and request timestamps are recorded in reviews/round4/09-reliability-perf/measurements.json under manifest-outage-repro. src/data.ts:34-44 memoizes the request but immediately clears manifestPromise after rejection, allowing subsequent tile consumers to start another request during the same outage.",
+      "fix": "Share a failed-manifest state for a bounded cooldown and apply capped retry/backoff instead of restarting the fetch for every subsequent tile consumer; expose an explicit retry or reset the cooldown when connectivity is restored. Assert a bounded manifest request count in the same outage regression."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4"
+  ],
+  "failed_criteria": [
+    "A9"
+  ]
+}

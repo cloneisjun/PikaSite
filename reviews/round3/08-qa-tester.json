@@ -1,0 +1,27 @@
+{
+  "reviewer": "08-qa-tester",
+  "score": 88,
+  "summary": "The core demo works: sample evaluations took about three seconds, custom parcels evaluated within ten seconds, and three saved sites survived reload and remained sortable. Real Chromium testing covered 0.1ha and 100ha rectangles, rejected self-intersections, offshore and unbundled locations, rapid toggling, valid and invalid assumption extremes, contained non-overlapping layouts, and readable two-page Japanese/English A4 reports with exact clipboard copies; all 62 existing browser checks and 64 unit tests passed, as did type-checking and an isolated production build without running the data-writing prebuild. I would hold demo sign-off for misleading partial-zoning scoring, with additional minor issues in custom-site identification and missing-tile console noise.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "94.53% unknown zoning still receives Pass and the full 10/10 regulatory score",
+      "evidence": "Steps: evaluate the Inzai upland sample, open Evidence, then expand Zoning and Coverage / FAR. Both metrics show Pass while explicitly reporting zoning coverage 5.47% / unknown 94.53%; Planning & zoning receives 10/10 and the overall result is Promising, 93/100. See reviews/round3/08-qa-tester/17-partial-zoning-full-score.png and reviews/round3/08-qa-tester/report-ja-page-1.png. src/engine/evaluate.ts:135-139 scores whole metric verdicts, while :244 and :252 assign pass whenever any matching zoning/coverage exists.",
+      "fix": "Treat the unobserved part of zoning as unknown rather than passing it: blend evidenced and neutral unknown contributions by knownFraction, or mark substantially incomplete zoning metrics unknown/caution. Keep the category status, score, report and comparison consistent with that uncertainty."
+    },
+    {
+      "severity": "minor",
+      "title": "Different custom parcels become indistinguishable shortlist and comparison labels",
+      "evidence": "Steps: select the Inzai upland sample, place a 6ha rectangle at center, evaluate and save; repeat at the Ishikari sample; reload and open Compare sites. Both columns are named Custom map parcel, both show 6.03ha and 41.3MW, and neither header exposes a location or coordinates. There is no rename control, so identifying or removing the intended parcel requires opening candidates individually. See reviews/round3/08-qa-tester/20-duplicate-customs.png and focused-results.json, customNames.",
+      "fix": "Allow naming a custom candidate before saving, and provide a unique default identifier plus centroid coordinates or confirmed locality in saved-list and comparison headers. Preserve that identity on reload."
+    },
+    {
+      "severity": "minor",
+      "title": "Offshore and unbundled evaluation produces console errors for expected missing tiles",
+      "evidence": "Steps: with external public services enabled, evaluate the Inzai sample, remove vertex 4 in Edit vertices, and change the remaining vertices to (140.798000,34.798000), (140.802000,34.798000), (140.800000,34.802000); close the editor and evaluate. DevTools logs Failed to load resource: the server responded with a status of 404 for missing aerial, DEM and hazard tiles; the map background is blank, although the land-validity rejection correctly remains usable. The edge-case run recorded 125 console errors and their URLs in reviews/round3/08-qa-tester/edge-observations.json; see also 15-sea.png. No JavaScript exception was observed, but A9's no-console-errors condition is not met.",
+      "fix": "Use known coverage/absence metadata to avoid requests for unavailable tiles where possible, fall back from missing aerial imagery to a usable basemap, and handle expected no-data tile responses as explicit coverage states rather than repeatedly surfacing resource failures."
+    }
+  ],
+  "passed_criteria": ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A10"],
+  "failed_criteria": ["A9"]
+}

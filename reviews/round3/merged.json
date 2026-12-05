@@ -1,0 +1,241 @@
+{
+ "avg": 87.4,
+ "scores": {
+  "01-first-time-user": 87,
+  "02-visual-design": 88,
+  "03-ux-copy": 86,
+  "04-dc-domain-expert": 84,
+  "05-data-honesty": 86,
+  "06-code-quality": 86,
+  "07-security-privacy": 92,
+  "08-qa-tester": 88,
+  "09-reliability-perf": 88,
+  "10-hackathon-judge": 89
+ },
+ "findings": [
+  {
+   "severity": "major",
+   "title": "用途地域の94.53%が不明なのに「良好」・法規制10/10となる",
+   "evidence": "印西の高台サンプルを評価し、評価パネルの「用途地域」を展開すると「収録区域5.47% / 用途地域不明94.53%」と同時に緑の「良好」、法規制10/10が表示される。総合は「建つ見込み」93/100で、上部の主要理由には用途地域の不足が出ない。reviews/round3/01-first-time-user/17-zoning-1440x900.png。src/engine/evaluate.ts:244 は一部でも用途地域に交差するとpassにし、面積割合による不明部分を点数に反映していない。",
+   "fix": "部分収録の場合は敷地全体を「良好」とせず、判明部分と不明部分を分けて表示・採点する。不明部分には仕様の中立点を適用し、自治体への用途確認を主要な未確認事項として結果冒頭にも表示する。5.47%だけ判明する敷地が法規制満点にならない回帰テストを加える。",
+   "reviewer": "01-first-time-user"
+  },
+  {
+   "severity": "major",
+   "title": "Coordinate fields overlap in the normal editor and validation state",
+   "evidence": "reviews/round3/02-visual-design/47-vertex-editor-en-1280x800.png and 47-vertex-editor-en-1440x900.png show latitude inputs covering most of the longitude inputs. In 63-coordinate-invalid-en-1280x800.png and 63-coordinate-invalid-en-1440x900.png, entering 181 for Vertex 1 longitude and pressing Tab produces a tall, word-by-word error column intersecting the adjacent input. src/styles.css:153 applies width:14px to every direct span in .vertex-row, including the .coordinate-field wrappers.",
+   "fix": "Scope the 14px rule to the vertex-number element only; use explicit grid columns for the index, two minmax(0,1fr) coordinate fields and remove button, with inputs width:100%. Place each error below its field or across the whole row so both coordinates and the entire error remain readable at both required sizes.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "major",
+   "title": "Zoning is presented as fully passing despite 94.53% being unknown",
+   "evidence": "reviews/round3/03-ux-copy/partial-zoning-pass-en.png and partial-zoning-pass-ja.png: evaluate the Inzai upland sample and scroll to Planning & zoning / 法規制; it receives 10/10 and green status dots while its own values say zoning coverage 5.47%, unknown 94.53%. Expanding the metrics shows Pass / 良好, and the same full score appears in the report and comparison; src/engine/evaluate.ts:242-255 assigns pass when any applicable mapped zoning or coverage value exists.",
+   "fix": "Present whole-parcel zoning and coverage/FAR as Partly unknown / 一部不明 when coverage is incomplete, distinguishing the mapped portion's result from the unverified remainder. Apply the documented neutral treatment to the unknown share rather than displaying it as fully confirmed passing evidence, and carry the same status into the report and comparison.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "major",
+   "title": "Different custom parcels have identical names and no identifying location in comparison",
+   "evidence": "reviews/round3/03-ux-copy/two-customs-visible-en.png and two-customs-visible-ja.png: place and save a centered rectangle near the Inzai upland sample, repeat near the riverside sample, then compare them. Both columns are named Custom map parcel / 地図で選んだ候補地, both have the same area and capacity, and neither comparison column provides coordinates, locality, or a rename control; src/App.tsx:128-130 gives every custom parcel the same name and generic location.",
+   "fix": "Allow naming a candidate before saving and display an identifying locality or centroid coordinate beneath its name in saved lists and comparison headers. Provide a unique default such as 候補地 01 / Parcel 01 when an address is unavailable, and use that identity in accessible names for open/remove actions.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "major",
+   "title": "A fully mapped tsunami or storm-surge site can still be rated Promising",
+   "evidence": "src/engine/raster.ts:47-50 treats non-flood inundation as presence only; src/engine/evaluate.ts:194 assigns caution for any affected fraction, and :272-277 permits an overall pass with two adverse categories. Running node reviews/round3/04-dc-domain-expert/engine-probes.mjs produced controlled fixtures surgeFullyMapped and tsunamiFullyMapped in reviews/round3/04-dc-domain-expert/engine-observations.json: each has 100% mapped overlap yet returns verdict pass and 86/100, versus the otherwise identical baseline's 88/100. These are engine fixtures, not claims about the real sample parcels.",
+   "fix": "Add a critical-hazard conclusion gate independent of the weighted average: material tsunami or storm-surge overlap must remain conditional pending a documented protection/platform strategy, even if other categories score well. Either decode the relevant depth legends for severity-sensitive decisions or explicitly retain severity as unknown; presence-only evidence cannot support an unqualified positive conclusion.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "A residential zone touching only the parcel boundary triggers a development knockout",
+   "evidence": "src/engine/evaluate.ts:67-82 filters positive-area intersections into clips but derives zoning codes, coverage and FAR from the original booleanIntersects matches; :240 then rejects residential matches. The residentialBoundaryTouch probe in reviews/round3/04-dc-domain-expert/engine-observations.json places a residential polygon immediately outside the east edge: intersectionAreaM2 is 0 and knownFraction is 0, yet residential is true and the result is fail with a residential knockout.",
+   "fix": "Retain each source zoning feature together with its positive-area clipped geometry and derive codes and regulatory limits only from those retained overlaps. Add a boundary-touch regression case and an appropriate geometric tolerance; adjacency is not an on-site Japanese land-use designation.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "Unavailable elevation evidence is converted into a physical no-development conclusion",
+   "evidence": "src/engine/evaluate.ts:112-116 zeroes the fit whenever terrain.count is zero, including when terrain.noData is zero; :128 adds a hard land-unverified knockout. In the controlled demTransportFailure fixture in reviews/round3/04-dc-domain-expert/engine-observations.json, all other site evidence is unchanged and no DEM sea/no-data pixels were decoded, but count=0/requested=100 changes the baseline pass into fail, IT=0 and a land-unverified knockout. This does not distinguish an unavailable DEM service from an unsuitable site.",
+   "fix": "Keep unavailable DEM evidence as an unknown land/terrain condition that caps the result at conditional and withholds an unverified layout or capacity value without asserting physical zero capacity. Preserve the separate decoded-no-data/coastline investigation path, and reserve hard physical knockouts for affirmative evidence or an explicitly identified conservative screening policy.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "A tiny mapped zoning fragment earns full regulatory points for an almost entirely unknown parcel",
+   "evidence": "In the running app, Inzai upland displays zoning coverage 5.47% / unknown 94.53% but receives Regulation 10/10; see reviews/round3/04-dc-domain-expert/browser-observations.json, sample inzai-upland, and 13-partial-zoning.png. src/engine/evaluate.ts:244,252 marks both regulatory metrics pass on any matching data, while :137 ignores knownFraction when scoring. The onePercentZoning controlled probe raises Regulation from 5/10 to 10/10 and the overall score from 88 to 93 even though 99% remains unknown.",
+   "fix": "Keep the unknown fraction neutral in the regulatory score, for example knownFraction * classifiedScore + (1 - knownFraction) * 0.5 for each metric, while keeping confirmed adverse overlaps as explicit constraints. Do not label the whole regulatory category pass when most of the parcel has no zoning evidence.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "A DEM retrieval failure becomes 0.0 MW and a hard negative verdict rather than an unknown result",
+   "evidence": "Reproduction on http://127.0.0.1:4173: in a fresh Playwright context, fulfill **/data/tiles/dem/** with HTTP 503, then select Inzai upland. The normally Promising, 43.5 MW sample becomes Challenging, with 0/88 valid terrain samples, zero decoded DEM no-data samples, Plant-capped IT 0.0 MW, receiving demand 0 kW, receiving capacity 0.0 MVA, and 'Target exceeds this concept layout'. The text acknowledges that land status is unverified, but the numerical yield and rejection still assert an adverse outcome not established by the missing data. src/engine/evaluate.ts:112-116 replaces the computed fit with zeros, :128 creates a knockout, and :277 forces fail; src/components/EvaluationPanel.tsx:23-43 renders those zeros as calculated quantities. Evidence: reviews/round3/05-data-honesty/dem-outage-zero-capacity.png and reviews/round3/05-data-honesty/edge-observations.json, demOutage.",
+   "fix": "Represent an unverified fit separately from a computed no-fit result, with nullable capacity, demand, equipment counts, and target-fit status. Continue withholding the ordinary land layout, but display Unknown / assessment withheld rather than zero, distinguish transport failure from decoded DEM no-data, and use an evidence-insufficient Conditional/Unknown state rather than a physical no-fit knockout unless another independent constraint actually fails. Propagate that state into reports and comparisons.",
+   "reviewer": "05-data-honesty"
+  },
+  {
+   "severity": "major",
+   "title": "Only 5.47% known zoning earns 10/10 regulatory marks and two Pass badges",
+   "evidence": "Select Inzai upland and expand Planning & zoning. Zoning explicitly says 'Zoning coverage 5.47% / unknown 94.53%', and Coverage / FAR says the uncovered 94.53% is unknown, yet both metrics are Pass and the category receives 10/10; the total is 93/100 and Promising. The saved comparison repeats the full 10/10. src/engine/evaluate.ts:242-255 chooses pass from any mapped non-residential overlap / coverage value, while :135-139 scores only verdicts and ignores the knownFraction used separately for completeness at :271. Thus the uncovered portion receives the same regulatory credit as verified compatible zoning despite the stated neutral treatment of unknowns. Evidence: reviews/round3/05-data-honesty/partial-zoning-full-score.png; reviews/round3/05-data-honesty/edge-observations.json, partialZoning and comparison.",
+   "fix": "Keep the mapped zoning name and conservative design-limit assumptions, but label the whole-parcel regulatory assessment Partially unknown rather than Pass. For non-failing partial coverage, combine the known-area score with the documented neutral unknown score, or keep the metric unknown until sufficiently covered; for example, 5.47% pass plus 94.53% neutral would yield approximately 5.3/10 rather than 10/10. Preserve actual residential-overlap knockouts and expose the partial-coverage scoring rule in the method.",
+   "reviewer": "05-data-honesty"
+  },
+  {
+   "severity": "major",
+   "title": "Boundary-only zoning contact falsely rejects a parcel",
+   "evidence": "src/engine/evaluate.ts:65-83,240: matches includes booleanIntersects boundary contacts, while only coverage calculations exclude zero-area intersections. In reviews/round3/06-code-quality/probes.test.ts, an adjacent residential polygon has exactly 0 m² overlap and 0 knownFraction but changes the verdict from pass to fail. The same injected zoning response in the running preview produces a residential rejection alongside 'Zoning coverage 0.00% / unknown 100.00%'; see boundary-only-zoning in reviews/round3/06-code-quality/browser-probes.json and reviews/round3/06-code-quality/boundary-only-zoning-1440.png.",
+   "fix": "Compute positive-area intersections first and derive zoning codes, residential rejection, coverage and FAR only from their corresponding source features. Add edge-touch and point-touch regression cases that must not reject or constrain the parcel.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "major",
+   "title": "Unrecognized zoning data is treated as a fully known pass",
+   "evidence": "src/validation.ts:26-38 validates zoning geometry but not A29 properties; src/engine/evaluate.ts:77-83,243-249 marks any nonresidential match as pass. A full-parcel fixture with A29_004='not-a-zone', A29_006=60 and A29_007=200 passes validation and displays 'Unclassified · Zoning coverage 100.00% / unknown 0.00%' with a green Pass and overall score 93. Reproduced through the existing preview in reviews/round3/06-code-quality/browser-probes.json and reviews/round3/06-code-quality/unclassified-zoning-1440.png; no equivalent semantic zoning validation case exists in src/data.test.ts.",
+   "fix": "Introduce a typed, runtime-validated zoning property schema with recognized category codes and valid numeric limits. Preserve missing or unsupported classifications as unknown, exclude them from known-classification completeness and pass credit, and add tests for missing, malformed and unsupported codes.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "major",
+   "title": "A road shard failure discards successfully loaded power infrastructure",
+   "evidence": "src/data.ts:207-224 combines the primary power extract and every road shard in one Promise.all, then returns an empty unavailable power result on any rejection. With only /data/roads/** returning an injected HTTP 503, the running Inzai sample loses its otherwise known 0.71 km substation and changes from pass/93 to caution/75, reporting 'Bundled power data could not be loaded'. See reviews/round3/06-code-quality/browser-probes.json, reviews/round3/06-code-quality/road-shard-failure-1440.png and the failedRoadShard result in reviews/round3/06-code-quality/engine-probes.json.",
+   "fix": "Keep primary power loading independent from optional road shards, retain successful collections when a shard fails, and carry explicit road availability/partial-coverage evidence so the road metric becomes unknown rather than erasing power and DC evidence. Add a partial-road-failure regression test.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "major",
+   "title": "94.53% unknown zoning still receives Pass and the full 10/10 regulatory score",
+   "evidence": "Steps: evaluate the Inzai upland sample, open Evidence, then expand Zoning and Coverage / FAR. Both metrics show Pass while explicitly reporting zoning coverage 5.47% / unknown 94.53%; Planning & zoning receives 10/10 and the overall result is Promising, 93/100. See reviews/round3/08-qa-tester/17-partial-zoning-full-score.png and reviews/round3/08-qa-tester/report-ja-page-1.png. src/engine/evaluate.ts:135-139 scores whole metric verdicts, while :244 and :252 assign pass whenever any matching zoning/coverage exists.",
+   "fix": "Treat the unobserved part of zoning as unknown rather than passing it: blend evidenced and neutral unknown contributions by knownFraction, or mark substantially incomplete zoning metrics unknown/caution. Keep the category status, score, report and comparison consistent with that uncertainty.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "major",
+   "title": "A2: slow bundled power or zoning requests bypass the ten-second evaluation deadline",
+   "evidence": "src/data.ts:27 gives local JSON requests a 20,000 ms timeout; src/data.ts:270-275 awaits power, hazards, terrain and zoning together, while src/App.tsx:99-108 adds ordered presentation waits. Reproduced independently for each dependency using Playwright: in a fresh context delay **/data/inzai.geojson or **/data/zoning.geojson by 12,000 ms before route.continue(), open http://127.0.0.1:4173, switch to English, draw and finish a four-vertex parcel around the map center, then time the Evaluate this site click until evaluation-result is visible. Results were absent after ten seconds and appeared at 13,565.94 ms for power and 13,028.46 ms for zoning. Evidence: reviews/round3/09-reliability-perf/followup.json, drawn-inzai.geojson-10s.png and drawn-zoning.geojson-10s.png in that directory; followup.mjs reproduces both cases. The separate rectangle probe also exceeded ten seconds for both dependencies.",
+   "fix": "Enforce an end-to-end evaluation budget rather than only the raster deadline: publish a clearly partial result within ten seconds with delayed power/zoning explicitly pending or unknown, retain and merge successful late responses without treating missing evidence as safety, and shorten or skip presentation delays when the budget is exhausted. Add regression tests delaying bundled power and zoning independently beyond ten seconds and assert both the initial deadline and subsequent evidence recovery.",
+   "reviewer": "09-reliability-perf"
+  },
+  {
+   "severity": "major",
+   "title": "The default what-if demonstration changes inputs but not the headline MW",
+   "evidence": "At http://127.0.0.1:4173, select Inzai upland, open Assumptions, change floors from 2 to 4 and select AI 30 kW: headline capacity remains 43.5 MW, the same value also shown for the riverside and Ishikari samples. Test-fit correctly explains that plant space is binding and shows 403.0 MW rack potential capped to 43.5 MW (reviews/round3/10-hackathon-judge/07-test-fit-power-1440.png; observations.json checks.changedMw and checks.fitText). A separate rack-limited check did respond: 1 kW racks produced 6.7 MW at two floors and 13.4 MW at four floors (focused-observations.json). This is an inert default demo beat, not evidence that the evaluation engine ignores assumptions.",
+   "fix": "Add one explicitly labeled, bottleneck-aware demo scenario that begins in a rack-limited configuration and offers a clearly described higher-density configuration, showing before/after MW and the binding constraint next to the control. Preserve the real plant cap and all disclosed assumptions rather than forcing MW to rise when it should not.",
+   "reviewer": "10-hackathon-judge"
+  },
+  {
+   "severity": "minor",
+   "title": "相談案の「未定」を埋める編集導線が相談画面にない",
+   "evidence": "高台サンプルの「相談案」から開いた文面では「希望受電時期」「段階的な増設計画」がともに「未定（要確認）」だが、文面は読み取り専用で、画面内の操作はコピー・所在地照会・タブ切替・閉じるのみ。reviews/round3/01-first-time-user/21-draft-ja-1280x800.png と reviews/round3/01-first-time-user/draft-form-state.json。値の編集にはこの画面を閉じ、別の「前提を編集」へ移る必要がある。",
+   "fix": "相談画面に「希望受電時期・増設計画を入力」を追加し、該当する前提欄へ直接移動して編集後に相談案へ戻せるようにする。未入力のままコピーできる挙動は維持しつつ、相談前に補う項目を明示する。",
+   "reviewer": "01-first-time-user"
+  },
+  {
+   "severity": "minor",
+   "title": "Light and Standard basemaps become visually oversized at parcel scale",
+   "evidence": "After evaluating Inzai upland, select Map layers > Light or Standard. reviews/round3/02-visual-design/39-basemap-light-en-1280x800.png and 39-basemap-standard-en-1440x900.png show very large raster place names and heavy road strokes competing with the small test-fit buildings; the Aerial alternative is substantially clearer.",
+   "fix": "Use higher-resolution bundled cartographic tiles at parcel zoom, or cap cartographic overzoom and offer an explicit switch to aerial detail. Avoid enlarging low-detail raster labels to a size that dominates the parcel and its analytical overlays.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "Long, duplicated rejection reasons overpower the result hierarchy",
+   "evidence": "reviews/round3/02-visual-design/54-tama-en-1280x800.png repeats the residential-zoning rejection in the first and third red bullets, with the elevation failure between them. The resulting red text block occupies roughly 200 vertical pixels before the Evidence/Test-fit tabs and pushes the category cards below the initially visible panel; the same duplication appears in 54-osaka-en-1440x900.png.",
+   "fix": "Deduplicate knockout reasons against the failing metrics that generated them. Present concise summary labels such as 'Exclusive residential zoning' and 'Steep terrain: 17.3°', retaining full designation names, coverage percentages and caveats in expandable evidence rows.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "The no-layout state still advertises an interactive 3D concept",
+   "evidence": "reviews/round3/02-visual-design/48-custom-evaluated-en-1280x800.png shows 0.0 MW and an equipment-does-not-fit rejection, with no buildings, yet the complete 'Explore the concept by discipline' dock and building/power/cooling legend remain visible. The same empty concept controls persist in 53-data-unavailable-en-1440x900.png after deliberately returning 503 for power and DEM data.",
+   "fix": "When there are no layout features, replace the discipline dock with a compact 'No concept layout available' explanation and an appropriate next action, such as adjusting assumptions or retrying evidence collection. Hide the building-role legend until there are actual features to explain.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "Depth legends combine overlapping class systems without explaining them",
+   "evidence": "reviews/round3/02-visual-design/32-river-flood-en-1280x800.png and 40-layer-storm-en-1440x900.png display 0–0.3 m beside 0–0.5 m, and 0.5–1 m beside 0.5–3 m, as one undifferentiated legend. A reader cannot tell why the intervals overlap or which classification applies to the visible tile.",
+   "fix": "Group the published palettes into clearly named classification schemes, or display the applicable scheme for the visible dataset and put alternate schemes behind an explanatory disclosure. Preserve the official colors and thresholds while making the relationship between overlapping intervals explicit.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "Japanese comparison says 'edit assumptions' but only displays saved values",
+   "evidence": "reviews/round3/03-ux-copy/comparison-assumptions-readonly-ja.png: open 候補地を比較 and activate 前提を編集 under 保存時の主要前提; it expands a read-only list without editing controls. src/components/Comparison.tsx:17 reuses tr('assumptions'), whose Japanese wording is 前提を編集 while its English wording is simply Assumptions.",
+   "fix": "Use a dedicated bilingual disclosure label such as 保存時の前提を表示 / View saved assumptions. Reserve 前提を編集 / Edit assumptions for an actual editing action, keeping the comparison explicitly a saved snapshot.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "The utility draft offers no route to fill its unspecified date and expansion plan",
+   "evidence": "reviews/round3/03-ux-copy/draft-input-discoverability-en.png and followup.json: Report → Utility draft shows Requested energization and Phased expansion plan as Unspecified (confirm), but its textarea is read-only and the only relevant actions are Copy draft and Look up location. These editable fields exist near the bottom of the separate Assumptions dialog, but the draft neither links to them nor explains where to enter them; src/components/Report.tsx:82.",
+   "fix": "Add Edit supply date and expansion plan / 希望受電時期・増設計画を入力 beside the draft, opening the relevant assumptions fields while preserving the return path. Alternatively place these two inputs directly above the generated text and regenerate the draft immediately.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "The 2D/3D control announces the opposite pressed state",
+   "evidence": "reviews/round3/03-ux-copy/followup.json records twoDAriaPressed='true' while the tilted 3D view is showing, then threeDAriaPressed='false' after switching to the flat view. src/components/MapView.tsx:457 combines the next-action label (tilted ? '2D' : '3D') with aria-pressed={tilted}, so assistive technology announces '2D, pressed' when 3D is active.",
+   "fix": "Either use a fixed 3D表示 / 3D view toggle label with aria-pressed reflecting tilted, or keep the next-action labels and remove aria-pressed, supplying explicit bilingual accessible names such as 平面表示に切り替え / Switch to 2D.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "AI settings shrink six data halls into unvalidated 42 m micro-towers",
+   "evidence": "For Inzai upland, set rack power to 60 kW and floors to 6: the UI retains 43.5 MW and shows a 42 m, 7.2 MW Hall 1 in reviews/round3/04-dc-domain-expert/14-ai-hall-inspection.png. The aiGeometry probe in engine-observations.json measures each of six halls at approximately 11.01 x 8.31 m, only 91.53 m2 per floor. src/engine/layout.ts:139-141 uniformly shrinks every hall after applying plant limits without rechecking minimum building dimensions or reserving a fixed service core; the unchanged 55% white-space ratio leaves only about 41 m2 per floor for all non-white-space functions.",
+   "fix": "Introduce an explicit minimum viable hall module and fixed allowance for stairs, lifts, shafts and support/distribution space before calculating usable white space. When plant capacity binds, reduce occupied halls/floors or retain realistic building envelopes rather than proportionally shrinking all buildings indefinitely; label configurations outside that model as unverified.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "minor",
+   "title": "Known severe terrain does not qualify the apparently verified fit and required area",
+   "evidence": "The real Keihanna sample reports mean slope 14.9 degrees, maximum slope 43.8 degrees and relief 47.5 m, with a failed terrain metric, yet its fit still presents 43.5 MW and a same-shape required area of approximately 4.55 ha. See reviews/round3/04-dc-domain-expert/browser-observations.json, sample keihanna, plus 11-keihanna-terrain.png and 12-keihanna-fit.png. src/engine/evaluate.ts:111 passes only zoning limits into createTestFit; the terrain failure at :233-234 has no effect on packing or the forward-area claim.",
+   "fix": "Explicitly label the fit and inverse area as assuming a flat, serviced development platform, and carry a prominent grading/platform-feasibility warning into the fit and report whenever slope or relief is adverse. Treat the displayed area as plan-area-only until retaining structures, cut/fill and usable access gradients are assessed; a full civil design is not needed for the demo, but the omitted known constraint must accompany the result.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "minor",
+   "title": "Adding a region requires undocumented voltage-policy changes in the engine",
+   "evidence": "src/engine/layout.ts:25-31 keys receiving bands directly on 'osaka', 'chubu', 'ishikari' and 'kitakyushu'; src/engine/evaluate.ts:118-120 prefers the bundled region ID over geographic fallback. The regionIdentifier probe in reviews/round3/06-code-quality/engine-probes.json changes only 'ishikari' to 'new-hokkaido-region': the selected band changes from 187 kV to 154 kV and the same mapped 187 kV candidate disappears. README.md's 'Adding a demo region' procedure describes acquisition changes but omits this engine dependency.",
+   "fix": "Separate demo region identity from utility-area voltage policy using typed region/manifest metadata, and select bands from that policy instead of sample-region names. Document the required policy when adding a region and add a test showing two regions in the same utility area share receiving bands.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "minor",
+   "title": "Deleting candidates leaves precise site data in hidden localStorage recovery copies",
+   "evidence": "src/storage.ts:92-99 preserves the entire malformed shortlist under sitecheck:shortlist:v1:recovery or a UUID-suffixed recovery key, while src/App.tsx:272 removes candidates only from the active shortlist. Reproduced in reviews/round3/07-security-privacy/check.mjs: save three candidates, append {\"malformed\":true} to the stored sites array, reload, evaluate and save a candidate to trigger quarantine, then remove all three through Compare. reviews/round3/07-security-privacy/observations.json checks.afterDelete shows the active sites array empty but an 85892-character recovery value still containing all three candidates, their precise polygons, evaluations and assumptions; reviews/round3/07-security-privacy/deleted-shortlist.png shows the empty shortlist. This requires a malformed saved record and local access or same-origin code; no remote disclosure was observed.",
+   "fix": "Keep corruption recovery, but expose a clear-local-data action that explicitly removes the active shortlist and every recovery key, with a warning that backups contain site coordinates and project assumptions; alternatively purge the deleted site's records from recoverable backups when that candidate is removed, with confirmation before discarding recovery data.",
+   "reviewer": "07-security-privacy"
+  },
+  {
+   "severity": "minor",
+   "title": "Coordinate-derived third-party requests are opt-out rather than opt-in",
+   "evidence": "src/storage.ts:7-11 treats a missing preference as enabled; src/App.tsx:46-51 applies that setting before the first map render, and src/data.ts:79-83 fetches unbundled coordinate-derived tile URLs. In a fresh Playwright browser context, checks.freshExternalEnabled was true and checks.freshExternalRequests recorded 13 GSI tile requests before any consent interaction, including https://cyberjapandata.gsi.go.jp/xyz/pale/14/14571/6444.png. These initial requests concern the public default sample viewport, not a private user site; the same enabled map transport is used for later site navigation. The visible disclosure at src/i18n.ts:203-206 accurately describes URL/IP logging and coordinate sharing, and checks.offlineExternalRequests was empty after disabling services, so this is a privacy-default concern rather than an undisclosed or bypassed destination.",
+   "fix": "Default an absent external-services preference to false and require the existing toggle before external map/search requests, retaining bundled sample data for the first-run demo; explain that enabling services shares viewed tile areas, searched addresses, or explicitly requested coordinates with the listed providers.",
+   "reviewer": "07-security-privacy"
+  },
+  {
+   "severity": "minor",
+   "title": "Different custom parcels become indistinguishable shortlist and comparison labels",
+   "evidence": "Steps: select the Inzai upland sample, place a 6ha rectangle at center, evaluate and save; repeat at the Ishikari sample; reload and open Compare sites. Both columns are named Custom map parcel, both show 6.03ha and 41.3MW, and neither header exposes a location or coordinates. There is no rename control, so identifying or removing the intended parcel requires opening candidates individually. See reviews/round3/08-qa-tester/20-duplicate-customs.png and focused-results.json, customNames.",
+   "fix": "Allow naming a custom candidate before saving, and provide a unique default identifier plus centroid coordinates or confirmed locality in saved-list and comparison headers. Preserve that identity on reload.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "minor",
+   "title": "Offshore and unbundled evaluation produces console errors for expected missing tiles",
+   "evidence": "Steps: with external public services enabled, evaluate the Inzai sample, remove vertex 4 in Edit vertices, and change the remaining vertices to (140.798000,34.798000), (140.802000,34.798000), (140.800000,34.802000); close the editor and evaluate. DevTools logs Failed to load resource: the server responded with a status of 404 for missing aerial, DEM and hazard tiles; the map background is blank, although the land-validity rejection correctly remains usable. The edge-case run recorded 125 console errors and their URLs in reviews/round3/08-qa-tester/edge-observations.json; see also 15-sea.png. No JavaScript exception was observed, but A9's no-console-errors condition is not met.",
+   "fix": "Use known coverage/absence metadata to avoid requests for unavailable tiles where possible, fall back from missing aerial imagery to a usable basemap, and handle expected no-data tile responses as explicit coverage states rather than repeatedly surfacing resource failures.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "minor",
+   "title": "A10: discipline filtering makes still-interactive map labels too faint",
+   "evidence": "Select Inzai upland, then Power in the discipline dock: Hall and Cooling marker buttons fade into the aerial imagery, but remain enabled and can still be focused and activated to open their inspection details. Computed opacity was 0.2 for the focused Hall 1 button; Enter opened 'Data hall 1 · 7.2 MW' (reviews/round3/10-hackathon-judge/focused-observations.json, dimmedLabel and dimmedLabelKeyboardAction; 12-dimmed-keyboard-label-1280.png). src/styles.css:445 applies opacity: .2 to the entire interactive label. Both requested viewport sizes otherwise fit, keyboard drawing and dialog Escape/focus return worked, and the sampled default-state text contrast check found no substantive text failure.",
+   "fix": "Dim the nonselected 3D geometry without reducing interactive label text/background opacity, and restore a fully opaque visible focus indicator for keyboard-focused labels. Alternatively hide filtered labels and remove them from keyboard navigation, retaining accessible inspection through the selected discipline.",
+   "reviewer": "10-hackathon-judge"
+  }
+ ]
+}

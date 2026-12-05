@@ -1,0 +1,74 @@
+{
+  "reviewer": "02-visual-design",
+  "score": 84,
+  "summary": "The restrained navy/teal palette, consistent components, tabular numerals and real aerial/3D views look like a credible professional GIS tool rather than a template. At both requested resolutions, fast sample evaluation, bilingual dialogs, three-site persistence and two-page reports work, but incomplete connection framing, truncated decision reasons and disappearing comparison headers keep the demo below ship quality. Screenshots cover the main screens, nine samples and exercised loading/error states; 48 unit tests passed, while A3 and the full build/end-to-end portion of A9 were not exhaustively audited.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Overview does not provide a readable end-to-end power connection",
+      "evidence": "reviews/round2/02-visual-design/native-overview-en-1280x800.png and native-overview-en-1440x900.png: evaluate the Inzai upland sample, then choose Overview; the dashed connection continues out through the bottom of the visible map, while the detached '0.71 km · 154 kV' chip identifies no named endpoint.",
+      "fix": "Fit the parcel and candidate supply asset together using the target 2D camera and padding that excludes the dock, legend and navigation controls; give the endpoint a visible marker and asset-name/distance label."
+    },
+    {
+      "severity": "major",
+      "title": "The most important rejection reasons are ellipsized",
+      "evidence": "reviews/round2/02-visual-design/native-truncated-blockers-en-1440x900.png and tama-en-1280x800.png: all three red reason lines are truncated, including the zoning designation and maximum slope; followup-observations.json records 626px of first-reason text in a 320/332px slot. src/styles.css:417 forces nowrap/ellipsis, and the complete text is exposed only through a hover title or deeper evidence.",
+      "fix": "Allow critical reasons to wrap, or use a short complete headline with an inline, keyboard-accessible expansion; keep the decisive zoning class or threshold/value visible without hovering."
+    },
+    {
+      "severity": "major",
+      "title": "Comparison loses candidate identity when reading lower rows",
+      "evidence": "reviews/round2/02-visual-design/comparison-real-bottom-en-1280x800.png and comparison-real-bottom-ja-1440x900.png: scrolling to category scores and screening blockers removes every candidate-name header, leaving three anonymous columns and identical 'Open on map' buttons. src/styles.css:336 makes column headers relative rather than sticky.",
+      "fix": "Keep candidate column headers sticky immediately below the dialog heading, including during horizontal scrolling, so blockers, assumptions and actions always retain their site identity."
+    },
+    {
+      "severity": "minor",
+      "title": "Flood depth annotation can be clipped by the map's left edge",
+      "evidence": "reviews/round2/02-visual-design/layers-flood-en-1280x800.png: in the captured Japanese-to-English flood-layer transition, the annotation's left side and the beginning of '3–5 m' are outside the map viewport; the 1440x900 counterpart is readable. Fresh native-size captures were readable, so this is a transition/framing case rather than a universal initial-layout failure; src/components/MapView.tsx:332 anchors the annotation bottom-right of a parcel corner without viewport clamping.",
+      "fix": "Clamp the annotation to the usable map rectangle or switch its anchor near edges, preserving the leader line; recheck its placement after language, camera and viewport changes."
+    },
+    {
+      "severity": "minor",
+      "title": "The discipline dock obscures map attribution",
+      "evidence": "reviews/round2/02-visual-design/native-upland-en-1280x800.png and test-fit-en-1440x900.png: the white discipline dock overlaps the horizontal attribution strip, hiding its GSI/Hazard Map Portal text and part of the OpenStreetMap credit behind the dock heading.",
+      "fix": "Reserve a separate bottom edge for complete attribution, or move attribution to an unobstructed corner; lay out the dock, legend, scale and navigation controls in explicitly non-overlapping safe areas."
+    },
+    {
+      "severity": "minor",
+      "title": "Printed GIS map is reduced to a small, unlabelled thumbnail",
+      "evidence": "reviews/round2/02-visual-design/report-en-1280x800-page-1.png and report-ja-1440x900-page-1.png: the PDF's wide map frame has large empty side bands, while the actual aerial/layout image occupies less than half its width; its tiny slash-separated equipment caption is not a usable color legend. src/styles.css:534-537 caps the print image at 36mm high.",
+      "fix": "Render a dedicated print snapshot with an aspect ratio suited to the report's usable width, then provide readable keyed equipment labels/legend and a scale; retain the verified two-page pagination."
+    },
+    {
+      "severity": "minor",
+      "title": "Report evidence table contains unexplained blank result cells",
+      "evidence": "reviews/round2/02-visual-design/report-en-1280x800-page-1.png: Surroundings shows 10/10 and Connectivity shows 2.5/5, but both adjacent evidence cells are completely blank; the Japanese PDF has the same gaps. src/engine/evaluate.ts:255-258 filters their normal/unknown metrics out of reportMetrics.",
+      "fix": "Include a concise result for every scored category, such as nearest DC/road distances and 'Fiber availability unknown; carrier confirmation required', instead of presenting blank evidence cells."
+    },
+    {
+      "severity": "minor",
+      "title": "Flood visibility control does not explain the persistent blue water volume",
+      "evidence": "reviews/round2/02-visual-design/flood-toggle-off-en-1280x800.png and flood-toggle-off-en-1440x900.png: with 'Flood · maximum' visibly switched off, the parcel still has a bright blue 3–5m flood volume and depth annotation. The toggle removes the regional raster but not the concept-water visualization.",
+      "fix": "Either make the flood toggle control both representations or expose separately named 'Flood extent' and 'Concept flood volume' controls so the visible state matches the legend and user expectation."
+    },
+    {
+      "severity": "minor",
+      "title": "Normal flood-layer navigation violates A9's clean-console condition",
+      "evidence": "reviews/round2/02-visual-design/followup-observations.json records non-injected HTTP 404 responses from the Hazard Map Portal, including /01_flood_l2_shinsuishin_data/13/7311/3002.png, alongside Chromium 'Failed to load resource' console errors during ordinary flood-layer/sample navigation; the separately injected 503 failures are not the basis for this finding.",
+      "fix": "Extend bundled demo tile coverage and explicit no-data manifest entries to the actual camera bounds/zoom levels used in the demo, avoiding unnecessary requests for known-missing tiles while retaining honest unknown/error handling for real service failures."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8"
+  ],
+  "failed_criteria": [
+    "A9",
+    "A10"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "reviewer": "07-security-privacy",
+  "score": 92,
+  "summary": "Shippable for the demo from the security/privacy perspective: npm audit reported zero vulnerabilities across 459 dependencies, all 64 unit tests passed, and browser probes against the existing preview confirmed literal rendering of malicious geocoder/OSM strings, encoded search queries, noreferrer source links, no-referrer headers, and CSP blocking inline scripts and an unapproved connection. Two minor privacy weaknesses remain: recovery copies retain deleted site locations, and external services are enabled before explicit consent; disabling external services produced no external requests during three sample evaluations and reload, while reverse geocoding required its dedicated lookup button. A1, A4 and A7 were reproduced; other acceptance criteria were not fully assessed, normal tested interactions produced no console/page errors, deliberate CSP violations produced expected errors, and neither a fresh build nor the full repository Playwright suite was run because their configured workflows write into protected public/docs paths.",
+  "findings": [
+    {
+      "severity": "minor",
+      "title": "Deleting candidates leaves precise site data in hidden localStorage recovery copies",
+      "evidence": "src/storage.ts:92-99 preserves the entire malformed shortlist under sitecheck:shortlist:v1:recovery or a UUID-suffixed recovery key, while src/App.tsx:272 removes candidates only from the active shortlist. Reproduced in reviews/round3/07-security-privacy/check.mjs: save three candidates, append {\"malformed\":true} to the stored sites array, reload, evaluate and save a candidate to trigger quarantine, then remove all three through Compare. reviews/round3/07-security-privacy/observations.json checks.afterDelete shows the active sites array empty but an 85892-character recovery value still containing all three candidates, their precise polygons, evaluations and assumptions; reviews/round3/07-security-privacy/deleted-shortlist.png shows the empty shortlist. This requires a malformed saved record and local access or same-origin code; no remote disclosure was observed.",
+      "fix": "Keep corruption recovery, but expose a clear-local-data action that explicitly removes the active shortlist and every recovery key, with a warning that backups contain site coordinates and project assumptions; alternatively purge the deleted site's records from recoverable backups when that candidate is removed, with confirmation before discarding recovery data."
+    },
+    {
+      "severity": "minor",
+      "title": "Coordinate-derived third-party requests are opt-out rather than opt-in",
+      "evidence": "src/storage.ts:7-11 treats a missing preference as enabled; src/App.tsx:46-51 applies that setting before the first map render, and src/data.ts:79-83 fetches unbundled coordinate-derived tile URLs. In a fresh Playwright browser context, checks.freshExternalEnabled was true and checks.freshExternalRequests recorded 13 GSI tile requests before any consent interaction, including https://cyberjapandata.gsi.go.jp/xyz/pale/14/14571/6444.png. These initial requests concern the public default sample viewport, not a private user site; the same enabled map transport is used for later site navigation. The visible disclosure at src/i18n.ts:203-206 accurately describes URL/IP logging and coordinate sharing, and checks.offlineExternalRequests was empty after disabling services, so this is a privacy-default concern rather than an undisclosed or bypassed destination.",
+      "fix": "Default an absent external-services preference to false and require the existing toggle before external map/search requests, retaining bundled sample data for the first-run demo; explain that enabling services shares viewed tile areas, searched addresses, or explicitly requested coordinates with the listed providers."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A4",
+    "A7"
+  ],
+  "failed_criteria": []
+}

@@ -1,0 +1,42 @@
+{
+  "reviewer": "05-data-honesty",
+  "score": 82,
+  "summary": "The flood legend matches the official GSI image byte-for-byte, signed DEM decoding matches the official formula, attribution is present, and failed flood/DEM requests correctly produce unknown results rather than safe values. A3 nevertheless fails: incomplete zoning coverage is generalized to the whole parcel, multivoltage OSM records produce misleading connection distances, and an explicitly future construction project is presented as an existing data center. All nine samples, targeted drawing/assumption/clipboard/persistence workflows, a two-page English PDF, 48 unit tests, type checking and lint were checked against the existing preview; a fresh production build and complete A8-A10 acceptance coverage were not verified.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "The upland sample hides that 94.54% of its parcel has no intersecting zoning data",
+      "evidence": "src/engine/evaluate.ts:51-63,89-90,211-225; src/engine/layout.ts:48,84. For the actual inzai-upland rectangle, summing its intersections with the bundled A29 polygons covers only 5.457838% of the parcel, yet the running app reports Quasi-industrial and Coverage / FAR 60% / 200%, with no partial-coverage percentage or zoning unknown in the report's open questions. Those intersecting values are passed as official limits for the entire parcel. The served zoning.geojson and samples.json were byte-compared with the audited files. Reproduce with node reviews/round2/05-data-honesty/audit-engine.mjs; see engine-audit.json, upland-zoning.png and report.pdf in that directory.",
+      "fix": "Calculate the union of zoning intersections and its parcel coverage fraction. Explicitly label the uncovered 94.54% as zoning/FAR unknown, retain that uncertainty in completeness and report open questions, and distinguish any fallback design assumption from official values rather than extending a small intersecting zone across the entire parcel."
+    },
+    {
+      "severity": "major",
+      "title": "Collapsing multivoltage tags to their maximum excludes valid receiving-band candidates",
+      "evidence": "src/engine/evaluate.ts:9-17,92-101,159-162. The Ibaraki sample displays an indicative route of 10.49 km to way/191462506 at 8.071 km. The same served OSM extract contains North Osaka Substation, way/110847002, at 3.805 km with voltage=275000;154000;77000, including the requested 154 kV band; applying the app's stated 1.3 factor gives 4.95 km instead. parseVoltage returns 275000, so appropriateVoltage incorrectly rejects this record. Tama similarly shows 5.66 km instead of the 4.60 km route to a nearer 275000;154000-tagged candidate. See reviews/round2/05-data-honesty/osaka-multivoltage-route.png and engine-audit.json.",
+      "fix": "Retain the complete set of parsed voltage values and accept a candidate when any tagged voltage matches the receiving band. Use the matched voltage in receiving-candidate descriptions; reserve maximum-voltage reduction for genuinely maximum-based thresholds or map styling, and add a multivoltage receiving-band regression case."
+    },
+    {
+      "severity": "minor",
+      "title": "A data center still tagged as construction is scored and labeled as existing",
+      "evidence": "src/engine/evaluate.ts:86,228-235; public/data/tama.geojson:1, way/1361845728. This actual record has telecom=data_center, building=construction and start_date=2027-03-31, later than this review. A user-drawn parcel centered at 139.31795365,35.7919877 nevertheless displays 最寄り既存DC 0.00 km, 良好, ２Ｃ棟 · AirTrunk, without disclosing construction or the future date. Reproduced through ordinary vertex editing in the running app; see reviews/round2/05-data-honesty/future-construction-as-existing-dc.png and unknowns-audit.json.",
+      "fix": "Separate operational/unspecified mapped DC records from planned or construction records using lifecycle tags and future start dates. Do not label explicit construction as existing or give it existing-cluster credit; show its construction status and keep commissioning uncertain."
+    },
+    {
+      "severity": "minor",
+      "title": "The exported report retains category scores while filtering away all their evidence",
+      "evidence": "src/engine/evaluate.ts:255-258; src/components/Report.tsx:51. In the actual two-page upland export, page 1 shows Surroundings 10/10 and Connectivity 2.5/5 with empty evidence cells: the passing DC/road distances and unknown fiber metric were filtered out. A generic score formula and source link remain, but the report reader cannot reconstruct which observations or unknowns produced these category numbers without returning to the app. See reviews/round2/05-data-honesty/report.pdf and the report text in browser-audit.json.",
+      "fix": "Keep the DC and road distances and the explicitly unknown fiber metric in the printed category table, including their verdicts. Ensure every category score has enough included inputs to be reconstructed while preserving the two-page layout."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4",
+    "A5",
+    "A6",
+    "A7"
+  ],
+  "failed_criteria": [
+    "A3"
+  ]
+}

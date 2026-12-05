@@ -1,0 +1,45 @@
+{
+  "reviewer": "10-hackathon-judge",
+  "score": 82,
+  "summary": "The value is clear within 30 seconds: one click returns a sub-second screening, traceable evidence and an engaging 3D concept, with candid warnings that grid capacity is unknown. A4 genuinely changes Promising (76) to Challenging (73) for a site with 87.6% of sampled pixels at flood depths of at least 3m, but the high remaining score, intermittent offscreen model and low-contrast small text weaken the demo despite working keyboard flows. The single highest-impact change is to serialize parcel framing and the 3D tilt so fast, cached sample switches never lose the subject.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Fast candidate switching loses the parcel and the demo's 3D reveal",
+      "evidence": "At http://127.0.0.1:4173, switch to English and select upland, riverside, upland, riverside, waiting for each result and then another 1.7 seconds. In the recorded reproduction, riverside evaluations returned in 180ms but the settled map showed a regional view without the selected parcel or buildings; its distance marker was at y=-35, outside the map. 'Fit to parcel' immediately restored the correct model. See reviews/round1/10-hackathon-judge/switch-observations.json, switch-4-inzai-river.png and switch-refit-river.png in that directory. src/components/MapView.tsx:53 starts a 650ms fitBounds, while :171 starts a separate easeTo when evaluation arrives. An affected report snapshot also omitted the parcel: reviews/round1/10-hackathon-judge/print-en.png.",
+      "fix": "Use one coordinated bounds/pitch/bearing transition for the current candidate, or wait for its bounds transition to finish before tilting; ignore superseded transitions. Do not let a fast evaluation cancel centering, and capture reports only after the current parcel is framed. Add a warm-cache upland/riverside switching regression that verifies the parcel remains onscreen, not just that result text updates."
+    },
+    {
+      "severity": "minor",
+      "title": "The flood veto works, but the visual hierarchy makes the rejected site look almost equally attractive",
+      "evidence": "The default upland result was Promising, 76/100 and 67.2MW; riverside was Challenging, 73/100 and the same 67.2MW with an almost identical building concept. The flood blocker was visible, but below the capacity and generic grid warning, while the largest element remained 73. Flood evidence reported 16416/16416 classified pixels and 87.6% at least 3m; revealing the flood map required opening Map layers and checking Flood. Compare reviews/round1/10-hackathon-judge/inzai-river-settled-1440.png with river-flood-layer-before-refit.png and observations.json. src/components/EvaluationPanel.tsx:71-81 puts the score and capacity before the knockout reason. This is a presentation weakness, not a failure of A4's underlying logic.",
+      "fix": "For a knockout, make 'Screened out: flood depth at least 3m over 87.6% of the site' the result hero and explicitly label the numeric score as overridden. Provide a direct 'Show flood evidence' action that reveals the relevant layer, keeping the capacity clearly labeled as a geometric concept rather than an actionable development yield."
+    },
+    {
+      "severity": "minor",
+      "title": "A10: small score denominators, units and concept labels miss normal-text contrast",
+      "evidence": "Computed rendered colors at 1280x800 measured '/ 100' at approximately 3.42:1 (#7a888b on #f4f8f5, 12px), category '/35' at 3.41:1 (#7c8f8c on white, 9px), and MW/ha units at 4.07:1 (#72817f on white, 11px), below 4.5:1. The CONCEPT qualifier was about 4.08:1 at only 7px. See reviews/round1/10-hackathon-judge/access-observations.json and keyboard-tab-sample-ja-1280.png. Both requested viewport sizes otherwise kept the main controls onscreen; Tab/Enter sample activation, keyboard polygon creation, Space layer toggling, disclosure expansion, modal focus containment/Escape/focus restoration and draft copying worked.",
+      "fix": "Darken the actual denominator, unit and qualifier selectors to at least 4.5:1 against their rendered backgrounds, including tinted result cards. Increase the 7-9px qualifiers enough to remain readable in a projected or recorded demo; preserve the working focus indicators and modal keyboard behavior."
+    },
+    {
+      "severity": "minor",
+      "title": "A9: the normal flood-layer demo still emits browser console errors",
+      "evidence": "Without injecting failures, enabling the flood overlay and moving between the Inzai samples produced ten 'Failed to load resource: the server responded with a status of 404' console entries in the accessibility run. One exact URL was https://disaportaldata.gsi.go.jp/raster/01_flood_l2_shinsuishin_data/16/58280/25778.png; URLs and console locations are preserved in reviews/round1/10-hackathon-judge/access-observations.json. There were no uncaught page exceptions in the main walkthrough, but the explicit no-console-errors part of A9 is not met.",
+      "fix": "Extend the bundled demo tile manifest to cover the viewport tiles and zoom levels actually requested during these transitions, recording genuine upstream 404s as coverage metadata so normal demo navigation does not repeatedly probe missing tiles. Preserve 'outside published coverage' as unknown rather than substituting safe or zero-depth data."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8"
+  ],
+  "failed_criteria": [
+    "A9",
+    "A10"
+  ]
+}

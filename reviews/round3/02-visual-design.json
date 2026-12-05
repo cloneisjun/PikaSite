@@ -1,0 +1,49 @@
+{
+  "reviewer": "02-visual-design",
+  "score": 88,
+  "summary": "The restrained navy/teal palette, consistent spacing, monospaced figures, clear verdict hierarchy and readable two-page reports make this feel like a credible professional GIS tool rather than a template. Across 198 viewport screenshots at 1280x800 and 1440x900, sample evaluation, contrasting flood verdicts, capacity/floor edits, bilingual views, draft copying and persisted comparison worked, but overlapping coordinate controls keep it below demo-ship quality. A10 fails on that reproduced layout defect; A3's exhaustive numeric audit and A9's build/unit/full-E2E gate were not certified by this visual review.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Coordinate fields overlap in the normal editor and validation state",
+      "evidence": "reviews/round3/02-visual-design/47-vertex-editor-en-1280x800.png and 47-vertex-editor-en-1440x900.png show latitude inputs covering most of the longitude inputs. In 63-coordinate-invalid-en-1280x800.png and 63-coordinate-invalid-en-1440x900.png, entering 181 for Vertex 1 longitude and pressing Tab produces a tall, word-by-word error column intersecting the adjacent input. src/styles.css:153 applies width:14px to every direct span in .vertex-row, including the .coordinate-field wrappers.",
+      "fix": "Scope the 14px rule to the vertex-number element only; use explicit grid columns for the index, two minmax(0,1fr) coordinate fields and remove button, with inputs width:100%. Place each error below its field or across the whole row so both coordinates and the entire error remain readable at both required sizes."
+    },
+    {
+      "severity": "minor",
+      "title": "Light and Standard basemaps become visually oversized at parcel scale",
+      "evidence": "After evaluating Inzai upland, select Map layers > Light or Standard. reviews/round3/02-visual-design/39-basemap-light-en-1280x800.png and 39-basemap-standard-en-1440x900.png show very large raster place names and heavy road strokes competing with the small test-fit buildings; the Aerial alternative is substantially clearer.",
+      "fix": "Use higher-resolution bundled cartographic tiles at parcel zoom, or cap cartographic overzoom and offer an explicit switch to aerial detail. Avoid enlarging low-detail raster labels to a size that dominates the parcel and its analytical overlays."
+    },
+    {
+      "severity": "minor",
+      "title": "Long, duplicated rejection reasons overpower the result hierarchy",
+      "evidence": "reviews/round3/02-visual-design/54-tama-en-1280x800.png repeats the residential-zoning rejection in the first and third red bullets, with the elevation failure between them. The resulting red text block occupies roughly 200 vertical pixels before the Evidence/Test-fit tabs and pushes the category cards below the initially visible panel; the same duplication appears in 54-osaka-en-1440x900.png.",
+      "fix": "Deduplicate knockout reasons against the failing metrics that generated them. Present concise summary labels such as 'Exclusive residential zoning' and 'Steep terrain: 17.3°', retaining full designation names, coverage percentages and caveats in expandable evidence rows."
+    },
+    {
+      "severity": "minor",
+      "title": "The no-layout state still advertises an interactive 3D concept",
+      "evidence": "reviews/round3/02-visual-design/48-custom-evaluated-en-1280x800.png shows 0.0 MW and an equipment-does-not-fit rejection, with no buildings, yet the complete 'Explore the concept by discipline' dock and building/power/cooling legend remain visible. The same empty concept controls persist in 53-data-unavailable-en-1440x900.png after deliberately returning 503 for power and DEM data.",
+      "fix": "When there are no layout features, replace the discipline dock with a compact 'No concept layout available' explanation and an appropriate next action, such as adjusting assumptions or retrying evidence collection. Hide the building-role legend until there are actual features to explain."
+    },
+    {
+      "severity": "minor",
+      "title": "Depth legends combine overlapping class systems without explaining them",
+      "evidence": "reviews/round3/02-visual-design/32-river-flood-en-1280x800.png and 40-layer-storm-en-1440x900.png display 0–0.3 m beside 0–0.5 m, and 0.5–1 m beside 0.5–3 m, as one undifferentiated legend. A reader cannot tell why the intervals overlap or which classification applies to the visible tile.",
+      "fix": "Group the published palettes into clearly named classification schemes, or display the applicable scheme for the visible dataset and put alternate schemes behind an explanatory disclosure. Preserve the official colors and thresholds while making the relationship between overlapping intervals explicit."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8"
+  ],
+  "failed_criteria": [
+    "A10"
+  ]
+}

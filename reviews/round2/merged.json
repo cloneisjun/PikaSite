@@ -1,0 +1,388 @@
+{
+ "avg": 85.8,
+ "scores": {
+  "01-first-time-user": 86,
+  "02-visual-design": 84,
+  "03-ux-copy": 88,
+  "04-dc-domain-expert": 80,
+  "05-data-honesty": 82,
+  "06-code-quality": 86,
+  "07-security-privacy": 94,
+  "08-qa-tester": 83,
+  "09-reliability-perf": 87,
+  "10-hackathon-judge": 88
+ },
+ "findings": [
+  {
+   "severity": "major",
+   "title": "描画中も既存の設備ラベルがクリックを奪い、意図した敷地を描けない",
+   "evidence": "再現手順: 印西のサンプルを評価 →「敷地を描く」→ 地図上の「ホール1」ラベルをクリック。描画は0頂点のまま、代わりに設備の説明が開いた。4隅をクリックした別の試行でも3頂点になった。reviews/round2/01-first-time-user/17-draw-click-intercepted.png、06-own-parcel-drawing.png、reproduction.json。src/components/MapView.tsx:342ではモードを確認せずstopPropagationしている。",
+   "fix": "描画中は既存設備ラベルと設備説明の表示・クリック処理を無効にし、ラベル位置のクリックも頂点入力として扱う。評価済みサンプルのラベル上を含む4隅をクリックして、必ず4頂点の区画になる回帰テストを追加する。",
+   "reviewer": "01-first-time-user"
+  },
+  {
+   "severity": "major",
+   "title": "Overview does not provide a readable end-to-end power connection",
+   "evidence": "reviews/round2/02-visual-design/native-overview-en-1280x800.png and native-overview-en-1440x900.png: evaluate the Inzai upland sample, then choose Overview; the dashed connection continues out through the bottom of the visible map, while the detached '0.71 km · 154 kV' chip identifies no named endpoint.",
+   "fix": "Fit the parcel and candidate supply asset together using the target 2D camera and padding that excludes the dock, legend and navigation controls; give the endpoint a visible marker and asset-name/distance label.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "major",
+   "title": "The most important rejection reasons are ellipsized",
+   "evidence": "reviews/round2/02-visual-design/native-truncated-blockers-en-1440x900.png and tama-en-1280x800.png: all three red reason lines are truncated, including the zoning designation and maximum slope; followup-observations.json records 626px of first-reason text in a 320/332px slot. src/styles.css:417 forces nowrap/ellipsis, and the complete text is exposed only through a hover title or deeper evidence.",
+   "fix": "Allow critical reasons to wrap, or use a short complete headline with an inline, keyboard-accessible expansion; keep the decisive zoning class or threshold/value visible without hovering.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "major",
+   "title": "Comparison loses candidate identity when reading lower rows",
+   "evidence": "reviews/round2/02-visual-design/comparison-real-bottom-en-1280x800.png and comparison-real-bottom-ja-1440x900.png: scrolling to category scores and screening blockers removes every candidate-name header, leaving three anonymous columns and identical 'Open on map' buttons. src/styles.css:336 makes column headers relative rather than sticky.",
+   "fix": "Keep candidate column headers sticky immediately below the dialog heading, including during horizontal scrolling, so blockers, assumptions and actions always retain their site identity.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "major",
+   "title": "“Copied” still confirms an obsolete draft after location lookup changes the text",
+   "evidence": "Evaluate Inzai upland, switch to English, open Utility draft, click Copy draft, then Look up location. The live GSI response changed Location from Unspecified to 草深 (12231) and changed the verification statement, but “Copied” remained visible and navigator.clipboard.readText() still contained the old, unverified draft. Screenshot: reviews/round2/03-ux-copy/37-copied-stale-after-location.png; recorded clipboard comparison: reviews/round2/03-ux-copy/confirm.json, copiedStillShown=true and clipboardMatchesUpdated=false. src/components/Report.tsx:18-30,79.",
+   "fix": "Associate copy confirmation with the exact copied draft string and clear it whenever the generated draft changes. After lookup, display “文面を更新しました。もう一度コピーしてください / Draft updated. Copy again.” rather than retaining “コピーしました / Copied”; do not silently overwrite the clipboard.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "major",
+   "title": "The Hokkaido consultation requests 154 kV while its supply candidate is 187 kV",
+   "evidence": "src/engine/layout.ts:16-22 assigns 154 kV to every region above 50,000 kW; src/engine/evaluate.ts:92-98 nevertheless accepts 187 kV as matching that band. Exact reproduction: select Ishikari, open Test-fit, then Utility draft. The actual draft requests 56,541 kW at 154 kV but names 西札幌変電所 at 187 kV, 8.18 km away; see reviews/round2/04-dc-domain-expert/ishikari-draft.txt and ishikari-voltage-testfit.png. These are distinct nominal voltages, not interchangeable Japanese supply classes. The same hard-coded band excludes Kyushu's mapped 220 kV 若松変電所 at 4.66 km, recorded in domain-probes.json.",
+   "fix": "Use region/utility-specific nominal-voltage scenarios, including Hokkaido's 187 kV and Kyushu's 110/220 kV where applicable, rather than a nationwide 154 kV label and numerical interval. Keep demand thresholds explicitly indicative and utility-dependent; show an unresolved voltage when no regional scenario is justified. Carry the selected nominal voltage consistently through asset matching, equipment assumptions, test-fit, report, and consultation draft.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "Multi-voltage substations lose their usable lower-voltage buses",
+   "evidence": "src/engine/evaluate.ts:9-17 collapses semicolon-separated OSM voltage tags to their maximum, then lines 92-98 exclude that maximum if it is above the receiving band. In the actual Tama sample, 西東京変電所 (way/47110637, 275000;154000) is 3.53 km away but is excluded from receiving candidates, while the app selects 聖蹟桜ヶ丘変電所 at 4.35 km. In Osaka, 北大阪変電所 (way/110847002, 275000;154000;77000) at 3.81 km is skipped for a 154 kV candidate at 8.07 km. Actual tags, distances, and the isolated reproduction are saved in reviews/round2/04-dc-domain-expert/domain-probes.json.",
+   "fix": "Preserve all valid voltage values and match a substation when any tagged bus matches the selected regional nominal voltage. Return/display the matched voltage separately from the site's highest voltage, while retaining the existing warning that a mapped bus is not evidence of utility connection availability. Add cases for 275/154 kV and 275/154/77 kV substations.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "Aggregating separate generator yards overstates physically accommodatable N+1 capacity",
+   "evidence": "src/engine/layout.ts:87-94 tests equipment against the sum of all yard areas, not an integer allocation to individual yards; src/components/MapView.tsx:66-78 then scales decorative units to whatever space is available. Exact UI reproduction: Inzai upland, set floors=6, rack power=60 kW, generator area per unit=390 m², leave other defaults. The app returns 27.692307 IT MW and 13 × 3 MW generators, but its two separate generator yards are only 2,544.38 and 2,544.37 m²: each accommodates at most six 390 m² units, so only 12 fit. With one generator unavailable, those 12 provide 33 MW against approximately 36 MW peak demand. See reviews/round2/04-dc-domain-expert/generator-thirteen-unit-overflow.png, generator-ui-case.json, and domain-probes.json.",
+   "fix": "Allocate whole units to each yard before accepting a capacity, using at least sum(floor(individual yard area / unit area)) rather than floor(total area / unit area). Apply equivalent per-yard transformer/switchgear checks and use dimensioned clearance envelopes for the rendered equipment instead of shrinking symbols to fit. Recalculate both forward capacity and required target area from that allocation; this case must not exceed approximately 25.38 IT MW with only 12 generators.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "Obtaining compatible zoning evidence can worsen a promising verdict",
+   "evidence": "src/engine/evaluate.ts:213-224 always marks available non-residential zoning and coverage/FAR as caution, while lines 241-246 count caution categories but exclude unknown categories from the adverse-count gate. The controlled engine reproduction in reviews/round2/04-dc-domain-expert/domain-probes.mjs holds the parcel, plant, terrain, hazards, and power evidence fixed: unknown zoning returns 81/pass, but supplying compatible quasi-industrial zoning with 60% coverage and 200% FAR returns 82/caution. No new physical or regulatory conflict was introduced; the third caution category alone downgrades the result.",
+   "fix": "Separate actual adverse conditions from caveats about historic/unverified evidence, and handle missing evidence through explicit completeness/critical-evidence gates. A compatible zoning designation within the modeled limits should not penalize the verdict more than having no zoning data. Add a regression asserting that benign evidence cannot worsen the decision.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "major",
+   "title": "The upland sample hides that 94.54% of its parcel has no intersecting zoning data",
+   "evidence": "src/engine/evaluate.ts:51-63,89-90,211-225; src/engine/layout.ts:48,84. For the actual inzai-upland rectangle, summing its intersections with the bundled A29 polygons covers only 5.457838% of the parcel, yet the running app reports Quasi-industrial and Coverage / FAR 60% / 200%, with no partial-coverage percentage or zoning unknown in the report's open questions. Those intersecting values are passed as official limits for the entire parcel. The served zoning.geojson and samples.json were byte-compared with the audited files. Reproduce with node reviews/round2/05-data-honesty/audit-engine.mjs; see engine-audit.json, upland-zoning.png and report.pdf in that directory.",
+   "fix": "Calculate the union of zoning intersections and its parcel coverage fraction. Explicitly label the uncovered 94.54% as zoning/FAR unknown, retain that uncertainty in completeness and report open questions, and distinguish any fallback design assumption from official values rather than extending a small intersecting zone across the entire parcel.",
+   "reviewer": "05-data-honesty"
+  },
+  {
+   "severity": "major",
+   "title": "Collapsing multivoltage tags to their maximum excludes valid receiving-band candidates",
+   "evidence": "src/engine/evaluate.ts:9-17,92-101,159-162. The Ibaraki sample displays an indicative route of 10.49 km to way/191462506 at 8.071 km. The same served OSM extract contains North Osaka Substation, way/110847002, at 3.805 km with voltage=275000;154000;77000, including the requested 154 kV band; applying the app's stated 1.3 factor gives 4.95 km instead. parseVoltage returns 275000, so appropriateVoltage incorrectly rejects this record. Tama similarly shows 5.66 km instead of the 4.60 km route to a nearer 275000;154000-tagged candidate. See reviews/round2/05-data-honesty/osaka-multivoltage-route.png and engine-audit.json.",
+   "fix": "Retain the complete set of parsed voltage values and accept a candidate when any tagged voltage matches the receiving band. Use the matched voltage in receiving-candidate descriptions; reserve maximum-voltage reduction for genuinely maximum-based thresholds or map styling, and add a multivoltage receiving-band regression case.",
+   "reviewer": "05-data-honesty"
+  },
+  {
+   "severity": "major",
+   "title": "Multi-voltage substations lose supported receiving bands",
+   "evidence": "src/engine/evaluate.ts:9-17 collapses semicolon-separated voltages to their maximum, then :92-101 uses that maximum for bounded receiving-band matching. The passing reproduction in reviews/round2/06-code-quality/probes.test.ts evaluates the same parcel with rackKw=5: a station tagged 66000 is selected for 66/77 kV, but changing only its tag to 275000;66000 makes nearestSupply null. This tag pattern occurs in real bundled data, including public/data/inzai.geojson:1, way/151374767, 北総変電所.",
+   "fix": "Parse and retain all voltage values, match any supported bus against the receiving band, and carry the selected compatible voltage into route and consultation outputs rather than the maximum bus voltage. Add a regression asserting that adding a higher-voltage bus cannot remove an existing compatible candidate.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "major",
+   "title": "Malformed GeoJSON bypasses TypeScript and unmounts the entire app",
+   "evidence": "src/data.ts:25-28 casts JSON to T without runtime validation and :188-191 caches it as Assets; src/components/MapView.tsx:264-267 dereferences each feature outside a recovery boundary. In reviews/round2/06-code-quality/browser-probes.mjs, returning HTTP 200 with {\"type\":\"FeatureCollection\",\"features\":[null]} for /data/inzai.geojson produced \"Cannot read properties of null (reading 'properties')\", zero children in #root and an empty page. Evidence: reviews/round2/06-code-quality/browser-probes.json and reviews/round2/06-code-quality/malformed-assets.png.",
+   "fix": "Validate parsed data as unknown before caching it, including feature, properties and geometry shapes, and route validation failures through the existing unavailable-data state. Add a workspace-level recovery boundary and a malformed-success-response browser test so invalid data cannot leave a blank screen.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "major",
+   "title": "One invalid saved entry hides the whole shortlist and the next save erases good entries",
+   "evidence": "src/storage.ts:73-85 rejects the entire document unless every entry passes isSaved, returning an empty list; src/App.tsx:164-167 subsequently saves that empty-list-derived state over the same key. The passing reproduction in reviews/round2/06-code-quality/probes.test.ts stores one valid candidate plus one missing fit.itMw, observes {sites:[],error:true}, then confirms that saving a new candidate removes the previously valid candidate. src/storage.ts:70 also requires every current assumption field while the stored version remains 1.",
+   "fix": "Recover valid entries independently, preserve or quarantine the original payload, and do not overwrite unreadable data implicitly. Introduce explicit schema migrations/default filling when assumptions or categories change; test saving after partial corruption, not only displaying the storage warning.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "major",
+   "title": "An entirely offshore parcel receives a normal 40.4 MW development concept without a marine-site warning",
+   "evidence": "At 1280x800, select the Inzai upland sample, open Edit vertices, and change the four vertices to [139.979,35.599], [139.982,35.599], [139.982,35.601], [139.979,35.601]; close the editor and evaluate. The aerial image shows open Tokyo Bay, but the result is Conditional, 76/100, 40.4 MW, and hazard evidence 100%, with buildings drawn over water; terrain is Unknown lower in the panel, and no reason identifies water, reclamation, or unverified land availability. Screenshot: reviews/round2/08-qa-tester/sea-tokyo-bay.png; exact coordinates and result: reviews/round2/08-qa-tester/edge-results.json, sea-tokyo-bay.",
+   "fix": "Validate land/water status using a real coastline or land-mask dataset before presenting development yield. For a confirmed marine parcel, prominently identify the unsupported marine/reclamation scenario and suppress an ordinary land-development recommendation; when classification is unavailable, explicitly surface site validity as unknown rather than implying hazard coverage establishes usable land.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "major",
+   "title": "A6: a valid expansion plan pushes the report beyond its advertised two pages",
+   "evidence": "Evaluate Inzai upland, open Assumptions, and paste 'Phase 1: 10MW; Phase 2: 20MW; confirm utility allocation and dates. ' repeated 12 times into Phased expansion plan (816 characters). Close Assumptions and open Report, then print A4 with the app's print CSS. Both English and Japanese PDFs contain 3 pages rather than the default 2, although the document still labels its sections 01/02 and 02/02. PDFs: reviews/round2/08-qa-tester/print-phasing-12-en.pdf and print-phasing-12-ja.pdf; measured page counts: reviews/round2/08-qa-tester/confirm-results.json. The unbounded plan is printed inline at src/components/Report.tsx:72.",
+   "fix": "Give the two-page report a bounded expansion-plan summary with an explicit indication that the full plan is retained in the consultation draft, or validate the printable text budget with a clear message before accepting it. Add a pagination regression for a realistic multi-paragraph plan in both languages; do not silently truncate required sources or disclaimers.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "major",
+   "title": "Uncompressed bundled GeoJSON times out and removes known power evidence on a 5 Mbps connection",
+   "evidence": "reviews/round2/09-reliability-perf/network.json and slow-network.png: a fresh context with CDP download/upload 625000 bytes/s and 100ms latency returned the Inzai upland result in 8.07s, but its normally available nearest-substation value became Unknown and its verdict changed from pass to caution. On the supplied preview, GET /data/inzai.geojson with Accept-Encoding: gzip transfers 7,050,743 bytes without Content-Encoding; zoning.geojson similarly transfers 1,438,891 bytes. measurements.json records approximately 11.0-11.4 MB transferred through the first sample result even though packaged .gz versions of those datasets are only 1,199,462 and 386,177 bytes, and src/data.ts:30-34 imposes a six-second fetch deadline.",
+   "fix": "Ensure the actual demo/static host serves the existing compressed GeoJSON files with Content-Encoding: gzip, correct content types, and Vary: Accept-Encoding; the middleware in vite.config.ts:15-30 was not reflected in the observed responses. Recheck a cold 5 Mbps evaluation for complete power evidence rather than increasing deadlines beyond the A2 budget.",
+   "reviewer": "09-reliability-perf"
+  },
+  {
+   "severity": "minor",
+   "title": "検討書では周辺環境と通信の根拠欄が空白になる",
+   "evidence": "高台サンプルの画面には最寄り既存DC 0.76km、主要道路0.06km、光回線・冗長ルート「不明」があるが、印刷用検討書の該当行は「周辺環境10/10」「通信2.5/5」と出典略称だけで根拠欄が空白だった。reviews/round2/01-first-time-user/14-print-preview.png、report-ja.pdf。src/engine/evaluate.ts:255-258のreportMetricsは通常のpass/unknown項目を落としている。",
+   "fix": "印刷時も各採点分野に最低1つの根拠を残す。周辺環境にはDC・道路距離を、通信には公開データなし・不明で中立点という説明を掲載し、空欄の採点行をなくす。",
+   "reviewer": "01-first-time-user"
+  },
+  {
+   "severity": "minor",
+   "title": "分野選択で非対象の設備ラベルが薄くならず、既存Playwrightも失敗する",
+   "evidence": "「電力」を選んでも「ホール1」などの非対象ラベルのcomputed opacityは1で、MapLibreが付けたinline styleのopacity:1が.module-label.dimmedのopacity:.2を上書きしていた。reviews/round2/01-first-time-user/18-power-highlight.png、reproduction.json。既存テストを出力先と接続先だけ変更して4173で実行すると、A5 A8 A10のテストが期待0.2・実際1で失敗した。詳細はreviews/round2/01-first-time-user/e2e-results/sitecheck-A5-A8-A10-assump-94668-oard-safe-bilingual-dialogs-1440x900/error-context.md。",
+   "fix": "MapLibreが管理するマーカー要素とは別の内側要素にラベルを置いて減光するなど、inline opacityと競合しない実装にする。分野選択時に対象設備が識別しやすくなることを画面で確認し、既存Playwrightを通す。",
+   "reviewer": "01-first-time-user"
+  },
+  {
+   "severity": "minor",
+   "title": "Flood depth annotation can be clipped by the map's left edge",
+   "evidence": "reviews/round2/02-visual-design/layers-flood-en-1280x800.png: in the captured Japanese-to-English flood-layer transition, the annotation's left side and the beginning of '3–5 m' are outside the map viewport; the 1440x900 counterpart is readable. Fresh native-size captures were readable, so this is a transition/framing case rather than a universal initial-layout failure; src/components/MapView.tsx:332 anchors the annotation bottom-right of a parcel corner without viewport clamping.",
+   "fix": "Clamp the annotation to the usable map rectangle or switch its anchor near edges, preserving the leader line; recheck its placement after language, camera and viewport changes.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "The discipline dock obscures map attribution",
+   "evidence": "reviews/round2/02-visual-design/native-upland-en-1280x800.png and test-fit-en-1440x900.png: the white discipline dock overlaps the horizontal attribution strip, hiding its GSI/Hazard Map Portal text and part of the OpenStreetMap credit behind the dock heading.",
+   "fix": "Reserve a separate bottom edge for complete attribution, or move attribution to an unobstructed corner; lay out the dock, legend, scale and navigation controls in explicitly non-overlapping safe areas.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "Printed GIS map is reduced to a small, unlabelled thumbnail",
+   "evidence": "reviews/round2/02-visual-design/report-en-1280x800-page-1.png and report-ja-1440x900-page-1.png: the PDF's wide map frame has large empty side bands, while the actual aerial/layout image occupies less than half its width; its tiny slash-separated equipment caption is not a usable color legend. src/styles.css:534-537 caps the print image at 36mm high.",
+   "fix": "Render a dedicated print snapshot with an aspect ratio suited to the report's usable width, then provide readable keyed equipment labels/legend and a scale; retain the verified two-page pagination.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "Report evidence table contains unexplained blank result cells",
+   "evidence": "reviews/round2/02-visual-design/report-en-1280x800-page-1.png: Surroundings shows 10/10 and Connectivity shows 2.5/5, but both adjacent evidence cells are completely blank; the Japanese PDF has the same gaps. src/engine/evaluate.ts:255-258 filters their normal/unknown metrics out of reportMetrics.",
+   "fix": "Include a concise result for every scored category, such as nearest DC/road distances and 'Fiber availability unknown; carrier confirmation required', instead of presenting blank evidence cells.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "Flood visibility control does not explain the persistent blue water volume",
+   "evidence": "reviews/round2/02-visual-design/flood-toggle-off-en-1280x800.png and flood-toggle-off-en-1440x900.png: with 'Flood · maximum' visibly switched off, the parcel still has a bright blue 3–5m flood volume and depth annotation. The toggle removes the regional raster but not the concept-water visualization.",
+   "fix": "Either make the flood toggle control both representations or expose separately named 'Flood extent' and 'Concept flood volume' controls so the visible state matches the legend and user expectation.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "Normal flood-layer navigation violates A9's clean-console condition",
+   "evidence": "reviews/round2/02-visual-design/followup-observations.json records non-injected HTTP 404 responses from the Hazard Map Portal, including /01_flood_l2_shinsuishin_data/13/7311/3002.png, alongside Chromium 'Failed to load resource' console errors during ordinary flood-layer/sample navigation; the separately injected 503 failures are not the basis for this finding.",
+   "fix": "Extend bundled demo tile coverage and explicit no-data manifest entries to the actual camera bounds/zoom levels used in the demo, avoiding unnecessary requests for known-missing tiles while retaining honest unknown/error handling for real service failures.",
+   "reviewer": "02-visual-design"
+  },
+  {
+   "severity": "minor",
+   "title": "Unqualified “不明 / Unknown 0%” contradicts the overall evidence-completeness display",
+   "evidence": "The upland result displays Evidence completeness 90%, Hazard evidence 100%, then Unknown 0%, even though Available grid capacity / timing and Fiber / diverse routes are explicitly Unknown below. The same ambiguity appears in Japanese as 情報の充足度 90% followed by 不明 0%. Screenshots: reviews/round2/03-ux-copy/04-upland-ja.png and 06-upland-en.png. src/components/EvaluationPanel.tsx:97 calculates this number from hazardCompleteness, not overall completeness.",
+   "fix": "Rename this row to “災害データの不明率 / Unknown hazard coverage” and visually group it with hazard coverage. Keep the denominator/method available nearby so 0% cannot be mistaken for an absence of open questions across the evaluation.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "The advertised Escape-to-cancel shortcut fails when focus remains on the drawing button",
+   "evidence": "In English, activate Draw parcel and immediately press Escape without clicking the map. The instructions still say “Esc cancels” but the drawing panel remains open; confirm.json records escapeWithDrawButtonFocused=true. Screenshot: reviews/round2/03-ux-copy/36-escape-does-not-cancel.png. src/components/MapView.tsx:227-235 attaches the handler only to the map canvas.",
+   "fix": "Handle Escape at the active drawing-workspace level, including when a toolbar or drawing-panel control has focus, while respecting modal dialogs. Alternatively, explicitly qualify the shortcut as map-focus-only and move keyboard focus to the canvas when drawing starts; verify activation by keyboard as well as pointer.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "Invalid vertex coordinates receive polygon-count guidance instead of a field-specific error",
+   "evidence": "Draw and evaluate a four-vertex parcel, open Edit vertices, clear Vertex 1 longitude, then Tab. The coordinate remains blank, while the toast says “Use at least three vertices to form a non-self-intersecting parcel” despite four existing vertices; the previous Promising result and Save candidate remain displayed without an explicit explanation that the edit was rejected. Screenshot: reviews/round2/03-ux-copy/31-invalid-coordinate.png. src/App.tsx:247 passes valueAsNumber on blur without field-level validity handling.",
+   "fix": "Validate required, finite and in-range coordinate values before updating geometry. Mark the specific field invalid and explain “経度を−180〜180で入力してください。変更は未適用です / Enter a longitude from −180 to 180. Change not applied.” Keep the previous valid coordinate visible or make the rejected/unapplied state unmistakable.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "Report and consultation draft reverse the unlabeled coordinate order",
+   "evidence": "For the same Inzai upland parcel, the report location line shows “140.133000, 35.811000”, while the utility draft Location line shows “35.811000, 140.133000”; neither pair identifies latitude versus longitude. Screenshots: reviews/round2/03-ux-copy/28-report-en-ready.png and 12-draft-en.png. src/components/Report.tsx:45 and src/engine/draft.ts:10.",
+   "fix": "Use a shared coordinate formatter and the same order everywhere. Label the values explicitly, for example “緯度 35.811000、経度 140.133000 / Latitude 35.811000, longitude 140.133000”, including in copied and printed output.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "Three different landslide datasets have indistinguishable provenance labels",
+   "evidence": "After evaluating Inzai upland, open Data & provenance: the bottom three rows all read “Landslide · 16560/16560 · Outside published coverage”. The evaluation panel distinguishes debris flow, steep slope and land slip, but the provenance dialog does not; Japanese likewise repeats 土砂災害. Screenshot: reviews/round2/03-ux-copy/38-indistinguishable-landslide-sources.png. src/App.tsx:263 maps every non-flood/surge/tsunami key to the same landslide label.",
+   "fix": "Give each dataset its own JA/EN label in the provenance ledger: “土石流 / Debris flow”, “急傾斜地の崩壊 / Steep-slope failure”, and “地すべり / Landslide”, using labels consistent with the corresponding evaluation rows.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "Ordinary hazard-layer interaction does not satisfy A9's no-console-errors condition",
+   "evidence": "With external public services enabled, evaluate Inzai upland and enable Flood, Storm surge, Tsunami and Landslide. This unmocked sequence produced 13 browser console errors reporting HTTP 404, including https://disaportaldata.gsi.go.jp/raster/03_hightide_l2_shinsuishin_data/16/58278/25774.png and /raster/04_tsunami_newlegend_data/16/58278/25774.png. Exact URLs, statuses and phase normal-layers are recorded in reviews/round2/03-ux-copy/confirm.json. These were native resource errors, not observed JavaScript exceptions; the UI remained usable.",
+   "fix": "Extend the bundled demo-viewport tile/response manifest to cover the ordinary layer views, including known official 404 responses, and resolve those known outside-coverage tiles locally instead of repeating requests that generate console errors. Preserve the distinction between official outside coverage and genuinely unavailable evidence; do not relabel 404 coverage as an application crash.",
+   "reviewer": "03-ux-copy"
+  },
+  {
+   "severity": "minor",
+   "title": "The test-fit does not establish a connected site-access network",
+   "evidence": "src/engine/layout.ts:61-81 emits only two transverse road rectangles and no longitudinal connector or entrance. All nine actual saved layouts have two road features wholly inside the parcel setback; neither reaches the parcel boundary, and the strips are disconnected. The clear gaps between modules could accommodate additional connections, but those are not modeled or demonstrated as truck/fire-service access. See reviews/round2/04-dc-domain-expert/domain-probes.json (geometry) and report-en-1440x900.png.",
+   "fix": "Represent a connected internal access spine and an explicitly assumed entrance, preserving clear routes to the equipment yards. Until public-road frontage, gate location, and vehicle turning access are checked, label access feasibility as unverified rather than treating proximity to a mapped major road as a substitute.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "minor",
+   "title": "A9 is not met by the supplied running server",
+   "evidence": "The existing browser suite was copied only to the reviewer scratch directory, with artifact paths redirected and baseURL set to http://127.0.0.1:4173; no server was started or stopped. It finished with 34 passes and two failures, one per viewport, at tests/sitecheck.spec.ts:448 because the expected response header was undefined. A direct GET/HEAD confirmed that the supplied server does not return the configured Content-Security-Policy, and a gzip-accepting request for /data/inzai.geojson returned no Content-Encoding. The expected behavior exists in vite.config.ts:15-35 but is not active on this server. See reviews/round2/04-dc-domain-expert/acceptance.log.",
+   "fix": "For the demo deployment, serve the reviewed build with its configured preview response headers and compressed-data middleware, or equivalent hosting configuration, then rerun the unchanged acceptance assertions against that actual endpoint. This review left the supplied server untouched.",
+   "reviewer": "04-dc-domain-expert"
+  },
+  {
+   "severity": "minor",
+   "title": "A data center still tagged as construction is scored and labeled as existing",
+   "evidence": "src/engine/evaluate.ts:86,228-235; public/data/tama.geojson:1, way/1361845728. This actual record has telecom=data_center, building=construction and start_date=2027-03-31, later than this review. A user-drawn parcel centered at 139.31795365,35.7919877 nevertheless displays 最寄り既存DC 0.00 km, 良好, ２Ｃ棟 · AirTrunk, without disclosing construction or the future date. Reproduced through ordinary vertex editing in the running app; see reviews/round2/05-data-honesty/future-construction-as-existing-dc.png and unknowns-audit.json.",
+   "fix": "Separate operational/unspecified mapped DC records from planned or construction records using lifecycle tags and future start dates. Do not label explicit construction as existing or give it existing-cluster credit; show its construction status and keep commissioning uncertain.",
+   "reviewer": "05-data-honesty"
+  },
+  {
+   "severity": "minor",
+   "title": "The exported report retains category scores while filtering away all their evidence",
+   "evidence": "src/engine/evaluate.ts:255-258; src/components/Report.tsx:51. In the actual two-page upland export, page 1 shows Surroundings 10/10 and Connectivity 2.5/5 with empty evidence cells: the passing DC/road distances and unknown fiber metric were filtered out. A generic score formula and source link remain, but the report reader cannot reconstruct which observations or unknowns produced these category numbers without returning to the app. See reviews/round2/05-data-honesty/report.pdf and the report text in browser-audit.json.",
+   "fix": "Keep the DC and road distances and the explicitly unknown fiber metric in the printed category table, including their verdicts. Ensure every category score has enough included inputs to be reconstructed while preserving the two-page layout.",
+   "reviewer": "05-data-honesty"
+  },
+  {
+   "severity": "minor",
+   "title": "A corrupt successful tile response cannot recover through reevaluation",
+   "evidence": "src/data.ts:69-75 retains raw buffers whenever HTTP succeeds, while :98-104 evicts only decoded tiles after image decoding fails. The browser probe served invalid PNG bytes once for riverside flood tiles, removed the interception, and reevaluated: flood remained Unknown with zero retry fetches; reloading restored real 3.00-<5.00m evidence and the fail verdict. Evidence: reviews/round2/06-code-quality/browser-probes.json and reviews/round2/06-code-quality/corrupt-tile-retry.png.",
+   "fix": "Invalidate the corresponding raw-buffer cache entry when decoding fails and allow a bounded retry without disrupting independent consumers. Add a same-session corrupt-then-valid response regression.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "minor",
+   "title": "A9 browser checks fail on the supplied server and are coupled to one preview configuration",
+   "evidence": "reviews/round2/06-code-quality/e2e-results.json records 34 passed and 2 failed browser checks, one failure at each viewport. Both fail the original tests/sitecheck.spec.ts:448 assertion because GET http://127.0.0.1:4173/ has no Content-Security-Policy header; they do not reach the subsequent compression assertions. The application behavior before that assertion passed. playwright.config.ts:11,21-25 instead hardcodes port 5191 and starts another server, so the review-only config had to reuse 4173; no server was started or stopped.",
+   "fix": "Parameterize the target URL and make server startup optional, then separate deployment/header checks from browser interaction checks. Configure equivalent headers on the supplied static host before claiming the complete A9 suite passes; this observed failure is deployment-specific, not evidence that the checked-in Vite preview configuration lacks the header.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "minor",
+   "title": "Criterion presentation is dispatched by English explanation text",
+   "evidence": "src/types.ts:121,130 stores knockouts and evidenceWarnings as Text arrays; src/components/EvaluationPanel.tsx:68-73 and :107 identify flood blockers using includes('flood') and hazard warnings using startsWith('Insufficient hazard'), treating other warnings as grid warnings. This makes adding a third warning kind or editing explanatory wording require coordinated UI changes despite the otherwise generic metric rendering.",
+   "fix": "Give warnings and blockers stable typed codes plus category/metric IDs and bilingual text, and render labels, links and placement from those codes. Add focused tests for an additional warning kind and for wording changes that should not change behavior.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "minor",
+   "title": "The production build ships one oversized initial JavaScript chunk",
+   "evidence": "npm run build succeeds but emits the greater-than-500-kB chunk warning: dist/assets/index-Cet1LTbB.js is 1,821.69 kB, 503.89 kB gzip. src/App.tsx:15-20 eagerly imports the map, assumptions, comparison and report components, so optional dialogs are included in the initial graph; no latency failure was observed in the passing A1/A2 checks.",
+   "fix": "Lazy-load optional report, comparison and assumptions dialogs first, then inspect bundle composition before deciding whether additional MapLibre/Turf splitting is useful. Keep the existing timing checks to ensure splitting does not regress the demo flow.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "minor",
+   "title": "Retired translation entries remain in the UI dictionary",
+   "evidence": "src/i18n.ts:75,125-126,141,159 defines nextChecks, noLayout, tilt, outsidePower and reportMethod, with no consumers found in the application source. In particular, outsidePower says live data is attempted, whereas src/data.ts:193-198 requires the explicit Fetch public OSM action; retaining the obsolete alternative wording increases maintenance ambiguity.",
+   "fix": "Remove the unused entries or deliberately reconnect the intended ones, keeping one authoritative explanation for each current behavior. Avoid retaining obsolete copy alongside the active reportDataMethod and explicit-fetch messaging.",
+   "reviewer": "06-code-quality"
+  },
+  {
+   "severity": "minor",
+   "title": "Configured security headers are absent from the running app",
+   "evidence": "At the supplied running URL, `curl -sSI http://127.0.0.1:4173` returned HTTP 200 with Vary, Content-Type, Cache-Control, Etag, Date, Connection and Keep-Alive headers, but neither Content-Security-Policy nor Referrer-Policy. vite.config.ts defines both under preview.headers, so their presence in source does not establish protection on the reviewed server. No working XSS or referrer-based site-coordinate disclosure was demonstrated.",
+   "fix": "Ensure the server serving the demo/build actually applies the existing CSP and Referrer-Policy: no-referrer headers to HTML responses, including the production host rather than relying solely on Vite preview configuration; verify them against the final served URL.",
+   "reviewer": "07-security-privacy"
+  },
+  {
+   "severity": "minor",
+   "title": "Invalid assumption input steals focus and redirects edits intended for another field",
+   "evidence": "Evaluate Inzai upland, open Assumptions, enter 6.5 in Data hall floors, then click Peak sizing PUE. Focus returns to Data hall floors rather than staying in PUE; selecting all and typing 2.5 changes floors to 2.5 while PUE remains 1.3. Verified activeElement and both input values are recorded in reviews/round2/08-qa-tester/confirm-results.json under invalid-focus-after-click and invalid-focus-after-typing; screenshot: reviews/round2/08-qa-tester/invalid-focus-repro.png. src/components/Assumptions.tsx:19 calls reportValidity() during blur.",
+   "fix": "Keep the existing inline validation and last valid applied assumption, but remove focus-changing reportValidity() from blur. Allow users to focus and edit other fields; request native validity reporting only on an explicit apply/confirmation action if needed.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "minor",
+   "title": "Discipline highlighting leaves unrelated building and cooling labels fully opaque",
+   "evidence": "At 1280x800, evaluate Inzai upland and select Power in the discipline dock. Hall, Cooling, and Admin labels have the dimmed class but computed opacity remains 1 at 0, 500, and 1500 ms because MapLibre writes inline opacity: 1. Screenshot: reviews/round2/08-qa-tester/power-label-opacity.png; measurements: reviews/round2/08-qa-tester/confirm-results.json. The existing A5/A8/A10 Playwright scenario also fails this assertion at tests/sitecheck.spec.ts:129. Markers are constructed without an opacity option at src/components/MapView.tsx:344, while src/styles.css:438 attempts CSS-only dimming.",
+   "fix": "Pass the discipline-dependent opacity through MapLibre's Marker opacity option or setOpacity(), including the covered-marker opacity as appropriate, instead of relying on CSS overridden by the library. Assert dimming after a map render/movement, not only immediately after selecting the discipline.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "minor",
+   "title": "Esc does not cancel drawing when focus is on the drawing controls",
+   "evidence": "Start Draw parcel and place four vertices in a bow-tie shape, then click Finish parcel. The app correctly rejects the self-intersection; press Esc immediately afterward, with Finish parcel still focused. Drawing remains active with four vertices despite the visible instruction 'Esc cancels.' Screenshot: reviews/round2/08-qa-tester/bowtie-rejected.png; post-Esc drawing state and focused button: reviews/round2/08-qa-tester/edge-results.json, escape-after-invalid-drawing. src/components/MapView.tsx:227-234 attaches the shortcut only to the map canvas.",
+   "fix": "Handle Escape at the active drawing workflow's container or document level while polygon/rectangle mode is active, so it works from Finish, Undo, and other drawing controls as well as the canvas. Remove the listener when drawing ends and preserve dialog Escape behavior.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "minor",
+   "title": "The printed evidence table omits the evidence behind two category scores",
+   "evidence": "Evaluate the default Inzai upland sample and open its English report. Surroundings shows 10/10 with an empty evidence cell, and Connectivity shows 2.5/5 with another empty evidence cell; the on-screen evidence panel does contain the DC distance, road distance, and explicitly unknown fiber status. The same empty rows are visible in reviews/round2/08-qa-tester/print-preview-en.png and recorded under blank-report-category-details in reviews/round2/08-qa-tester/confirm-results.json. src/engine/evaluate.ts:255-258 filters out ordinary pass metrics and most unknown metrics.",
+   "fix": "Ensure every category in the report retains its essential supporting metrics regardless of verdict, including nearest DC/road distances and the explicitly unknown fiber status. Preserve the neutral-unknown explanation rather than printing an unexplained category score.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "minor",
+   "title": "A9: the supplied running host does not meet the existing E2E response-header contract",
+   "evidence": "Run the existing scenarios against http://127.0.0.1:4173 using reviews/round2/08-qa-tester/playwright.config.ts, which changes only the target/output setup and does not start a server. The bundled-mode case fails at tests/sitecheck.spec.ts:448 in both viewport projects because GET / has no Content-Security-Policy header; an independent request with Accept-Encoding: gzip to /data/inzai.geojson also receives no Content-Encoding and a 7,050,743-byte response. See reviews/round2/08-qa-tester/playwright-suite.log and runtime-headers in confirm-results.json. This is specific to the supplied host: vite.config.ts:34 already declares preview headers.",
+   "fix": "Align the demo host with the configured Vite preview response headers and compressed-data middleware, or configure the actual static host with the equivalent behavior. Re-run the existing bundled-mode case against the same URL used for the demo; do not treat successful tests on a different server as evidence that this host passes.",
+   "reviewer": "08-qa-tester"
+  },
+  {
+   "severity": "minor",
+   "title": "MapLibre inline opacity defeats discipline-label dimming and fails the existing acceptance test",
+   "evidence": "tests/sitecheck.spec.ts:129 fails at both 1440x900 and 1280x800: selecting Power leaves .module-label.dimmed at computed opacity 1 rather than 0.2. Independently reproduced without reduced motion in reviews/round2/09-reliability-perf/network.json and power-label-opacity.png: the Hall 1 marker has class dimmed but inline style opacity: 1, overriding src/styles.css:438. Full failure traces and assertions are in reviews/round2/09-reliability-perf/playwright.log.",
+   "fix": "Apply the dimming class/opacity to an inner label element that MapLibre does not manage, or explicitly coordinate marker opacity through its API; retain the regression assertion and rerun it in both required viewports.",
+   "reviewer": "09-reliability-perf"
+  },
+  {
+   "severity": "minor",
+   "title": "The running preview omits configured response headers, causing two more A9 test failures",
+   "evidence": "tests/sitecheck.spec.ts:448 fails in both viewports because GET / has no content-security-policy header, although vite.config.ts:33-36 configures one. Confirmed independently by curl and the response headers captured in reviews/round2/09-reliability-perf/network.json; reviews/round2/09-reliability-perf/playwright.log records the resulting 32 passed / 4 failed suite. The suite used a scratch copy with only sample-file/artifact paths changed and baseURL redirected to the already-running 4173 preview; no server was started or stopped.",
+   "fix": "Align the demo server/deployment configuration with the checked-in preview headers and compression middleware, then rerun the existing Playwright suite against that exact serving environment before claiming A9.",
+   "reviewer": "09-reliability-perf"
+  },
+  {
+   "severity": "minor",
+   "title": "All application JavaScript is delivered as one 1.82 MB initial chunk",
+   "evidence": "dist/assets/index-Cet1LTbB.js is 1,821,687 bytes raw / 503,886 bytes gzip; the CSS is another 114,575 / 20,632 bytes. The isolated Vite build emitted the large-chunk warning and reproduced the served JS byte-for-byte, recorded in reviews/round2/09-reliability-perf/build-verification.json; measurements.json confirms that the complete JS chunk is downloaded on first navigation. Unthrottled local load remained fast, so this is not itself an observed A2 failure.",
+   "fix": "Introduce lazy boundaries for report/comparison and other noninitial evaluation UI, inspect the resulting chunks, and keep only the code necessary for the first map interaction on the initial path; compare compressed initial bytes and cold-load timing after the change.",
+   "reviewer": "09-reliability-perf"
+  },
+  {
+   "severity": "minor",
+   "title": "The comparison finale gives the flooded site a reassuring-looking 82/100",
+   "evidence": "reviews/round2/10-hackathon-judge/14-comparison.png: after saving upland, riverside and Ishikari and reloading, the comparison prominently displays 89/100, 82/100 and 87/100 in the same color. Riverside has a small Challenging badge, but its actual flood blocker is below the visible dialog area at 1440x900. src/components/Comparison.tsx:13-23 places the score first and blockers after every category.",
+   "fix": "Make the first comparison row the verdict plus its primary blocker, and de-emphasize/label a knocked-out site's score as a reference score, matching the main result panel. This single change would make the good-versus-flooded decision legible in a brief demo without scrolling.",
+   "reviewer": "10-hackathon-judge"
+  },
+  {
+   "severity": "minor",
+   "title": "The obvious default what-if interaction leaves MW unchanged without naming the bottleneck",
+   "evidence": "reviews/round2/10-hackathon-judge/workflows.json and 10-assumptions-changed.png: on the default upland sample, changing floors from 2 to 4 and selecting AI 30 kW leaves plant-capped IT at 43.5 MW, although the building geometry changes. The test-fit panel explains generally that plant-area assumptions cap IT, but does not identify the binding yard. A separate 1 kW scenario changed from 6.7 MW to 43.5 MW when changed to four floors/30 kW, so recalculation itself works (followup.json).",
+   "fix": "Show the binding equipment-area constraint next to the live MW value, with a specific explanation when a rack/floor edit cannot increase capacity. Keep the physical cap rather than artificially increasing MW; make the changed layout and the reason for unchanged capacity visible together.",
+   "reviewer": "10-hackathon-judge"
+  },
+  {
+   "severity": "minor",
+   "title": "A10: resizing to 1280x800 clips the flood-depth annotation",
+   "evidence": "reviews/round2/10-hackathon-judge/19-resize-1280-clipping.png and followup.json: evaluate riverside at 1440x900, enable Flood · maximum, then resize to 1280x800 without reselecting the sample. The water caption begins at x=250 while the map begins at x=260, clipping 10 px from its left edge and explanatory text. Reselecting the sample at the smaller size reframes it correctly.",
+   "fix": "Reframe the current parcel after a map-container resize, or clamp/re-anchor the water caption inside the map's visible bounds. Include the annotation's dimensions when calculating the safe camera padding.",
+   "reviewer": "10-hackathon-judge"
+  },
+  {
+   "severity": "minor",
+   "title": "A9: the supplied demo server does not pass the complete acceptance suite",
+   "evidence": "reviews/round2/10-hackathon-judge/e2e.log: 34/36 repository Playwright cases passed against http://127.0.0.1:4173, using a scratch copy with only import/artifact paths redirected and no webServer. Both failures are the Content-Security-Policy assertion at tests/sitecheck.spec.ts:448: the response header is undefined; curl -I independently confirmed its absence. These are header assertions, not failures of the bilingual controls. Type-check, isolated production build and all 48 unit tests passed.",
+   "fix": "Serve the demo with the response-header configuration expected by the acceptance suite, including its frame-ancestors policy, then rerun the two failed cases against that exact demo URL. Do not mask the serving-configuration mismatch by weakening the assertion.",
+   "reviewer": "10-hackathon-judge"
+  }
+ ]
+}

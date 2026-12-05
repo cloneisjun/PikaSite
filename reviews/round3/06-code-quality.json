@@ -1,0 +1,45 @@
+{
+  "reviewer": "06-code-quality",
+  "score": 86,
+  "summary": "The pure engine/component split, strict TypeScript and generic metric views make new criteria manageable, but regional utility rules remain hard-coded. An isolated npm run build, npm test (64 tests), npm run lint and all 62 Playwright cases against the existing preview passed at both required viewports; the build warned about its 1.82 MB entry chunk. Standard demo flows work, but reproduced zoning false decisions and road/power failure coupling prevent a demo-shipping recommendation.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "Boundary-only zoning contact falsely rejects a parcel",
+      "evidence": "src/engine/evaluate.ts:65-83,240: matches includes booleanIntersects boundary contacts, while only coverage calculations exclude zero-area intersections. In reviews/round3/06-code-quality/probes.test.ts, an adjacent residential polygon has exactly 0 m² overlap and 0 knownFraction but changes the verdict from pass to fail. The same injected zoning response in the running preview produces a residential rejection alongside 'Zoning coverage 0.00% / unknown 100.00%'; see boundary-only-zoning in reviews/round3/06-code-quality/browser-probes.json and reviews/round3/06-code-quality/boundary-only-zoning-1440.png.",
+      "fix": "Compute positive-area intersections first and derive zoning codes, residential rejection, coverage and FAR only from their corresponding source features. Add edge-touch and point-touch regression cases that must not reject or constrain the parcel."
+    },
+    {
+      "severity": "major",
+      "title": "Unrecognized zoning data is treated as a fully known pass",
+      "evidence": "src/validation.ts:26-38 validates zoning geometry but not A29 properties; src/engine/evaluate.ts:77-83,243-249 marks any nonresidential match as pass. A full-parcel fixture with A29_004='not-a-zone', A29_006=60 and A29_007=200 passes validation and displays 'Unclassified · Zoning coverage 100.00% / unknown 0.00%' with a green Pass and overall score 93. Reproduced through the existing preview in reviews/round3/06-code-quality/browser-probes.json and reviews/round3/06-code-quality/unclassified-zoning-1440.png; no equivalent semantic zoning validation case exists in src/data.test.ts.",
+      "fix": "Introduce a typed, runtime-validated zoning property schema with recognized category codes and valid numeric limits. Preserve missing or unsupported classifications as unknown, exclude them from known-classification completeness and pass credit, and add tests for missing, malformed and unsupported codes."
+    },
+    {
+      "severity": "major",
+      "title": "A road shard failure discards successfully loaded power infrastructure",
+      "evidence": "src/data.ts:207-224 combines the primary power extract and every road shard in one Promise.all, then returns an empty unavailable power result on any rejection. With only /data/roads/** returning an injected HTTP 503, the running Inzai sample loses its otherwise known 0.71 km substation and changes from pass/93 to caution/75, reporting 'Bundled power data could not be loaded'. See reviews/round3/06-code-quality/browser-probes.json, reviews/round3/06-code-quality/road-shard-failure-1440.png and the failedRoadShard result in reviews/round3/06-code-quality/engine-probes.json.",
+      "fix": "Keep primary power loading independent from optional road shards, retain successful collections when a shard fails, and carry explicit road availability/partial-coverage evidence so the road metric becomes unknown rather than erasing power and DC evidence. Add a partial-road-failure regression test."
+    },
+    {
+      "severity": "minor",
+      "title": "Adding a region requires undocumented voltage-policy changes in the engine",
+      "evidence": "src/engine/layout.ts:25-31 keys receiving bands directly on 'osaka', 'chubu', 'ishikari' and 'kitakyushu'; src/engine/evaluate.ts:118-120 prefers the bundled region ID over geographic fallback. The regionIdentifier probe in reviews/round3/06-code-quality/engine-probes.json changes only 'ishikari' to 'new-hokkaido-region': the selected band changes from 187 kV to 154 kV and the same mapped 187 kV candidate disappears. README.md's 'Adding a demo region' procedure describes acquisition changes but omits this engine dependency.",
+      "fix": "Separate demo region identity from utility-area voltage policy using typed region/manifest metadata, and select bands from that policy instead of sample-region names. Document the required policy when adding a region and add a test showing two regions in the same utility area share receiving bands."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8",
+    "A9",
+    "A10"
+  ],
+  "failed_criteria": [
+    "A3"
+  ]
+}

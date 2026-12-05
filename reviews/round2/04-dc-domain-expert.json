@@ -1,0 +1,57 @@
+{
+  "reviewer": "04-dc-domain-expert",
+  "score": 80,
+  "summary": "The IT-to-peak-kW/MVA conversions, peak-load rather than annual-average PUE assumption, N+1 arithmetic, flood knockout, and explicit unknown grid capacity/timing are defensible for concept screening. I would not yet ship the demo because regional voltage selection, multi-voltage substation matching, discrete equipment accommodation, and evidence-dependent verdict logic can give misleading engineering conclusions despite good source traceability. All nine samples evaluated in approximately 2.1–3.2 seconds without browser errors, all 48 unit tests and the type/lint/in-memory production-build checks passed, and 34 of 36 browser acceptance runs passed against the supplied server.",
+  "findings": [
+    {
+      "severity": "major",
+      "title": "The Hokkaido consultation requests 154 kV while its supply candidate is 187 kV",
+      "evidence": "src/engine/layout.ts:16-22 assigns 154 kV to every region above 50,000 kW; src/engine/evaluate.ts:92-98 nevertheless accepts 187 kV as matching that band. Exact reproduction: select Ishikari, open Test-fit, then Utility draft. The actual draft requests 56,541 kW at 154 kV but names 西札幌変電所 at 187 kV, 8.18 km away; see reviews/round2/04-dc-domain-expert/ishikari-draft.txt and ishikari-voltage-testfit.png. These are distinct nominal voltages, not interchangeable Japanese supply classes. The same hard-coded band excludes Kyushu's mapped 220 kV 若松変電所 at 4.66 km, recorded in domain-probes.json.",
+      "fix": "Use region/utility-specific nominal-voltage scenarios, including Hokkaido's 187 kV and Kyushu's 110/220 kV where applicable, rather than a nationwide 154 kV label and numerical interval. Keep demand thresholds explicitly indicative and utility-dependent; show an unresolved voltage when no regional scenario is justified. Carry the selected nominal voltage consistently through asset matching, equipment assumptions, test-fit, report, and consultation draft."
+    },
+    {
+      "severity": "major",
+      "title": "Multi-voltage substations lose their usable lower-voltage buses",
+      "evidence": "src/engine/evaluate.ts:9-17 collapses semicolon-separated OSM voltage tags to their maximum, then lines 92-98 exclude that maximum if it is above the receiving band. In the actual Tama sample, 西東京変電所 (way/47110637, 275000;154000) is 3.53 km away but is excluded from receiving candidates, while the app selects 聖蹟桜ヶ丘変電所 at 4.35 km. In Osaka, 北大阪変電所 (way/110847002, 275000;154000;77000) at 3.81 km is skipped for a 154 kV candidate at 8.07 km. Actual tags, distances, and the isolated reproduction are saved in reviews/round2/04-dc-domain-expert/domain-probes.json.",
+      "fix": "Preserve all valid voltage values and match a substation when any tagged bus matches the selected regional nominal voltage. Return/display the matched voltage separately from the site's highest voltage, while retaining the existing warning that a mapped bus is not evidence of utility connection availability. Add cases for 275/154 kV and 275/154/77 kV substations."
+    },
+    {
+      "severity": "major",
+      "title": "Aggregating separate generator yards overstates physically accommodatable N+1 capacity",
+      "evidence": "src/engine/layout.ts:87-94 tests equipment against the sum of all yard areas, not an integer allocation to individual yards; src/components/MapView.tsx:66-78 then scales decorative units to whatever space is available. Exact UI reproduction: Inzai upland, set floors=6, rack power=60 kW, generator area per unit=390 m², leave other defaults. The app returns 27.692307 IT MW and 13 × 3 MW generators, but its two separate generator yards are only 2,544.38 and 2,544.37 m²: each accommodates at most six 390 m² units, so only 12 fit. With one generator unavailable, those 12 provide 33 MW against approximately 36 MW peak demand. See reviews/round2/04-dc-domain-expert/generator-thirteen-unit-overflow.png, generator-ui-case.json, and domain-probes.json.",
+      "fix": "Allocate whole units to each yard before accepting a capacity, using at least sum(floor(individual yard area / unit area)) rather than floor(total area / unit area). Apply equivalent per-yard transformer/switchgear checks and use dimensioned clearance envelopes for the rendered equipment instead of shrinking symbols to fit. Recalculate both forward capacity and required target area from that allocation; this case must not exceed approximately 25.38 IT MW with only 12 generators."
+    },
+    {
+      "severity": "major",
+      "title": "Obtaining compatible zoning evidence can worsen a promising verdict",
+      "evidence": "src/engine/evaluate.ts:213-224 always marks available non-residential zoning and coverage/FAR as caution, while lines 241-246 count caution categories but exclude unknown categories from the adverse-count gate. The controlled engine reproduction in reviews/round2/04-dc-domain-expert/domain-probes.mjs holds the parcel, plant, terrain, hazards, and power evidence fixed: unknown zoning returns 81/pass, but supplying compatible quasi-industrial zoning with 60% coverage and 200% FAR returns 82/caution. No new physical or regulatory conflict was introduced; the third caution category alone downgrades the result.",
+      "fix": "Separate actual adverse conditions from caveats about historic/unverified evidence, and handle missing evidence through explicit completeness/critical-evidence gates. A compatible zoning designation within the modeled limits should not penalize the verdict more than having no zoning data. Add a regression asserting that benign evidence cannot worsen the decision."
+    },
+    {
+      "severity": "minor",
+      "title": "The test-fit does not establish a connected site-access network",
+      "evidence": "src/engine/layout.ts:61-81 emits only two transverse road rectangles and no longitudinal connector or entrance. All nine actual saved layouts have two road features wholly inside the parcel setback; neither reaches the parcel boundary, and the strips are disconnected. The clear gaps between modules could accommodate additional connections, but those are not modeled or demonstrated as truck/fire-service access. See reviews/round2/04-dc-domain-expert/domain-probes.json (geometry) and report-en-1440x900.png.",
+      "fix": "Represent a connected internal access spine and an explicitly assumed entrance, preserving clear routes to the equipment yards. Until public-road frontage, gate location, and vehicle turning access are checked, label access feasibility as unverified rather than treating proximity to a mapped major road as a substitute."
+    },
+    {
+      "severity": "minor",
+      "title": "A9 is not met by the supplied running server",
+      "evidence": "The existing browser suite was copied only to the reviewer scratch directory, with artifact paths redirected and baseURL set to http://127.0.0.1:4173; no server was started or stopped. It finished with 34 passes and two failures, one per viewport, at tests/sitecheck.spec.ts:448 because the expected response header was undefined. A direct GET/HEAD confirmed that the supplied server does not return the configured Content-Security-Policy, and a gzip-accepting request for /data/inzai.geojson returned no Content-Encoding. The expected behavior exists in vite.config.ts:15-35 but is not active on this server. See reviews/round2/04-dc-domain-expert/acceptance.log.",
+      "fix": "For the demo deployment, serve the reviewed build with its configured preview response headers and compressed-data middleware, or equivalent hosting configuration, then rerun the unchanged acceptance assertions against that actual endpoint. This review left the supplied server untouched."
+    }
+  ],
+  "passed_criteria": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A6",
+    "A7",
+    "A8",
+    "A10"
+  ],
+  "failed_criteria": [
+    "A5",
+    "A9"
+  ]
+}
