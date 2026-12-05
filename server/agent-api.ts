@@ -1,5 +1,6 @@
 /**
- * Local agent API: `GET /api/agent/status` and `POST /api/agent/interpret` on the Vite dev / preview server.
+ * Local agent API: `GET /api/agent/status`, `POST /api/agent/interpret` and `POST /api/agent/research/{plan,item,answer}`
+ * (shared/agent-research.ts) on the Vite dev / preview server and `npm start`.
  * The OpenAI key is read from ~/.config/pikasite/openai.env by this server process only, kept in a closure,
  * and never logged, put in process.env or sent to the browser. Static builds (GitHub Pages) have no such server.
  */
@@ -10,6 +11,9 @@ import { join } from 'node:path'
 import type { Plugin } from 'vite'
 import { AGENT_API_VERSION, AGENT_MODEL, fromModelOutput, instructions, outputSchema, parseInterpretRequest } from '../shared/agent-api'
 import type { AgentApiError, AgentApiErrorCode, AgentApiStatus, AgentInterpretation } from '../shared/agent-api'
+import { parseAnswerRequest, parseItemRequest, parsePlanRequest } from '../shared/agent-research'
+import { answerWithOpenAI, itemWithOpenAI, planWithOpenAI } from './agent-research'
+import type { Result } from './agent-research'
 
 export const KEY_FILE = join(homedir(), '.config', 'pikasite', 'openai.env')
 const RESPONSES_URL = 'https://api.openai.com/v1/responses'
@@ -24,7 +28,15 @@ export type AgentApiOptions = {
   timeoutMs?: number
   bodyLimit?: number
   rate?: { windowMs: number; max: number; concurrent: number }
+  /** Research runs its items in parallel, so it allows more requests in flight than interpret. */
+  researchRate?: { windowMs: number; max: number; concurrent: number }
   now?: () => number
+}
+type ResearchRoute = { name: string; bodyLimit: number; timeoutMs: number; parse: (value: unknown) => unknown; call: (request: never, key: string, signal: AbortSignal, fetcher?: typeof fetch) => Promise<Result<object>> }
+const RESEARCH_ROUTES: Record<string, ResearchRoute> = {
+  '/api/agent/research/plan': { name: 'plan', bodyLimit: 2048, timeoutMs: 25_000, parse: parsePlanRequest, call: planWithOpenAI },
+  '/api/agent/research/item': { name: 'item', bodyLimit: 4096, timeoutMs: 60_000, parse: parseItemRequest, call: itemWithOpenAI },
+  '/api/agent/research/answer': { name: 'answer', bodyLimit: 24_576, timeoutMs: 45_000, parse: parseAnswerRequest, call: answerWithOpenAI },
 }
 type Handler = (request: IncomingMessage, response: ServerResponse, next: (error?: unknown) => void) => void
 type Upstream = { ok: true; body: AgentInterpretation } | { ok: false; status: 502 | 504; error: AgentApiErrorCode; detail: string }
@@ -58,7 +70,7 @@ function trusted(request: IncomingMessage) {
   return site === undefined || site === 'same-origin' || site === 'none'
 }
 
-function send(response: ServerResponse, status: number, body: AgentApiStatus | AgentInterpretation | AgentApiError, headers: Record<string, string> = {}) {
+function send(response: ServerResponse, status: number, body: AgentApiStatus | AgentInterpretation | AgentApiError | object, headers: Record<string, string> = {}) {
   response.statusCode = status
   response.setHeader('Content-Type', 'application/json; charset=utf-8')
   response.setHeader('Cache-Control', 'no-store')
@@ -168,14 +180,51 @@ export function createAgentApi(options: AgentApiOptions): Handler {
     } finally { inFlight-- }
   }
 
+  /** `/api/agent/research/*`: same checks and shared rate limit as interpret, larger body for the answer step. */
+  const research = async (request: IncomingMessage, response: ServerResponse, route: ResearchRoute) => {
+    if (!key) return send(response, 503, { error: 'disabled' })
+    if (!/^application\/json\s*(?:;|$)/i.test(request.headers['content-type'] ?? '')) return send(response, 415, { error: 'unsupported_media_type' })
+    const limit = route.bodyLimit
+    if (Number(request.headers['content-length'] ?? 0) > limit) return send(response, 413, { error: 'payload_too_large' }, { Connection: 'close' })
+    const raw = await readBody(request, limit)
+    if (raw === null) return send(response, 413, { error: 'payload_too_large' }, { Connection: 'close' })
+    let parsed: unknown = null
+    try { parsed = route.parse(JSON.parse(raw)) } catch { parsed = null }
+    if (parsed === null) return send(response, 400, { error: 'invalid_request' })
+
+    const time = now()
+    while (recent.length && recent[0] <= time - researchRate.windowMs) recent.shift()
+    if (recent.length >= researchRate.max || inFlight >= researchRate.concurrent) {
+      const wait = recent.length >= researchRate.max ? Math.ceil((recent[0] + researchRate.windowMs - time) / 1000) : 1
+      return send(response, 429, { error: 'rate_limited' }, { 'Retry-After': String(Math.max(1, wait)) })
+    }
+    recent.push(time)
+    inFlight++
+    const closed = new AbortController()
+    response.on('close', () => closed.abort())
+    try {
+      const result = await route.call(parsed as never, key, AbortSignal.any([closed.signal, AbortSignal.timeout(route.timeoutMs)]), options.fetch)
+      if (closed.signal.aborted) return log(`[agent-api] research/${route.name} abandoned by the caller after ${now() - time} ms`)
+      log(`[agent-api] research/${route.name} ${result.ok ? 200 : result.status}${result.ok ? '' : ` ${result.error} (${result.detail})`} in ${now() - time} ms`)
+      if (result.ok) send(response, 200, result.body)
+      else send(response, result.status, { error: result.error })
+    } finally { inFlight-- }
+  }
+  const researchRate = options.researchRate ?? { windowMs: 60_000, max: 60, concurrent: 6 }
+
   return (request, response, next) => {
     const path = request.url?.split('?')[0] ?? ''
     if (path !== '/api/agent' && !path.startsWith('/api/agent/')) return next()
     if (!trusted(request)) return send(response, 403, { error: 'forbidden' })
-    const route = path === '/api/agent/status' ? 'GET' : path === '/api/agent/interpret' ? 'POST' : null
+    const researchRoute = RESEARCH_ROUTES[path]
+    const route = path === '/api/agent/status' ? 'GET' : path === '/api/agent/interpret' || researchRoute ? 'POST' : null
     if (!route) return send(response, 404, { error: 'not_found' })
     if (request.method !== route) return send(response, 405, { error: 'method_not_allowed' }, { Allow: route })
     if (route === 'GET') return send(response, 200, status)
+    if (researchRoute) return void research(request, response, researchRoute).catch(error => {
+      log(`[agent-api] research/${researchRoute.name} failed: ${error instanceof Error ? error.name : 'error'}`)
+      if (!response.headersSent) send(response, 502, { error: 'upstream_error' })
+    })
     interpret(request, response).catch(error => {
       log(`[agent-api] interpret failed: ${error instanceof Error ? error.name : 'error'}`)
       if (!response.headersSent) send(response, 502, { error: 'upstream_error' })

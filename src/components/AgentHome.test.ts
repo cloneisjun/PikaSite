@@ -20,3 +20,16 @@ describe('agent request parsing', () => {
     expect(parseRequest('a data center somewhere')).toMatchObject({ mw: 30, region: 'ishikari', matched: false })
   })
 })
+
+describe('sea and offshore requests', () => {
+  it('routes sea, offshore and underwater requests to the sea-area sample', () => {
+    expect(parseRequest('海にデータセンター建てたいです。')).toMatchObject({ siteKind: 'ocean', region: 'kitakyushu', matched: true })
+    expect(parseRequest('洋上に10MWのデータセンター')).toMatchObject({ siteKind: 'ocean', mw: 10 })
+    expect(parseRequest('An underwater data center')).toMatchObject({ siteKind: 'ocean' })
+  })
+  it('keeps Hokkaido, overseas and seaside land requests on land', () => {
+    expect(parseRequest('北海道に5MWのデータセンターを建てたい')).toMatchObject({ siteKind: 'land', region: 'ishikari' })
+    expect(parseRequest('海外の候補と比べたい')).toMatchObject({ siteKind: 'land' })
+    expect(parseRequest('海沿いの土地に建てたい')).toMatchObject({ siteKind: 'land' })
+  })
+})
