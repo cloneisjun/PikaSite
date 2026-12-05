@@ -1,6 +1,6 @@
 # PikaSite
 
-![A golden pika overlooks an illustrated data center campus in rural Japan, with the candidate parcel outlined in amber.](docs/images/pikasite-banner.webp)
+![Pikachu overlooks an illustrated data center campus in rural Japan, with the candidate parcel outlined in amber.](docs/images/pikasite-banner.webp)
 
 An evidence-led, bilingual data-center site-screening prototype for Japan. A static Vite + React + TypeScript + MapLibre application: no API keys, backend, account or paid services.
 
