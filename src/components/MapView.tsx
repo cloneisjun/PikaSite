@@ -708,6 +708,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     return () => cancelAnimationFrame(raf)
   }, [ready, autoRotate])
   useEffect(() => {
+    if (props.editingLayout && props.discipline === 'all') return
     const stage = container.current?.closest('.map-stage')
     const card = stage?.querySelector<HTMLElement>('.discipline-card')
     const bottom = stage?.querySelector<HTMLElement>('.map-bottom-stack')
@@ -716,7 +717,9 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     const observer = new ResizeObserver(update)
     observer.observe(bottom); update()
     return () => observer.disconnect()
-  }, [ready, props.discipline, hasEvaluation, props.lang])
+  }, [ready, props.discipline, hasEvaluation, props.lang, props.editingLayout])
+  const editingSummary = props.editingLayout && props.discipline === 'all'
+  const disciplineCard = props.mode === 'none' && props.evaluation && <div className={`discipline-card ${editingSummary ? 'layout-editing-card' : ''}`} data-testid={`discipline-card-${props.discipline}`}><strong>{DISCIPLINES[props.discipline][props.lang]}</strong>{disciplineFigures(props.discipline, props.evaluation, props.assumptions, props.terrain, props.lang).map(([label, value]) => <div key={label}><span>{label}</span><b>{value}</b></div>)}</div>
   return <section className="map-stage" aria-label={tr('mapLabel', props.lang)}>
     <div ref={container} className={`map-canvas ${overview ? 'overview' : ''} ${tilted ? '' : 'flat'}`} data-testid="map" />
     {mapFailed && <div className="map-failed"><Icon name="hazards" size={32} /><p>{tr('mapError', props.lang)}</p></div>}
@@ -725,6 +728,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       <button className="map-tool icon-button" title={tr('focus', props.lang)} aria-label={tr('focus', props.lang)} onClick={() => { if (mapRef.current && props.site) { frame(mapRef.current, props.site, tilted, 850, undefined, props.basemap === 'seamlessphoto' ? 18.5 : 15); setOverview(false) } }}><Icon name="focus" /></button>
     </div>}
     <div className="map-bottom-stack">
+    {editingSummary && disciplineCard}
     <div className="map-layer-notes">
       {props.basemap !== 'seamlessphoto' && props.site && <button className="cartographic-note" aria-label={tr(detailLimit ? 'maxDetailReached' : 'cartographicZoom', props.lang)} onClick={props.onAerial}><Icon name="layers" size={14} />{tr(detailLimit ? 'maxDetailShort' : 'cartographicShort', props.lang)}<span className="tip-bubble" aria-hidden="true">{tr(detailLimit ? 'maxDetailReached' : 'cartographicZoom', props.lang)}</span></button>}
       {(props.layers.flood || props.layers.surge || props.layers.tsunami || props.layers.landslide) && <div className="overlay-coverage-note"><span>{tr('overlayCoverageShort', props.lang)}</span><Tip label={tr('aboutHazards', props.lang)} placement="up">{tr('overlayCoverage', props.lang)}</Tip></div>}
@@ -739,7 +743,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     </>}
     </div>
     {props.mode === 'none' && props.evaluation && <>
-      <div className={`discipline-card ${props.editingLayout && props.discipline === 'all' ? 'layout-editing-card' : ''}`} data-testid={`discipline-card-${props.discipline}`}><strong>{DISCIPLINES[props.discipline][props.lang]}</strong>{disciplineFigures(props.discipline, props.evaluation, props.assumptions, props.terrain, props.lang).map(([label, value]) => <div key={label}><span>{label}</span><b>{value}</b></div>)}</div>
+      {!editingSummary && disciplineCard}
       {props.evaluation.fit.features.features.length > 0 && <div className="orbit-controls" aria-label={tr('resetView', props.lang)}>
         {(['rotateLeft', 'rotateRight', 'tiltUp', 'tiltDown'] as const).map((key, i) => <button key={key} className="icon-button" title={tr(key, props.lang)} aria-label={tr(key, props.lang)} onClick={() => {
           const map = mapRef.current

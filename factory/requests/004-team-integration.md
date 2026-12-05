@@ -2,7 +2,7 @@
 
 ## Decisions
 - The user prioritizes teammates' behavior and intent over conflicting earlier Minchan UI choices, especially Asano Yu and Hyeongjun Jang.
-- Include main through 9a62bfc (Yu PR #2/#6, Hyeongjun API PR #4 and team README updates) and Hyeongjun's declutter contribution (PR #3, 2327ef2) in feature-minchan. The requested review target was 18:00 KST; main merge follows review, not the clock. Daiske's Ocean demo was shared, but no matching PR/branch was found in the 18:03 KST repository check; the user said to omit it when none exists.
+- Include main through 6ad498d (Yu PR #2/#6, Hyeongjun API PR #4 and team README updates through PR #10) and Hyeongjun's declutter contribution (PR #3, 2327ef2) in feature-minchan. The requested review target was 18:00 KST; main merge follows review, not the clock. Daiske's Ocean demo was shared, but no matching PR/branch was found in repository checks through main 6ad498d; the user said to omit it when none exists.
 - Yu's bundled-data request parser, evaluation engine, animated four-agent graph, candidate results, draft inquiries and map handoff are the default experience. They must not be hidden behind an API-key requirement.
 - Keep Minchan's Pika identity, one-sentence first screen, minimal composer, stable JA/EN sizes and accessible online research route. Keep Hyeongjun's tooltips, result hierarchy, compact controls and bilingual docs.
 - Use a bright neutral background, dark heading and charcoal composer, per the latest user correction; retain the team’s animated survey-field geometry and workflow. It is decorative geometry, not real geographic evidence. Desktop and narrow desktop panels are the target.
@@ -14,7 +14,7 @@
 - The ordinary default route and #agent show Yu's screen, including in automated browsers. #map and ?workspace=map open the parcel workspace; ?workspace=research retains the OpenAI conversation and citation flow.
 - A 5 MW Hokkaido prompt runs the actual bundled engine, animates the graph, finishes all four nodes and opens the same parcel with its target capacity. A container request must keep the requested facility type.
 - Inquiries are drafted only. No simulated call scheduling or awaiting-reply state is presented as actual outreach.
-- Map layers, camera/orbit, layout editing, facility types, evidence, saved candidates, reports, inquiry packets and recorded replies remain accessible.
+- Map layers, camera/orbit, layout editing, facility types, evidence, saved candidates, reports, inquiry packets and recorded replies remain accessible. In layout editing, the summary stays in the bottom dock so it cannot cover building drag targets on narrow desktop views.
 - Cancellation and failed collection stop cleanly; unseen map controls are not active behind the agent screen.
 - Verify first-screen/composer geometry in English and Japanese at desktop and 1000px panel sizes; inspect normal motion and reduced-motion behavior.
 - Lint, unit tests, local server tests, build and the agent/conversation/map/inquiry/round6/round7 browser suites pass. Transport fixtures are labeled; no actual institution outreach is performed.
