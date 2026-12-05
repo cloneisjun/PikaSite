@@ -3,23 +3,30 @@ import type { Page, TestInfo } from '@playwright/test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import type { Sample } from '../src/types'
 
+// The optional voice backend is deliberately unavailable in map-only regression tests.
+test.beforeEach(async ({ page }) => {
+  await page.route('http://localhost:8787/health', route => route.fulfill({ json: { ok: false }, headers: { 'Access-Control-Allow-Origin': '*' } }))
+})
+
 const samples: Sample[] = JSON.parse(readFileSync(new URL('../public/data/samples.json', import.meta.url), 'utf8'))
 const tileManifest = JSON.parse(readFileSync(new URL('../public/data/tile-manifest.json', import.meta.url), 'utf8')) as { tiles: Record<string, { status: number; path?: string }> }
 const dem = Object.entries(tileManifest.tiles).find(([key, value]) => key.startsWith('dem/') && value.status === 200)![1]
 const demFixture = readFileSync(new URL(`../public/data/${dem.path}`, import.meta.url))
 const regions = [['ishikari', 'ishikari'], ['inzai', 'inzai-upland'], ['tama', 'sagamihara'], ['osaka', 'osaka'], ['kitakyushu', 'kitakyushu']]
 async function english(page: Page) {
+  await expect(page.locator('.app-header')).toBeVisible()
   if (await page.locator('html').getAttribute('lang') !== 'en') await page.getByRole('button', { name: 'Switch to English' }).click()
 }
 async function offline(page: Page) {
   await page.addInitScript(() => localStorage.setItem('sitecheck:external-services:v1', 'false'))
-  await page.goto('/')
+  await page.goto('/?workspace=map')
   await english(page)
 }
 async function settled(page: Page) {
   await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
 }
 async function sample(page: Page, id = 'inzai-upland') {
+  await page.getByTestId('open-sites').click()
   await page.getByTestId(`sample-${id}`).click()
   await expect(page.getByTestId('evaluation-result')).toBeVisible()
   await settled(page)
@@ -28,7 +35,7 @@ async function shot(page: Page, info: TestInfo, name: string) {
   if (info.project.name === '1440x900') {
     await settled(page)
     await page.waitForTimeout(300)
-    await page.screenshot({ path: `docs/screens/round6-${name}-1440x900.png` })
+    await page.screenshot({ path: `test-results/round6-${name}-1440x900.png` })
   }
 }
 function collectErrors(page: Page) {
@@ -59,9 +66,11 @@ async function drag(page: Page, dx: number, dy: number) {
 
 test('Japan opens with four islands, five non-overlapping keyboard markers and honest default-live JA/EN coverage', async ({ page }, info) => {
   const errors = collectErrors(page)
-  await page.goto('/')
+  await page.goto('/?workspace=map')
   await settled(page)
+  await page.getByTestId('open-layers').click()
   await expect(page.getByRole('checkbox', { name: '外部の公開サービスを利用', exact: true })).toBeChecked()
+  await page.getByRole('button', { name: '閉じる', exact: true }).click()
   await expect(page.locator('[data-testid^="region-marker-"]')).toHaveCount(5)
   for (const lang of ['ja', 'en']) {
     if (lang === 'en') await english(page)
@@ -84,7 +93,7 @@ test('Japan opens with four islands, five non-overlapping keyboard markers and h
       }))).toBe(true)
     }
   }
-  await page.screenshot({ path: `docs/screens/round6-japan-${info.project.name}.png` })
+  await page.screenshot({ path: `test-results/round6-japan-${info.project.name}.png` })
   await page.getByTestId('region-marker-ishikari').focus()
   await page.keyboard.press('Enter')
   await expect.poll(async () => Number(await page.getByTestId('map').getAttribute('data-camera-zoom'))).toBeGreaterThan(8)
@@ -107,6 +116,7 @@ test('all five offline markers fly in, evaluate a real campus and return to Japa
     await settled(page)
     expect(Number(await page.getByTestId('map').getAttribute('data-camera-zoom'))).toBeLessThan(6)
   }
+  await page.getByTestId('open-sites').click()
   await page.getByTestId('region-list-ishikari').click()
   await settled(page)
   expect(Number(await page.getByTestId('map').getAttribute('data-camera-zoom'))).toBeGreaterThan(8)
@@ -114,7 +124,7 @@ test('all five offline markers fly in, evaluate a real campus and return to Japa
   expect(errors).toEqual([])
 })
 
-test('normal-motion region flight is visible for about 2–3 seconds and the Japan-first CTA evaluates within 30 seconds', async ({ page }) => {
+test('normal-motion region flight is visible for about 2–3 seconds and a sample evaluates within 30 seconds', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await offline(page)
   await settled(page)
@@ -129,7 +139,8 @@ test('normal-motion region flight is visible for about 2–3 seconds and the Jap
   await page.getByRole('button', { name: 'Japan / all regions', exact: true }).click()
   await settled(page)
   const evaluated = Date.now()
-  await page.getByRole('button', { name: 'Evaluate Inzai sample', exact: true }).click()
+  await page.getByTestId('open-sites').click()
+  await page.getByTestId('sample-inzai-upland').click()
   await expect(page.getByTestId('evaluation-result')).toHaveAttribute('data-verdict', 'pass')
   await settled(page)
   expect(Date.now() - evaluated).toBeLessThan(30000)
@@ -183,7 +194,8 @@ test('normal-motion auto orbit, right/Ctrl drag and two-finger pitch are functio
 test('A/B/C differ, a real hall drag and swap succeed, removal lowers MW, and edited save/report/reset retain the same layout', async ({ page }, info) => {
   const errors = collectErrors(page)
   await offline(page); await sample(page)
-  await page.locator('.header-actions').getByRole('button', { name: 'Assumptions', exact: true }).click()
+  await page.getByTestId('open-sites').click()
+  await page.getByRole('button', { name: 'Assumptions', exact: true }).click()
   await page.getByRole('button', { name: '1. Rack-limited baseline · 1 kW', exact: true }).click()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Test-fit', exact: true }).click()
@@ -228,6 +240,7 @@ test('A/B/C differ, a real hall drag and swap succeed, removal lowers MW, and ed
   await expect(page.locator('.report-fit-grid')).toContainText(`${storedMw.toFixed(2)} MW`)
   await page.getByRole('button', { name: 'Close', exact: true }).click()
   await page.reload(); await english(page)
+  await page.getByTestId('open-sites').click()
   await page.locator('.saved-list button').first().click()
   await expect(page.getByTestId('evaluation-result')).toBeVisible()
   expect(await modules(page)).toEqual(edited)
@@ -289,7 +302,7 @@ test('each discipline has its own layers, sourced figures, framing and unobscure
 })
 
 async function outsideParcel(page: Page) {
-  await page.goto('/'); await english(page)
+  await page.goto('/?workspace=map'); await english(page)
   await page.route('https://msearch.gsi.go.jp/**', route => route.fulfill({ json: [{ geometry: { coordinates: [140.85159, 38.34813] }, properties: { title: 'Sendai test transport fixture', addressCode: '04105' } }] }))
   await page.route('https://cyberjapandata.gsi.go.jp/xyz/dem_png/**', route => route.fulfill({ body: demFixture, contentType: 'image/png' }))
   await page.route('https://disaportaldata.gsi.go.jp/**', route => route.fulfill({ status: 404 }))
@@ -340,6 +353,7 @@ test('the real road-crossing example reports administrator caution and less MW t
   await page.getByTestId('metric-existingFeatures').locator('summary').click()
   await expect(page.getByTestId('metric-existingFeatures')).toContainText('closure or relocation needs the administrator')
   await page.getByRole('button', { name: 'Switch to 2D', exact: true }).click()
+  await page.locator('.parcel-tools-toggle').click()
   await page.getByRole('button', { name: 'Place rectangle', exact: true }).click()
   await page.locator('.rectangle-input input').fill('24')
   await page.getByRole('button', { name: 'Place at center', exact: true }).click()
@@ -354,13 +368,14 @@ test('the real road-crossing example reports administrator caution and less MW t
   const primary = JSON.parse(readFileSync(new URL('../public/data/inzai.geojson', import.meta.url), 'utf8'))
   primary.features = primary.features.filter((f: { properties: Record<string, string> }) => !f.properties.highway && !f.properties.railway && !f.properties.waterway && (!f.properties.building || f.properties.building === 'data_center'))
   await page.route('**/data/inzai.geojson', route => route.fulfill({ json: primary }))
-  await page.reload(); await english(page); await page.locator('.saved-list button').first().click()
+  await page.reload(); await english(page); await page.getByTestId('open-sites').click(); await page.locator('.saved-list button').first().click()
   await expect.poll(async () => Number(await page.getByTestId('headline-mw').innerText())).toBeGreaterThan(constrained)
 })
 
 test('pick block uses a real bundled enclosing network and allows vertex adjustment with the non-cadastral warning', async ({ page }) => {
   await offline(page); await sample(page)
   await page.getByRole('button', { name: 'Switch to 2D', exact: true }).click()
+  await page.locator('.parcel-tools-toggle').click()
   await page.getByRole('button', { name: 'Pick block', exact: true }).click()
   await settled(page)
   const points = JSON.parse((await page.getByTestId('map').getAttribute('data-parcel-screen'))!) as number[][]
@@ -377,6 +392,7 @@ test('pick block uses a real bundled enclosing network and allows vertex adjustm
 
 test('an offline out-of-coverage block pick visibly explains the failure inside its drawing fallback', async ({ page }) => {
   await offline(page)
+  await page.locator('.parcel-tools-toggle').click()
   await page.getByRole('button', { name: 'Pick block', exact: true }).click()
   const box = (await page.getByTestId('map').boundingBox())!
   await page.getByTestId('map').click({ position: { x: box.width * .6, y: box.height * .5 } })
@@ -403,6 +419,6 @@ test('all nine actual irregular samples retain contrasting flood evidence and no
     if (s.id === 'inzai-upland') { expect(verdict).toBe('pass'); expect(score).toBeGreaterThanOrEqual(80) }
     if (s.id === 'inzai-river') { expect(verdict).toBe('fail'); expect(score).toBeLessThanOrEqual(70) }
   }
-  if (info.project.name === '1440x900') writeFileSync('docs/screens/round6-bundled-evidence.json', JSON.stringify({ measuredAt: new Date().toISOString(), source: 'Ordinary production Chromium UI; external public services disabled; real bundled sources, default assumptions', evidence, errors }, null, 2))
+  if (info.project.name === '1440x900') writeFileSync('test-results/round6-bundled-evidence.json', JSON.stringify({ measuredAt: new Date().toISOString(), source: 'Ordinary production Chromium UI; external public services disabled; real bundled sources, default assumptions', evidence, errors }, null, 2))
   expect(errors).toEqual([])
 })

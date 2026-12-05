@@ -59,7 +59,7 @@ export default function Conversation() {
   const end = useRef<HTMLDivElement>(null)
   const hasMap = !!session.brief.location && !!session.focus
   const started = session.messages.length > 0
-  const workspace = session.focus ? `/?workspace=map&focus=${session.focus.longitude},${session.focus.latitude}` : '/?workspace=map'
+  const workspace = `${import.meta.env.BASE_URL}?workspace=map${session.focus ? `&focus=${session.focus.longitude},${session.focus.latitude}` : ''}`
   const checkConnection = () => api<{ connected: boolean }>('/api/status').then(s => { setConnected(s.connected); setService('available') }).catch(() => { setConnected(false); setService('unavailable') })
   useEffect(() => { void checkConnection(); window.addEventListener('focus', checkConnection); return () => { window.removeEventListener('focus', checkConnection); controller.current?.abort() } }, [])
   useEffect(() => { document.documentElement.lang = lang; document.title = 'PikaSite — Your site research partner' }, [lang])
@@ -99,7 +99,7 @@ export default function Conversation() {
   const reset = () => { controller.current?.abort(); setSession(fresh()); setDraft(''); setError(''); setConfirmNew(false); setMobileView('conversation'); composer.current?.focus() }
   return <main className={`conversation-shell${hasMap ? ' with-research-map' : ''}`}>
     <header className="pika-header">
-      <a className="pika-brand" href="/" onClick={event => { event.preventDefault(); if (started) setConfirmNew(true) }} aria-label="PikaSite"><PikaAvatar /><strong>PikaSite</strong></a>
+      <a className="pika-brand" href={import.meta.env.BASE_URL} onClick={event => { event.preventDefault(); if (started) setConfirmNew(true) }} aria-label="PikaSite"><PikaAvatar /><strong>PikaSite</strong></a>
       <nav aria-label={lang === 'ja' ? 'ワークスペース' : 'Workspace'}>
         {started && <button className="quiet-control new-conversation" onClick={() => setConfirmNew(true)}><Icon name="plus" size={16} /><span>{t.new}</span></button>}
         <a className="quiet-control workspace-link" href={workspace}><Icon name="map" size={16} /><span>{t.map}</span></a>

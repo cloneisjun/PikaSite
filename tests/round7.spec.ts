@@ -14,8 +14,9 @@ test('Inzai inquiries, genuine drafts and saved replies persist; modular type ch
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.addInitScript(() => localStorage.setItem('sitecheck:external-services:v1', 'false'))
-  await page.goto('/')
+  await page.goto('/?workspace=map')
   await page.getByRole('button', { name: 'Switch to English' }).click()
+  await page.getByTestId('open-sites').click()
   await page.getByTestId('sample-inzai-upland').click()
   await expect(page.getByTestId('evaluation-result')).toHaveAttribute('data-verdict', 'pass')
   await page.getByTestId('open-inquiries').click()
@@ -36,9 +37,10 @@ test('Inzai inquiries, genuine drafts and saved replies persist; modular type ch
       const inquiries = panel.querySelector('.inquiries')!
       panel.scrollTop += inquiries.getBoundingClientRect().top - panel.getBoundingClientRect().top - 45
     })
-    await screenshot(page, 'docs/screens/round7-inquiries-1440x900.png')
+    await screenshot(page, 'test-results/round7-inquiries-1440x900.png')
   }
   await page.reload()
+  await page.getByTestId('open-sites').click()
   await page.locator('.saved-list button').first().click()
   await expect(page.getByTestId('evaluation-result')).toBeVisible()
   await page.getByTestId('open-inquiries').click()
@@ -53,9 +55,10 @@ test('Inzai inquiries, genuine drafts and saved replies persist; modular type ch
   await expect.poll(() => page.getByTestId('map').getAttribute('data-layout-modules')).not.toBe(campusGeometry)
   expect(parseFloat(await page.getByTestId('fit-mw').innerText())).toBeGreaterThan(0)
   await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
-  if (info.project.name === '1440x900') await screenshot(page, 'docs/screens/round7-container-1440x900.png')
+  if (info.project.name === '1440x900') await screenshot(page, 'test-results/round7-container-1440x900.png')
   await page.getByRole('button', { name: 'Save candidate', exact: true }).click()
-  await page.getByRole('button', { name: 'Compare sites' }).click()
+  await page.getByTestId('open-sites').click()
+  await page.getByRole('button', { name: /Compare sites/ }).click()
   await expect(page.locator('.comparison-table')).toContainText('1 of')
   await expect(page.locator('.comparison-table')).toContainText('Container / modular')
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()

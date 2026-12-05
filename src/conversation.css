@@ -17,18 +17,6 @@ input, textarea { caret-color: var(--accent-ink) }
 .conversation-welcome { justify-content: center; padding-top: 0; padding-bottom: 100px; position: relative }
 .welcome-intro { text-align: center; margin: 0 0 30px }
 .welcome-intro h1 { font-size: clamp(25px, 2.25vw, 32px); font-weight: 500; letter-spacing: -.03em; line-height: 1.25; margin-top: 24px; text-wrap: balance }
-.pika-avatar { position: relative; display: inline-block; flex-shrink: 0 }
-.pika-small { width: 36px; height: 36px }
-.pika-small img { width: 100%; height: 100%; display: block }
-.pika-hero { width: 106px; height: 120px; transform: scale(.82); margin-block: -10px; }
-.pika-body { position: absolute; bottom: 0; left: 0; width: 106px; height: 99px; border-radius: 50%; background: radial-gradient(ellipse at 32% 22%, #ffe9a4 0, #ffd35a 47%, #e2a72f 90%); box-shadow: inset -5px -7px 12px #a76f272b, 0 14px 18px -10px #4c3c2345; }
-.pika-face { position: absolute; left: 20px; top: 32px; width: 69px; height: 45px; border-radius: 46%; background: linear-gradient(155deg,#39352e,#191814); display: flex; align-items: center; justify-content: center; gap: 18px; box-shadow: inset 0 2px 4px #0007; transform: rotate(-5deg) }
-.pika-face i { width: 7px; height: 15px; border-radius: 6px; background: #fff6dc }
-.pika-ear { position: absolute; top: 0; width: 20px; height: 63px; border-radius: 80% 80% 35% 35%; background: linear-gradient(#28251f 0 28%,#ffd35a 29%); }
-.pika-ear-left { left: 12px; transform: rotate(-24deg) }
-.pika-ear-right { right: 9px; transform: rotate(25deg) }
-.pika-busy .pika-face i { animation: pika-blink 1.6s ease-in-out infinite }
-@keyframes pika-blink { 0%,40%,70%,100% { transform: scaleY(1) } 50% { transform: scaleY(.2) } }
 .pika-composer { background: #fff; border: 0; border-radius: 24px; padding: 18px 18px 14px; box-shadow: 0 10px 28px -16px #28251f38; transition: box-shadow .15s; }
 .pika-composer:focus-within { outline: 2px solid #a6a399; outline-offset: 3px; box-shadow: 0 12px 28px -16px #28251f40; }
 .pika-composer textarea { display: block; width: 100%; height: 52px; min-height: 52px; resize: none; overflow: auto; border: 0; outline: none; background: none; color: var(--ink); font-size: 16px; line-height: 24px; padding: 2px 0; scrollbar-width: thin; }

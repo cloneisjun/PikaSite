@@ -12,6 +12,10 @@ describe('agent request parsing', () => {
     expect(parseRequest('福岡で500万Wのデータセンター')).toMatchObject({ mw: 5, region: 'kitakyushu' })
     expect(parseRequest('多摩に1万kW')).toMatchObject({ mw: 10, region: 'tama' })
   })
+  it('passes requested facility types to the existing fit engine', () => {
+    expect(parseRequest('5 MW container site in Hokkaido').facilityType).toBe('container')
+    expect(parseRequest('印西に小規模データセンター').facilityType).toBe('small')
+  })
   it('falls back to defaults and says so', () => {
     expect(parseRequest('a data center somewhere')).toMatchObject({ mw: 30, region: 'ishikari', matched: false })
   })

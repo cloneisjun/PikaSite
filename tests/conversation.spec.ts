@@ -6,15 +6,15 @@ const focus = { label: 'Inzai, Chiba', longitude: 140.133, latitude: 35.811, zoo
 async function start(page: Page, connected = true) {
   await page.addInitScript(() => { localStorage.setItem('sitecheck:language:v1', 'en'); localStorage.setItem('sitecheck:external-services:v1', 'false') })
   await page.route('**/api/status', route => route.fulfill({ json: { connected } }))
-  await page.goto('/')
+  await page.goto('/?workspace=research')
 }
 async function send(page: Page, message: string) {
   await page.locator('.pika-composer textarea').fill(message)
   await page.getByRole('button', { name: 'Send message', exact: true }).click()
 }
-test('entry is composer-first, stable in both languages at desktop and phone widths', async ({ page }, info) => {
+test('entry is composer-first, stable in both languages at desktop and panel widths', async ({ page }, info) => {
   await start(page)
-  for (const width of [page.viewportSize()!.width, 390]) {
+  for (const width of [page.viewportSize()!.width, 1000]) {
     await page.setViewportSize({ width, height: 844 })
     const first = await page.locator('.pika-composer').boundingBox()
     await expect(page.getByTestId('research-map')).toHaveCount(0)
@@ -57,14 +57,12 @@ test('country then location reveals the real map; a failed request preserves dra
   await expect(page.locator('.pika-composer textarea')).toHaveValue('USD 50 million')
   await expect(page.locator('.chat-message')).toHaveCount(4)
   await page.reload(); await expect(page.getByRole('log')).toContainText('What is your total budget?')
-  await page.setViewportSize({ width: 390, height: 844 })
+  await page.setViewportSize({ width: 1000, height: 844 })
   await expect(page.locator('.conversation-pane')).toBeVisible()
-  await page.getByRole('button', { name: 'Map', exact: true }).click()
   await expect(page.getByTestId('research-map')).toBeVisible()
-  await page.screenshot({ path: `test-results/conversation-map-mobile-fixture-${info.project.name}.png` })
-  await page.getByRole('button', { name: 'Conversation', exact: true }).click()
+  await page.screenshot({ path: `test-results/conversation-map-panel-fixture-${info.project.name}.png` })
   await expect(page.locator('.pika-composer')).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1000)
   expect(errors).toEqual([])
 })
 test('research shows cited evidence, failures stay unknown, retry excludes completed topics', async ({ page }, info) => {
@@ -101,7 +99,7 @@ test('research shows cited evidence, failures stay unknown, retry excludes compl
 test('search form and button never grow on Japanese language switch', async ({ page }) => {
   await start(page, false)
   await page.goto('/?workspace=map')
-  for (const width of [page.viewportSize()!.width, 390]) {
+  for (const width of [page.viewportSize()!.width, 1000]) {
     await page.setViewportSize({ width, height: 844 })
     const before = await page.locator('.address-search').boundingBox()
     await page.getByRole('button', { name: '日本語に切り替え' }).click()

@@ -849,3 +849,32 @@ select { padding: 9px 28px 9px 9px; border: 1px solid #d1ddd6; border-radius: 4p
 .panel-actions .button { min-height: 44px; font-size: 13px; }
 .panel-scroll { scrollbar-color: #d4cdbf transparent; }
 @media (max-width: 760px) { .back-to-pika { display: none; }.brand .pika-small { width: 28px; height: 28px; } }
+
+.pika-avatar { position: relative; display: inline-block; flex-shrink: 0 }
+.pika-small { width: 36px; height: 36px }
+.pika-small img { width: 100%; height: 100%; display: block }
+.pika-hero { width: 106px; height: 120px; transform: scale(.82); margin-block: -10px; }
+.pika-body { position: absolute; bottom: 0; left: 0; width: 106px; height: 99px; border-radius: 50%; background: radial-gradient(ellipse at 32% 22%, #ffe9a4 0, #ffd35a 47%, #e2a72f 90%); box-shadow: inset -5px -7px 12px #a76f272b, 0 14px 18px -10px #4c3c2345; }
+.pika-face { position: absolute; left: 20px; top: 32px; width: 69px; height: 45px; border-radius: 46%; background: linear-gradient(155deg,#39352e,#191814); display: flex; align-items: center; justify-content: center; gap: 18px; box-shadow: inset 0 2px 4px #0007; transform: rotate(-5deg) }
+.pika-face i { width: 7px; height: 15px; border-radius: 6px; background: #fff6dc }
+.pika-ear { position: absolute; top: 0; width: 20px; height: 63px; border-radius: 80% 80% 35% 35%; background: linear-gradient(#28251f 0 28%,#ffd35a 29%); }
+.pika-ear-left { left: 12px; transform: rotate(-24deg) }
+.pika-ear-right { right: 9px; transform: rotate(25deg) }
+.pika-busy .pika-face i { animation: pika-blink 1.6s ease-in-out infinite }
+@keyframes pika-blink { 0%,40%,70%,100% { transform: scaleY(1) } 50% { transform: scaleY(.2) } }
+
+@media (prefers-reduced-motion: reduce) { .pika-avatar * { animation: none !important; } }
+
+/* Keep Hyeongjun's Japan shortcut alongside the compact parcel disclosure. */
+.parcel-tools { display: flex; align-items: center; gap: 8px; }
+.parcel-tools .japan-tip { background: var(--paper); border: 0; border-radius: 5px; padding: 0; }
+.parcel-tools > .japan-tip .map-tool { padding: 10px 12px; box-shadow: 0 2px 8px #28251f18; }
+.parcel-tools .drawing-toolbar { top: 52px; left: 0; }
+.region-marker { background: #fffffff2; border-radius: 5px; box-shadow: 0 2px 8px #28251f20; }
+@container map (max-width: 960px) { .camera-controls, .orbit-controls { top: 207px; }.discipline-card { top: 260px; } }
+@container map (max-width: 1200px) {
+  .map-search { top: 80px; }
+  .map-view-tools { top: 156px; }
+}
+.app-header .public-data { color: #695522; border-color: #b3aa91; }
+.app-header .public-data.live { color: #3e614d; }

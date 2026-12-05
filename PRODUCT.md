@@ -11,9 +11,12 @@ Help people screening data-center sites collect requirements, examine map eviden
 ## Operating Context
 The user explicitly targets desktop and the Clone Browser panel; phone usage is out of scope.
 
-The hackathon workflow is country → location → budget → IT power → operating date, one question at a time. The user confirmed a composer-first entry; the map appears after a location is selected. Keep the existing parcel screening, saved candidates, comparison, reports and main-branch inquiry workflows accessible.
+The default hackathon workflow follows Asano Yu’s agent-first implementation: a request with capacity and Japanese region runs the bundled evaluation, shows four animated agents, lists the sample parcel and drafted inquiries, and hands the same parcel and assumptions to the map. The user explicitly prioritizes team intent over conflicting earlier Minchan choices. Hyeongjun’s compact explanations, tooltips, result hierarchy and bilingual documentation are retained.
+
+An optional online-research route retains the country → location → budget → IT power → operating date conversation and map/citations flow. Preserve parcel screening, saved candidates, comparison, reports and inquiry workflows. The first screen remains a single heading and composer without suggestion buttons or a tagline.
 
 ## Capabilities and Constraints
+- Bundled sample screening requires no provider key. It is a deterministic engine workflow, not live LLM research.
 - OpenAI supplies actual conversation and cited online research through a local server; an API key is required and is never stored in the browser or source tree.
 - Bundled detailed geographic and regulatory evidence covers Japanese sample regions. A worldwide overview is not parcel-level evidence.
 - The user permits the phone demo only to team members' phones. Do not call real institutions. This UI work does not authorize sending email or making calls.

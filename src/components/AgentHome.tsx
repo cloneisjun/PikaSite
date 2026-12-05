@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { area } from '@turf/turf'
-import { DEFAULTS } from '../config'
+import { DEFAULTS, FACILITY_MIN_HA } from '../config'
 import { collectEvidence, REGIONS, samplePolygon, SAMPLES } from '../data'
 import { evaluate } from '../engine/evaluate'
 import type { Assumptions, Evaluation, Evidence, Lang, Nearest, Sample, Text, Verdict } from '../types'
 import { text } from '../types'
+import { PikaAvatar } from './PikaAvatar'
+import { SiteBackdrop } from './SiteBackdrop'
 import '../agent.css'
 
 type StepKey = 'read' | 'plan' | 'region' | 'power' | 'hazards' | 'site' | 'regulation' | 'fit' | 'outreach'
-type Phase = 'idle' | 'running' | 'done'
-type Request = { prompt: string; mw: number; region: string; matched: boolean }
+type Phase = 'idle' | 'running' | 'done' | 'error'
+type Request = { prompt: string; mw: number; region: string; matched: boolean; facilityType: Assumptions['facilityType'] }
 
 const STEPS: { key: StepKey; agent: AgentKey | null; running: Text; done: Text }[] = [
   { key: 'read', agent: null, running: text('依頼を読んでいます…', 'Reading your request…'), done: text('依頼を読み取りました', 'Read your request') },
@@ -51,7 +53,7 @@ export function parseRequest(prompt: string): Request {
     ?? ((v => v === null ? null : v / 100)(number(/(\d+(?:\.\d+)?)\s*万\s*w/i)))
     ?? ((v => v === null ? null : v / 1000)(number(/(\d+(?:\.\d+)?)\s*kw/i)))
   const hit = REGION_WORDS.find(([, pattern]) => pattern.test(prompt))
-  return { prompt, mw: mw && mw > 0 ? Math.min(500, Math.round(mw * 10) / 10) : DEFAULTS.targetMw, region: hit?.[0] ?? 'ishikari', matched: !!hit }
+  return { prompt, mw: mw && mw > 0 ? Math.min(500, Math.round(mw * 10) / 10) : DEFAULTS.targetMw, region: hit?.[0] ?? 'ishikari', matched: !!hit, facilityType: /container|modular|コンテナ|モジュール/i.test(prompt) ? 'container' : /small|小規模/i.test(prompt) ? 'small' : 'campus' }
 }
 
 const km = (n: Nearest | null | undefined) => n ? `${n.km.toFixed(1)} km` : null
@@ -68,11 +70,12 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
   const [error, setError] = useState(false)
   const [clock, setClock] = useState(0)
   const run = useRef(0)
+  const activeRun = useRef<AbortController | null>(null)
   const started = useRef(0)
   const thread = useRef<HTMLDivElement>(null)
   const t = (value: Text) => value[lang]
 
-  useEffect(() => () => { run.current++ }, [])
+  useEffect(() => () => { run.current++; activeRun.current?.abort() }, [])
   useEffect(() => {
     if (phase !== 'running') return
     const timer = setInterval(() => setClock(performance.now() - started.current), 100)
@@ -83,16 +86,20 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
   const start = async (prompt: string) => {
     const trimmed = prompt.trim()
     if (!trimmed) return
+    activeRun.current?.abort()
     const id = ++run.current
     const parsed = parseRequest(trimmed)
     const sample = SAMPLES.find(s => s.region === parsed.region) ?? SAMPLES[0]
-    const assumptions = { ...DEFAULTS, targetMw: parsed.mw }
+    const assumptions = { ...DEFAULTS, targetMw: parsed.mw, facilityType: parsed.facilityType, minAreaHa: FACILITY_MIN_HA[parsed.facilityType] }
     setRequest(parsed); setInput(''); setPhase('running'); setStep(0); setTimes({}); setResult(null); setError(false)
     started.current = performance.now()
     const done = new Set<StepKey>(['read', 'plan', 'region'])
     const abort = new AbortController()
+    activeRun.current = abort
+    const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(30000)])
+    let failed = false
     let collected: Evidence | null = null
-    const work = collectEvidence(samplePolygon(sample), stage => done.add(stage as StepKey), abort.signal, false)
+    const work = collectEvidence(samplePolygon(sample), stage => done.add(stage as StepKey), signal, false)
       .then(evidence => {
         collected = evidence
         done.add('power'); done.add('hazards'); done.add('site'); done.add('regulation')
@@ -100,7 +107,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
         done.add('fit'); done.add('outreach')
         return evaluation
       })
-    work.catch(() => undefined)
+    work.catch(() => { failed = true })
     for (let i = 0; i < STEPS.length; i++) {
       const key = STEPS[i].key
       setStep(i)
@@ -108,9 +115,10 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
       const minimum = key === 'read' ? 700 : key === 'outreach' ? 1400 : 900
       while (!done.has(key) || performance.now() - begin < minimum) {
         if (id !== run.current) { abort.abort(); return }
+        if (failed || signal.aborted) break
         await new Promise(resolve => setTimeout(resolve, 60))
-        if (key === 'fit' && !done.has('fit') && performance.now() - begin > 12000) break
       }
+      if (failed || signal.aborted) break
       setTimes(previous => ({ ...previous, [key]: performance.now() - begin }))
     }
     try {
@@ -120,9 +128,9 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
     } catch {
       if (id === run.current) setError(true)
     }
-    if (id === run.current) { setStep(STEPS.length); setPhase('done'); setClock(performance.now() - started.current) }
+    if (id === run.current) { if (!failed) setStep(STEPS.length); setPhase(failed ? 'error' : 'done'); setClock(performance.now() - started.current) }
   }
-  const reset = () => { run.current++; setPhase('idle'); setRequest(null); setResult(null); setStep(0) }
+  const reset = () => { activeRun.current?.abort(); run.current++; setPhase('idle'); setRequest(null); setResult(null); setStep(0) }
 
   const evaluation = result?.evaluation
   const region = REGIONS.find(r => r.id === request?.region)
@@ -141,30 +149,30 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
   } : {}
   const activeAgent = phase === 'running' ? STEPS[step]?.agent : null
   const agentDone = (key: AgentKey) => STEPS.filter(s => s.agent === key).every(s => times[s.key] !== undefined)
-  const status = phase === 'running' ? t(STEPS[step]?.running ?? STEPS[0].running) : phase === 'done' ? (lang === 'ja' ? '完了' : 'Done') : ''
+  const status = phase === 'running' ? t(STEPS[step]?.running ?? STEPS[0].running) : phase === 'done' ? (lang === 'ja' ? '完了' : 'Done') : phase === 'error' ? (lang === 'ja' ? '調査を完了できませんでした' : 'Research could not finish') : ''
 
-  return <div className="agent-home">
+  return <div className={`agent-home agent-${phase}`} data-testid="agent-home">
+    <SiteBackdrop quiet={phase !== 'idle'} />
     <header className="agent-top">
-      <span className="agent-brand"><svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13Z" stroke="currentColor" strokeWidth="1.5" /><path d="m9 12 7-4 7 4v8l-7 4-7-4Z" fill="currentColor" opacity=".8" /></svg>PikaSite</span>
+      <a className="agent-brand" href={import.meta.env.BASE_URL}><PikaAvatar />PikaSite</a>
       <div className="agent-top-actions">
         {phase !== 'idle' && <button className="agent-ghost" onClick={reset}>{lang === 'ja' ? '＋ 新しい調査' : '+ New search'}</button>}
+        <a className="agent-ghost" href={`${import.meta.env.BASE_URL}?workspace=research`}>{lang === 'ja' ? 'オンライン調査' : 'Web research'}</a>
         <button className="agent-ghost" onClick={onLang}>{lang === 'ja' ? 'English' : '日本語'}</button>
         <button className="agent-ghost" data-testid="agent-skip" onClick={onSkip}>{lang === 'ja' ? '地図ツールへ' : 'Map tool'} →</button>
       </div>
     </header>
 
     {phase === 'idle' ? <section className="agent-hero">
-      <h1>{lang === 'ja' ? <>どこに<wbr />データセンターを<wbr />建てますか？</> : 'Where do you want to build your data center?'}</h1>
-      <div className="agent-modes" aria-hidden="true"><span className="on">{lang === 'ja' ? 'AI用地調査' : 'AI site search'}</span><span>{lang === 'ja' ? '自治体への確認' : 'Ask departments'}</span></div>
+      <PikaAvatar size="hero" />
+      <h1>{lang === 'ja' ? '次のデータセンターを、どこに建てますか？' : 'Where will you build your next data center?'}</h1>
       <Composer value={input} onChange={setInput} onSubmit={() => void start(input)} lang={lang} big placeholder={t(SUGGESTIONS[0])} />
-      <p className="agent-reach"><span className="agent-dots"><i /><i /><i /><i /></span>{lang === 'ja' ? `4つのエージェントが ${REGIONS.length} 地域・公開データで調査します` : `4 agents can screen ${REGIONS.length} regions with public data`}</p>
-      <ul className="agent-suggest">{SUGGESTIONS.map(s => <li key={s.en}><button onClick={() => { setInput(t(s)); void start(t(s)) }}><span>{t(s)}</span><span aria-hidden="true">›</span></button></li>)}</ul>
     </section> : <>
       <section className="agent-thread" ref={thread} aria-live="polite">
         <p className="agent-bubble">{request?.prompt}</p>
         <p className="agent-say">{lang === 'ja'
           ? `${region ? region.name.ja : ''}で${request?.mw} MWの用地を、電力・災害・土地・規制の4エージェントで同時に調べます。オンラインにない情報は、自治体や電力会社への問い合わせを作成します。`
-          : `I'll screen land for a ${request?.mw} MW data center in ${region ? region.name.en : ''} with four agents working at once: grid, hazards, land and zoning, and outreach. Anything that isn't online, I'll ask the departments for.`}
+          : `I'll screen land for a ${request?.mw} MW data center in ${region ? region.name.en : ''} with four agents working at once: grid, hazards, land and zoning, and outreach. For missing information, I'll prepare questions for the departments. Nothing is sent.`}
           {request && !request.matched && <em> {lang === 'ja' ? '（地域名が見つからなかったため北海道から始めます）' : '(No region named, so starting with Hokkaido.)'}</em>}</p>
 
         <div className={`agent-run ${phase}`}>
@@ -182,7 +190,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
           </div>
         </div>
 
-        {phase === 'done' && error && <p className="agent-say">{lang === 'ja' ? '評価を完了できませんでした。地図ツールで再試行してください。' : 'The evaluation could not finish. Try again in the map tool.'}</p>}
+        {phase === 'error' && error && <p className="agent-say" role="alert">{lang === 'ja' ? '評価を完了できませんでした。地図ツールで再試行してください。' : 'The evaluation could not finish. Try again in the map tool.'}</p>}
         {phase === 'done' && result && evaluation && <>
           <div className="agent-section-head"><h2>{lang === 'ja' ? '候補地' : 'Candidate sites'}</h2><span className="agent-count">1</span></div>
           <article className="agent-site">
@@ -199,13 +207,13 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
             <button className="agent-primary" data-testid="agent-open-site" onClick={() => onOpenSite(result.sample, result.assumptions)}>{lang === 'ja' ? '地図で詳しく見る' : 'Open on the map'} →</button>
           </article>
 
-          <div className="agent-section-head"><h2>{lang === 'ja' ? '問い合わせ' : 'Questions the agents are asking'}</h2><span className="agent-count">{outreach(evaluation).length}</span></div>
+          <div className="agent-section-head"><h2>{lang === 'ja' ? '問い合わせ' : 'Questions the agents prepared'}</h2><span className="agent-count">{outreach(evaluation).length}</span></div>
           <ul className="agent-outreach">{outreach(evaluation).map(o => <li key={o.who.en}><span className={`agent-channel ${o.channel}`}>{o.channel === 'call' ? (lang === 'ja' ? '電話' : 'Call') : (lang === 'ja' ? 'メール' : 'Email')}</span><div><strong>{t(o.who)}</strong><p>{t(o.ask)}</p></div><span className={`agent-state ${o.state}`}>{t(STATE[o.state])}</span></li>)}</ul>
           <p className="agent-note">{lang === 'ja' ? 'デモ：問い合わせは作成のみで、送信していません。回答が届くとレポートに追記されます。' : 'Demo: inquiries are drafted, not sent. When answers arrive, the agents add them to the report.'}</p>
 
           <p className="agent-say">{lang === 'ja'
-            ? `${result.sample.locationJa}の区画は ${Math.round(evaluation.score)} 点。電力・災害は公開データで確認済みです。用途地域と受電容量は、自治体と電力会社の回答待ちです。`
-            : `The ${result.sample.locationEn} parcel scores ${Math.round(evaluation.score)}. Grid and hazards are checked against public data; zoning and grid capacity wait on answers from the city and the power utility.`}</p>
+            ? `${result.sample.locationJa}の区画は ${Math.round(evaluation.score)} 点。電力・災害は公開データで確認済みです。用途地域と受電容量は、自治体と電力会社への確認が必要です。問い合わせは未送信です。`
+            : `The ${result.sample.locationEn} parcel scores ${Math.round(evaluation.score)}. Grid and hazards are checked against public data; zoning and grid capacity still require answers from the city and power utility. No inquiries have been sent.`}</p>
           <ul className="agent-follow">
             <li><button onClick={() => onOpenSite(result.sample, result.assumptions)}>↳ {lang === 'ja' ? '配置図とレポートを開く' : 'Open the layout and report'}</button></li>
             <li><button onClick={() => void start(lang === 'ja' ? `${request?.mw}MWのコンテナ型データセンターを${result.sample.locationJa}で` : `${request?.mw} MW container data center in ${result.sample.locationEn}`)}>↳ {lang === 'ja' ? 'コンテナ型で再試算' : 'Re-run as a container data center'}</button></li>
@@ -225,8 +233,8 @@ type Outreach = { who: Text; ask: Text; channel: 'email' | 'call'; state: 'draft
 const STATE: Record<Outreach['state'], Text> = { drafted: text('下書き済み', 'Drafted'), scheduled: text('架電予定', 'Call scheduled'), waiting: text('回答待ち · 3営業日', 'Awaiting reply · 3 business days') }
 function outreach(evaluation: Evaluation): Outreach[] {
   const list: Outreach[] = [
-    { who: text('電力会社（系統連系の事前相談）', 'Power utility (grid pre-consultation)'), ask: text('受電可能容量と受電開始時期', 'Available capacity and energization date'), channel: 'email', state: 'waiting' },
-    { who: text('市 都市計画・建築指導課', 'City planning and building division'), ask: text('用途地域でのデータセンター用途の扱い', 'How zoning treats data center use'), channel: 'call', state: 'scheduled' },
+    { who: text('電力会社（系統連系の事前相談）', 'Power utility (grid pre-consultation)'), ask: text('受電可能容量と受電開始時期', 'Available capacity and energization date'), channel: 'email', state: 'drafted' },
+    { who: text('市 都市計画・建築指導課', 'City planning and building division'), ask: text('用途地域でのデータセンター用途の扱い', 'How zoning treats data center use'), channel: 'call', state: 'drafted' },
     { who: text('消防本部 予防課', 'Fire department, prevention section'), ask: text('蓄電池・燃料タンクの離隔と届出', 'Battery and fuel tank separation and filings'), channel: 'email', state: 'drafted' },
     { who: text('水道事業者', 'Water utility'), ask: text('冷却用の給水量と排水の受け入れ', 'Cooling water supply and discharge'), channel: 'email', state: 'drafted' },
   ]

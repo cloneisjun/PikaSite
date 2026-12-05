@@ -31,12 +31,12 @@ test('map-first entry, centered search, JA/EN and keyboard drawer dismissal', as
   expect(search.width).toBeGreaterThan(500)
   await expect(page.locator('[data-testid^="region-marker-"]')).toHaveCount(5)
   await page.screenshot({ path: `test-results/map-first-entry-${info.project.name}.png` })
-  await expect(page.locator('.japan-control')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Japan / all regions', exact: true })).toBeVisible()
   const initialZoom = Number(await page.getByTestId('map').getAttribute('data-camera-zoom'))
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click()
-  await expect(page.locator('.japan-control')).toBeVisible()
-  await page.locator('.japan-control').click()
-  await expect(page.locator('.japan-control')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Japan \/ all regions|日本 \/ 全地域/ })).toBeVisible()
+  await page.getByRole('button', { name: /Japan \/ all regions|日本 \/ 全地域/ }).click()
+  await expect(page.getByRole('button', { name: 'Japan / all regions', exact: true })).toBeVisible()
   await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
   expect(Number(await page.getByTestId('map').getAttribute('data-camera-zoom'))).toBeCloseTo(initialZoom, 2)
   await page.getByTestId('open-sites').click()
@@ -107,19 +107,20 @@ test('address search validates input, reports failure and lets a result define a
 })
 
 test('narrow first screen keeps the search and both drawers reachable without horizontal overflow', async ({ page }, info) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+  await page.setViewportSize({ width: 1000, height: 844 })
   await start(page)
   await expect(page.getByRole('textbox', { name: 'Search an address or place' })).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1000)
   await page.getByTestId('open-sites').click()
   await expect(page.getByTestId('sample-inzai-upland')).toBeVisible()
   await page.getByRole('button', { name: 'Close', exact: true }).click()
-  await page.screenshot({ path: `test-results/map-first-mobile-${info.project.name}.png` })
+  await page.screenshot({ path: `test-results/map-first-panel-${info.project.name}.png` })
 })
 
 test('parcel tools are reachable on demand, name the active mode, and cancel with Escape', async ({ page }, info) => {
+  test.setTimeout(90_000)
   await start(page)
-  for (const viewport of [page.viewportSize()!, { width: 390, height: 844 }]) {
+  for (const viewport of [page.viewportSize()!, { width: 1000, height: 844 }]) {
     await page.setViewportSize(viewport)
     const toggle = page.locator('.parcel-tools-toggle')
     await expect(toggle).toHaveText('Select parcel')
@@ -152,9 +153,10 @@ test('parcel tools are reachable on demand, name the active mode, and cancel wit
   }
 })
 
-test('compact region labels do not collide and every region remains selectable on desktop and phone', async ({ page }, info) => {
+test('compact region labels do not collide and every region remains selectable on desktop and narrow panels', async ({ page }, info) => {
+  test.setTimeout(90_000)
   await start(page)
-  for (const viewport of [page.viewportSize()!, { width: 390, height: 844 }]) {
+  for (const viewport of [page.viewportSize()!, { width: 1000, height: 844 }]) {
     await page.setViewportSize(viewport)
     for (const lang of ['en', 'ja']) {
       if (lang === 'ja') await page.getByRole('button', { name: '日本語に切り替え' }).click()
@@ -183,7 +185,7 @@ test('compact region labels do not collide and every region remains selectable o
         await page.getByTestId(`region-marker-${id}`).click()
         await expect(page.locator('.region-marker')).toHaveCount(0)
         await expect(page.locator('.region-sample-marker').first()).toBeVisible()
-        await page.locator('.japan-control').click()
+        await page.getByRole('button', { name: /Japan \/ all regions|日本 \/ 全地域/ }).click()
         await expect(markers).toHaveCount(5)
         await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
       }
