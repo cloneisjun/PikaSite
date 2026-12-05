@@ -10,6 +10,8 @@ import {
 import type { AnswerRequest, ItemFinding, ItemRequest, PlanRequest, ResearchAnswer, ResearchPlan } from '../shared/agent-research'
 
 const RESPONSES_URL = 'https://api.openai.com/v1/responses'
+/** The team's agent model unless PIKASITE_RESEARCH_MODEL names another (for an account without access to it). */
+const MODEL = /^[\w.:-]{1,100}$/.test(process.env.PIKASITE_RESEARCH_MODEL ?? '') ? process.env.PIKASITE_RESEARCH_MODEL! : AGENT_MODEL
 export type Failure = { ok: false; status: 502 | 504; error: AgentApiErrorCode; detail: string }
 export type Result<T> = { ok: true; body: T } | Failure
 type Completed = { ok: true; body: Record<string, unknown>; model: string }
@@ -27,7 +29,7 @@ async function respond(key: string, payload: Record<string, unknown>, signal: Ab
     response = await fetcher(RESPONSES_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: AGENT_MODEL, reasoning: { effort: 'low' }, store: false, ...payload }),
+      body: JSON.stringify({ model: MODEL, reasoning: { effort: 'low' }, store: false, ...payload }),
       signal,
     })
   } catch (error) {
@@ -38,7 +40,7 @@ async function respond(key: string, payload: Record<string, unknown>, signal: Ab
   try { body = await response.json() } catch { body = null }
   if (!response.ok) return { ok: false, status: 502, error: 'upstream_error', detail: `HTTP ${response.status}${errorCode(body)}` }
   if (!isRecord(body) || body.status !== 'completed' || !Array.isArray(body.output)) return { ok: false, status: 502, error: 'invalid_output', detail: `response ${isRecord(body) && typeof body.status === 'string' ? body.status.slice(0, 20) : 'unreadable'}` }
-  const model = typeof body.model === 'string' && /^[\w.:-]{1,100}$/.test(body.model) ? body.model : AGENT_MODEL
+  const model = typeof body.model === 'string' && /^[\w.:-]{1,100}$/.test(body.model) ? body.model : MODEL
   return { ok: true, body, model }
 }
 const textParts = (body: Record<string, unknown>) => (body.output as unknown[])

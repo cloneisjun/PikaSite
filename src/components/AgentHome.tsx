@@ -5,6 +5,7 @@ import { collectEvidence, REGIONS, samplePolygon, SAMPLES } from '../data'
 import { bathyStats } from '../bathymetry'
 import { evaluate } from '../engine/evaluate'
 import { evaluateOcean } from '../engine/ocean'
+import { OCEAN_CATEGORY_LABELS } from '../engine/ocean'
 import type { OceanInfo } from '../engine/ocean'
 import { agentApiStatus, interpretWithAgentApi, researchAnswer, researchItem, researchPlan } from '../engine/agentApi'
 import type { Check, Inquiry, ItemFinding, ResearchAnswer, ResearchItem, ResearchPlan } from '../../shared/agent-research'
@@ -49,6 +50,10 @@ const SUGGESTIONS: Text[] = [
 const VERDICT: Record<Verdict, Text> = { pass: text('問題なし', 'Clear'), caution: text('要確認', 'Check'), fail: text('懸念あり', 'Issue'), unknown: text('不明', 'Unknown') }
 const STATUS_LABEL: Record<ResearchAnswer['findings'][number]['status'], Text> = { answered: text('分かった', 'Answered'), partial: text('一部', 'Partial'), open: text('要問い合わせ', 'Ask an office') }
 const OCEAN_SAMPLE = SAMPLES.find(sample => sample.kind === 'ocean')
+const THEME_KEY = 'pikasite:agent-theme:v1'
+type Theme = 'light' | 'dark'
+const readTheme = (): Theme => { try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light' } catch { return 'light' } }
+const CATEGORY_NAMES: Record<string, Text> = { power: text('電力', 'grid'), hazards: text('災害リスク', 'hazards'), site: text('地形・敷地', 'terrain'), regulation: text('用途地域', 'zoning'), surroundings: text('周辺環境', 'surroundings'), connectivity: text('通信', 'connectivity') }
 
 export function parseRequest(prompt: string): Request {
   const number = (pattern: RegExp) => { const m = prompt.replace(/,/g, '').match(pattern); return m ? Number(m[1]) : null }
@@ -152,6 +157,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
   const [findings, setFindings] = useState<Record<number, ItemFinding | null>>({})
   const [answer, setAnswer] = useState<ResearchAnswer | null>(null)
   const [aiNote, setAiNote] = useState<string | null>(null)
+  const [theme, setTheme] = useState<Theme>(readTheme)
   const [result, setResult] = useState<Outcome | null>(null)
   const [error, setError] = useState(false)
   const [clock, setClock] = useState(0)
@@ -188,6 +194,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
 
     // 1. Understand the question: the research agent's plan, else the team's interpreter, else the rules.
     const status = await agentApiStatus(signal)
+    if (status && !status.enabled && status.reason === 'missing_key' && live()) setAiNote(ja ? 'AIは未接続です。~/.config/pikasite/openai.env に OPENAI_API_KEY を書いてサーバーを再起動すると、AIが質問ごとに調べて答えます。' : 'The AI is not connected. Put OPENAI_API_KEY in ~/.config/pikasite/openai.env and restart the server to have the AI research and answer each question.')
     const begin = performance.now()
     let planned: ResearchPlan | null = null
     if (status?.enabled) {
@@ -201,7 +208,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
         const interpretedRegion = screen?.type === 'screen' ? screen.region : region?.type === 'region' ? region.id : requestedSample?.region
         if (interpretedRegion) parsed = { ...parsed, region: interpretedRegion, matched: true, siteKind: requestedSample?.kind === 'ocean' ? 'ocean' : parsed.siteKind }
         if (screen?.type === 'screen' && screen.mw) parsed = { ...parsed, mw: screen.mw, mwStated: true }
-        if (live()) setAiNote(ja ? 'AIの調査計画を取得できなかったため、決まった項目で調べます。' : 'The AI research plan was unavailable, so PikaSite checks its standard items.')
+        if (live()) setAiNote(ja ? 'すみません、AIで質問を読み取れなかったため、決まった項目で調べました。' : 'Sorry, the AI couldn\'t read the question, so PikaSite checked its standard items.')
       }
     }
     if (!live()) return
@@ -262,7 +269,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
     const finish = (index: number) => {
       const engineText = outcome ? engineLine(list[index].check, outcome, lang) : ''
       const cited = found[index]?.sources.length
-      meta(`item-${index}`, [engineText, ai ? (cited ? (ja ? `出典${cited}件` : `${cited} sources`) : (ja ? '出典なし' : 'no sources')) : ''].filter(Boolean).join(' · '))
+      meta(`item-${index}`, [engineText, ai ? (cited ? (ja ? `出典${cited}件` : `${cited} sources`) : (ja ? 'ウェブでは確認できず' : 'not confirmed online')) : ''].filter(Boolean).join(' · '))
       mark(`item-${index}`, 'done')
     }
     if (ai) {
@@ -311,7 +318,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
     if (ai) {
       const cited = list.flatMap((_, index) => found[index] ? [{ index, summary: found[index]!.summary, sources: found[index]!.sources }] : [])
       written = await researchAnswer(trimmed, planned!, siteSummary(done, parsed, planned!.replyLang === 'ja' ? 'ja' : 'en'), cited, signal)
-      if (!written && live()) setAiNote(ja ? 'AIの回答を取得できなかったため、評価結果から要約しています。' : 'The AI answer was unavailable, so this summary comes from the evaluation.')
+      if (!written && live()) setAiNote(ja ? 'すみません、AIの回答を確認できなかったため、評価結果から要約しています。' : 'Sorry, I couldn\'t get the AI answer, so this summary comes from the evaluation.')
     }
     while (performance.now() - answerStart < 800) await wait(50)
     if (!live()) return
@@ -339,16 +346,18 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
   const activeAgents = new Set(phase === 'running' ? steps.filter(s => states[s.id] === 'active' && s.agent).map(s => s.agent) : [])
   const agentDone = (key: AgentKey) => steps.length > 0 && steps.filter(s => s.agent === key).every(s => states[s.id] === 'done')
   const current = steps.find(s => states[s.id] === 'active')
-  const status = phase === 'running' ? current?.running ?? (ja ? '準備しています…' : 'Getting ready…') : phase === 'done' ? (ja ? '完了' : 'Done') : phase === 'error' ? (ja ? '調査を完了できませんでした' : 'Research could not finish') : ''
+  const status = phase === 'running' ? current?.running ?? (ja ? '準備しています…' : 'Getting ready…') : phase === 'done' ? (ja ? '完了' : 'Done') : phase === 'error' ? (ja ? 'すみません、調査を完了できませんでした' : 'Sorry, the research could not finish') : ''
   const placeName = request?.siteKind === 'ocean' ? (ja ? '北九州市 響灘の沖合' : 'the Hibikinada sea area off Kitakyushu') : region ? t(region.name) : ''
   const fallbackAnswer = result && evaluation ? ruleAnswer(result, request!, lang) : ''
 
-  return <div className={`agent-home agent-${phase}`} data-testid="agent-home">
+  const toggleTheme = () => setTheme(previous => { const next = previous === 'dark' ? 'light' : 'dark'; try { localStorage.setItem(THEME_KEY, next) } catch { /* per-viewer convenience only */ } return next })
+  return <div className={`agent-home agent-${phase} theme-${theme}`} data-testid="agent-home">
     <SiteBackdrop quiet={phase !== 'idle'} />
     <header className="agent-top">
       <a className="agent-brand" href={import.meta.env.BASE_URL}><PikaAvatar />PikaSite</a>
       <div className="agent-top-actions">
         {phase !== 'idle' && <button className="agent-ghost" onClick={reset}>{ja ? '＋ 新しい調査' : '+ New search'}</button>}
+        <button className="agent-ghost" data-testid="agent-theme" aria-pressed={theme === 'dark'} onClick={toggleTheme}>{theme === 'dark' ? (ja ? 'ライト' : 'Light') : (ja ? 'ダーク' : 'Dark')}</button>
         <button className="agent-ghost" onClick={onLang}>{ja ? 'English' : '日本語'}</button>
       </div>
     </header>
@@ -384,7 +393,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
         </div>
 
         {phase === 'error' && error && <div role="alert">
-          <p className="agent-say">{ja ? '評価を完了できませんでした。地図ツールで再試行してください。' : 'The evaluation could not finish. Try again in the map tool.'}</p>
+          <p className="agent-say">{ja ? 'すみません、評価を完了できませんでした。地図ツールで再試行してください。' : 'Sorry, I couldn\'t finish the evaluation. Try again in the map tool.'}</p>
           <button className="agent-ghost" data-testid="agent-skip" onClick={onSkip}>{ja ? '地図ツールへ' : 'Map tool'} →</button>
         </div>}
         {phase === 'done' && result && evaluation && request && <>
@@ -401,7 +410,7 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
             const finding = findings[index]
             return <li key={index} data-testid={`agent-finding-${index}`}>
               <div className="agent-finding-head"><strong>{item.title}</strong>{written && <span className={`agent-status-chip ${written.status}`}>{t(STATUS_LABEL[written.status])}</span>}<span className="agent-finding-meta">{metas[`item-${index}`]}</span></div>
-              <p>{written?.result ?? finding?.summary ?? item.why}</p>
+              <p>{written?.result ?? finding?.summary ?? (plan && finding === null ? (ja ? `すみません、ウェブ上の公式情報では確認できませんでした。${item.why}` : `Sorry, I couldn't confirm this from official sources online. ${item.why}`) : item.why)}</p>
               {finding && finding.sources.length > 0 && <ul className="agent-sources">{finding.sources.slice(0, 3).map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a></li>)}</ul>}
             </li>
           })}</ol>
@@ -463,6 +472,11 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
 
 /** The answer without AI: what PikaSite's evaluation established for the request, in a few sentences. */
 function ruleAnswer(outcome: Outcome, request: Request, lang: Lang): string {
+  const unknown = outcome.evaluation.categories.filter(c => c.verdict === 'unknown').map(c => (outcome.evaluation.ocean ? OCEAN_CATEGORY_LABELS[c.id] : CATEGORY_NAMES[c.id] ?? text(c.id, c.id))[lang])
+  const sorry = unknown.length ? (lang === 'ja' ? `\nすみません、${unknown.join('・')}は公開データでは確認できませんでした。` : `\nSorry, I couldn't confirm ${unknown.join(', ')} from public data.`) : ''
+  return baseAnswer(outcome, request, lang) + sorry
+}
+function baseAnswer(outcome: Outcome, request: Request, lang: Lang): string {
   const { evaluation, sample } = outcome
   const verdict = (id: string) => VERDICT[evaluation.categories.find(c => c.id === id)?.verdict ?? 'unknown'][lang]
   const score = Math.round(evaluation.score)

@@ -190,3 +190,15 @@
 /* Same dark-card ink as the run card, site card and inquiries (light page theme) */
 .agent-answer, .agent-findings > li { --a-ink: #f5f2eb; --a-mute: #bdb6aa; --a-faint: #b2aa9c; --a-line: #49453e; color: var(--a-ink); background: #252423; }
 .agent-answer .agent-aside { color: var(--a-faint) }
+
+/* Dark theme, chosen with the header switch (two classes, so it wins over the light surface above) */
+.agent-home.theme-dark { --a-bg: #0f0f10; --a-ink: #ecebe6; --a-mute: #a8a297; --a-faint: #8e887d; --a-line: #2f2d2a; background: var(--a-bg); scrollbar-color: #4a463f #0f0f10; color-scheme: dark; }
+.agent-home.theme-dark .site-atmosphere { background: radial-gradient(ellipse at 50% 24%, #1c1b19, transparent 70%), linear-gradient(180deg, #0f0f10, #131312); }
+.agent-home.theme-dark .site-horizon { background: radial-gradient(ellipse at 50% 100%, #bba77e10, transparent 66%); }
+.agent-home.theme-dark .agent-ghost:hover { background: #ffffff10; }
+.agent-home.theme-dark .agent-bubble { background: #1d1d1f; border-color: #2f2d2a; color: var(--a-ink); }
+.agent-home.theme-dark .agent-count { background: #26251f; color: var(--a-ink); }
+.agent-home.theme-dark .agent-follow :is(button, a):hover { background: #1c1c1e; color: #fff; }
+.agent-home.theme-dark :is(.agent-run, .agent-site, .agent-outreach > li, .agent-answer, .agent-findings > li) { background: #18181a; border-color: #2f2d2a; }
+.agent-home.theme-dark .agent-composer { box-shadow: inset 0 1px 0 #ffffff14, 0 18px 42px -20px #000; }
+.agent-home.theme-dark ::selection { background: #6b5a2c; color: #fff; }
