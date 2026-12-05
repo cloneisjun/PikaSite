@@ -2,6 +2,11 @@ import { expect, test, type Page } from '@playwright/test'
 import type { VoiceRequest } from '../src/engine/voiceCalls'
 import type { MunicipalData } from '../src/types'
 
+test.beforeEach(async ({ page }) => {
+  // Never depend on or create sessions against the deployed voice provider.
+  await page.route('https://pikasite-voice.fly.dev/**', route => route.fulfill({ json: { ok: false }, headers: { 'Access-Control-Allow-Origin': '*' } }))
+})
+
 async function openInquiries(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem('sitecheck:external-services:v1', 'false')
@@ -171,7 +176,7 @@ test('confirmed demo call polls a live transcript and saves tagged inquiry answe
   await expect(fire.getByTestId('inquiry-update')).toContainText('1 未確認')
 })
 
-test('sourced phone handoff requires consent; packets print to one A4 page and manual tags reach the report', async ({ page }) => {
+test('unavailable voice never dials the office; packets print to one A4 page and manual tags reach the report', async ({ page }) => {
   await page.route('http://localhost:8787/health', route => route.fulfill({ status: 503, headers: { 'Access-Control-Allow-Origin': '*' } }))
   await page.addInitScript(() => document.addEventListener('click', event => {
     const anchor = event.target instanceof Element ? event.target.closest('a[href^="tel:"]') : null
@@ -202,12 +207,12 @@ test('sourced phone handoff requires consent; packets print to one A4 page and m
   expect(await page.evaluate(() => sessionStorage.getItem('observed-handoff'))).toBeNull()
   await expect(fire.getByTestId('inquiry-status-fire')).toHaveValue('not-asked')
   await call.click()
-  const handoff = confirmation.getByRole('link', { name: 'Open phone app' })
-  await expect(handoff).toHaveAttribute('href', 'tel:0476-46-9974')
-  await handoff.click()
-  expect(await page.evaluate(() => sessionStorage.getItem('observed-handoff'))).toBe('tel:0476-46-9974')
-  await expect(fire.getByTestId('inquiry-status-fire')).toHaveValue('asked')
-  await expect(fire).toContainText('Record the office’s answer below')
+  await expect(confirmation).toContainText('This demo never dials the real office.')
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0)
+  await expect(confirmation.getByRole('link', { name: 'Open phone app' })).toHaveCount(0)
+  expect(await page.evaluate(() => sessionStorage.getItem('observed-handoff'))).toBeNull()
+  await expect(fire.getByTestId('inquiry-status-fire')).toHaveValue('not-asked')
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()
 
   const completed = 'Practitioner demo entry: ask about review of the battery grouping.'
   await fire.getByTestId('inquiry-answer-fire').fill(completed)

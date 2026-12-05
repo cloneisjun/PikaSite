@@ -8,9 +8,10 @@ The owner asked to test and fix the most important user stories one at a time af
 
 1. **Enter a requirement and reach the matching parcel.** The documented development command must render the first screen. A 5 MW container request in Hokkaido runs the bundled screening engine, animates the agents and hands the same region, capacity and facility type to the map. The optional interpretation API still supplies region and capacity when available.
 2. **Save and resume the candidate.** After opening a parcel from the agent, save it, refresh and reopen it from Sites. Keep its facility type and target. Switching back to Agent must also survive refresh. Preserve the hosting base path and unrelated URL parameters.
-3. **Record an inquiry and see the result.** Test confirmation/cancel, transcript polling, changed and unanswered questions, storage failure/retry, map updates/replay, and recovery after refresh. Test manual answers and report/packet output. All call and email transports in automation are intercepted fixtures; do not contact real institutions.
+3. **Record an inquiry and see the result.** Test confirmation/cancel, transcript polling, changed and unanswered questions, storage failure/retry, map updates/replay, and recovery after refresh. Test manual answers and report/packet output. If the voice service is unavailable, keep the script and packet accessible without a real-office dial link or changing inquiry status. All call and email transports in automation are intercepted fixtures; do not contact real institutions.
 4. **Edit and retain a layout.** A valid drag/swap changes the layout; removal changes capacity. Invalid drags leave geometry intact and show a visible reason. Save/report/reload/reset must agree.
-5. **Retain the team's other working paths.** Verify map search/drawing, research retry and missing-connection behavior, desktop language switching, and ocean depth/pressure/3D view/save/reload.
+5. **Retain the team's other working paths.** Verify map search/drawing, research retry and missing-connection behavior, desktop language switching, and ocean depth/pressure/3D view/save/reload. Include the latest per-question research plan → cited research → answer flow and its offline sea-area fallback.
+6. **Make the updated entry discoverable.** The bare published and local URLs open the composer without an `iteration` parameter. Both READMEs distinguish the default home from intentional map/research deep links.
 
 ## Reproduced defects
 

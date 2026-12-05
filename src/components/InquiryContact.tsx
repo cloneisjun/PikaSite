@@ -88,7 +88,7 @@ export function InquiryContact({ item, record, voiceService, request, script, pa
             </label>}
           </> : <p className="notice info">{email
             ? text('お使いのメールアプリで資料本文入りの下書きを開きます。PikaSiteは送信しません。PDFが必要なら資料を印刷・保存して手動で添付してください。', 'This opens an unsent draft with the packet text in your mail app. PikaSite sends nothing. If a PDF is needed, print or save the packet and attach it manually.')[lang]
-            : text('お使いの電話アプリを開きます。照会後は回答を記録してください。', 'This opens your phone app. Record the answer after contacting the office.')[lang]}</p>}
+            : text('音声サービスに接続できません。デモでは実際の窓口に発信しません。台本と資料は引き続き確認できます。', 'The voice service is unavailable. This demo never dials the real office. You can still review the script and packet.')[lang]}</p>}
           <details><summary>{email ? text('メール全文', 'Full email')[lang] : text('電話台本', 'Phone script')[lang]}</summary>
           <pre className="inquiry-readable-text">{email ? `${text('件名：', 'Subject: ')[lang]}${email.subject}\n\n${email.body}` : script}</pre></details>
           <details className="inquiry-contact-packet">

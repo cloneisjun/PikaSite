@@ -33,7 +33,7 @@ const commands = [
   ['unit', 'npm', ['test']],
   ['agent', 'npm', ['run', 'test:agent']],
   ['build', 'npm', ['run', 'build']],
-  ['browser', 'npm', ['run', 'test:e2e', '--', 'tests/dev-server.spec.ts', 'tests/agent.spec.ts', 'tests/map-first.spec.ts', 'tests/conversation.spec.ts', 'tests/inquiry-workflow.spec.ts', 'tests/ocean.spec.ts', 'tests/round6.spec.ts', 'tests/round7.spec.ts']],
+  ['browser', 'npm', ['run', 'test:e2e', '--', 'tests/dev-server.spec.ts', 'tests/agent.spec.ts', 'tests/agent-research.spec.ts', 'tests/map-first.spec.ts', 'tests/conversation.spec.ts', 'tests/inquiry-workflow.spec.ts', 'tests/ocean.spec.ts', 'tests/round6.spec.ts', 'tests/round7.spec.ts']],
 ]
 for (const [name, command, args] of commands) {
   const step = { name, command: [command, ...args], startedAt: new Date().toISOString(), status: 'running', log: `${name}.log` }

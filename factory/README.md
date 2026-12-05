@@ -30,7 +30,7 @@ The check stops on the first failing stage. It records the request hash, commit,
 | QA | `npm run factory:check`: unit and local agent suites, TypeScript/build budgets, composer/map/inquiry browser acceptance | Scoped to the named current suite; older always-visible-sidebar tests need migration |
 | Review | Evidence manifest, screenshots and PR template | Team review and merge are manual |
 | GitHub CI | `.github/workflows/factory.yml` runs the same check on feature pushes/PRs | Inspect each run and its uploaded evidence; passing checks are not human approval |
-| Deployment | Existing app hosting remains separate | No automatic deployment configured |
+| Deployment | `.github/workflows/deploy-pages.yml` publishes pushes to `main` to GitHub Pages | Verify the deployment result and published page separately from QA |
 
 ## Continue with an agent
 

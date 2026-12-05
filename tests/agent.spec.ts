@@ -8,7 +8,7 @@ test('agent first screen runs a Hokkaido request and hands off to the map', asyn
   if (await english.count()) await english.click()
   await page.getByTestId('agent-prompt').fill('I would like to make a 5 million W data center in Hokkaido')
   await page.getByTestId('agent-prompt').press('Enter')
-  await expect(page.getByText('5 MW · Ishikari / Hokkaido')).toBeVisible()
+  await expect(page.locator('.agent-say')).toContainText('5 MW in Ishikari / Hokkaido')
   await expect(page.getByTestId('agent-open-site')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByTestId('agent-ask-power')).toContainText('MVA')
   await expect(page.getByTestId('agent-ask-zoning')).toContainText('Who')
@@ -69,6 +69,7 @@ test('a container prompt reaches the map with the requested facility and capacit
 test('the team interpretation API supplies region and target to the real screening engine', async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('sitecheck:language:v1', 'en'); localStorage.setItem('sitecheck:external-services:v1', 'false') })
   await page.route('**/api/agent/status', route => route.fulfill({ json: { version: 1, enabled: true, model: 'gpt-6.2-astra', reason: null } }))
+  await page.route('**/api/agent/research/plan', route => route.fulfill({ status: 503, json: { error: 'Research unavailable in interpreter fallback fixture' } }))
   await page.route('**/api/agent/interpret', route => route.fulfill({ json: { version: 1, model: 'gpt-6.2-astra', replyLang: 'ko', commands: [{ type: 'screen', region: 'osaka', mw: 12 }] } }))
   await page.goto('/')
   await page.getByTestId('agent-prompt').fill('오사카에 12메가와트 데이터센터')
