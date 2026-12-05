@@ -1,10 +1,32 @@
-# PikaSite
+<h1 align="center">PikaSite</h1>
 
-![Pikachu overlooks an illustrated data center campus in rural Japan, with the candidate parcel outlined in amber.](docs/images/pikasite-banner.webp)
+<p align="center">
+  <a href="https://cloneisjun.github.io/PikaSite/">
+    <img src="docs/images/try-pikasite-button.png" alt="Try PikaSite" width="184" height="52" />
+  </a>
+</p>
 
-**Pick a site. See if it can fit a data center.**
+<p align="center">
+  <img src="docs/images/pikasite-banner.webp" alt="Pikachu overlooks an illustrated data center campus in rural Japan, with the candidate parcel outlined in amber." width="100%" />
+</p>
 
-PikaSite is a map-based screening tool for Japan. Select or draw a candidate parcel to check flood risk, terrain, zoning and nearby power infrastructure. See a 3D campus concept, estimate how much IT capacity could fit, and compare sites. Take a two-page feasibility report into your next conversation with the utility or municipality.
+<h2 align="center">Pick a site. See if it can fit a data center.</h2>
+
+<p align="center">
+  <strong>Map-based data center site screening for Japan.</strong>
+</p>
+
+<p align="center">
+  Select or draw a parcel. Check flood risk, terrain, zoning and nearby power infrastructure.<br />
+  Explore a 3D campus concept, estimate IT capacity and compare sites.<br />
+  Take a two-page feasibility report into your next conversation with the utility or municipality.
+</p>
+
+<p align="center">
+  <a href="#run">Get started</a> &middot;
+  <a href="#use">Features</a> &middot;
+  <a href="#90-second-demo">90-second demo</a>
+</p>
 
 ## Run
 

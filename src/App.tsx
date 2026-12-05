@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { area, centroid } from '@turf/turf'
 import type { Position } from 'geojson'
 import { DEFAULTS, HAZARD_CATALOG } from './config'
-import { collectEvidence, loadPower, REGIONS, samplePolygon, searchAddress, setExternalServices, SAMPLES } from './data'
+import { bundledDataUrl, collectEvidence, loadPower, REGIONS, samplePolygon, searchAddress, setExternalServices, SAMPLES } from './data'
 import { jstDate } from './format'
 import { evaluate, intersectZoning } from './engine/evaluate'
 import { editLayout, validateLayout, type LayoutAction } from './engine/layout'
@@ -287,10 +287,10 @@ export default function App() {
     } finally { setCapturing(false) }
   }
   const dataLinks = [
-    { href: '/data/power-manifest.json', label: 'ledgerPower' },
-    { href: '/data/tile-manifest.json', label: 'ledgerTiles' },
-    { href: '/data/zoning-manifest.json', label: 'ledgerZoning' },
-    { href: '/data/flood-legend.png', label: 'ledgerLegend' },
+    { href: bundledDataUrl('power-manifest.json'), label: 'ledgerPower' },
+    { href: bundledDataUrl('tile-manifest.json'), label: 'ledgerTiles' },
+    { href: bundledDataUrl('zoning-manifest.json'), label: 'ledgerZoning' },
+    { href: bundledDataUrl('flood-legend.png'), label: 'ledgerLegend' },
     { href: HAZARD_CATALOG, label: 'ledgerCatalog' },
   ] satisfies { href: string; label: UiKey }[]
   return <main className="app-shell">

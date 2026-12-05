@@ -58,7 +58,6 @@ export default defineConfig({
   preview: { headers: securityHeaders },
   server: { headers: securityHeaders },
   build: {
-    // Keep the existing bundle budgets with a smaller production output.
     minify: 'terser',
     rollupOptions: {
       output: { manualChunks: { maplibre: ['maplibre-gl'] } },
