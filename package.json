@@ -6,6 +6,8 @@
   "scripts": {
     "prebuild": "node scripts/prepare-data.mjs",
     "dev": "vite --host 127.0.0.1",
+    "start": "node --env-file-if-exists=.env.local server/index.mjs",
+    "test:agent": "node --test server/*.test.mjs",
     "build": "tsc -b && vite build",
     "build:pages": "node scripts/prepare-data.mjs && tsc -b && vite build --base=/PikaSite/",
     "preview": "vite preview --host 127.0.0.1",

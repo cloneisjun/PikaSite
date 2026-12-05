@@ -15,6 +15,7 @@ import type { Assumptions, Discipline, Evidence, InquiryRecord, LayoutInput, Pow
 import { text } from './types'
 import { FLOOD_LEGEND } from './engine/raster'
 import type { DrawMode, Layers, MapHandle } from './components/MapView'
+import { PikaAvatar } from './components/PikaAvatar'
 import { EvaluationPanel } from './components/EvaluationPanel'
 import { CoordinateField, Icon, Modal, RecoveryBoundary } from './components/ui'
 const LayoutEditor = lazy(() => import('./components/LayoutEditor').then(module => ({ default: module.LayoutEditor })))
@@ -38,7 +39,8 @@ export default function App() {
   const [parcelToolsOpen, setParcelToolsOpen] = useState(false)
   const parcelToolsToggle = useRef<HTMLButtonElement>(null)
   const [site, setSite] = useState<Site | null>(null)
-  const [view, setView] = useState('japan')
+  const [initialFocus] = useState(() => { const raw = new URLSearchParams(location.search).get('focus')?.split(',').map(Number); return raw?.length === 2 && raw.every(Number.isFinite) && Math.abs(raw[0]) <= 180 && Math.abs(raw[1]) <= 85 ? raw as [number, number] : undefined })
+  const [view, setView] = useState(initialFocus ? 'research' : 'japan')
   const [layout, setLayout] = useState<LayoutInput>({ option: 'A', rotation: 0, edited: false })
   const [editingLayout, setEditingLayout] = useState(false)
   const [layoutReason, setLayoutReason] = useState<Text | null>(null)
@@ -336,7 +338,7 @@ export default function App() {
     { href: HAZARD_CATALOG, label: 'ledgerCatalog' },
   ] satisfies { href: string; label: UiKey }[]
   return <main className="app-shell">
-    <header className="app-header"><a className="brand" href="#" onClick={event => event.preventDefault()} aria-label="PikaSite"><span className="brand-symbol"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13Z" stroke="currentColor" strokeWidth="1.5" /><path d="m9 12 7-4 7 4v8l-7 4-7-4Z" fill="currentColor" opacity=".8" /><path d="m10 16 4 4 8-8" stroke="var(--header)" strokeWidth="2" /></svg></span><strong>PikaSite<span> /</span></strong></a><nav className="workspace-nav" aria-label={tr('workspace', lang)}><button data-testid="open-sites" aria-expanded={drawerOpen && leftTab === 'sites'} onClick={() => { setLeftTab('sites'); setParcelToolsOpen(false); setDrawerOpen(true) }}><Icon name="pin" size={17} />{tr('sites', lang)}</button><button data-testid="open-layers" aria-expanded={drawerOpen && leftTab === 'layers'} onClick={() => { setLeftTab('layers'); setParcelToolsOpen(false); setDrawerOpen(true) }}><Icon name="layers" size={17} />{tr('layers', lang)}</button></nav><div className="header-actions"><button className="language-toggle" aria-label={lang === 'ja' ? 'Switch to English' : '日本語に切り替え'} onClick={() => {
+    <header className="app-header"><a className="brand" href="/" aria-label="PikaSite"><PikaAvatar /><strong>PikaSite</strong></a><nav className="workspace-nav" aria-label={tr('workspace', lang)}><button data-testid="open-sites" aria-expanded={drawerOpen && leftTab === 'sites'} onClick={() => { setLeftTab('sites'); setParcelToolsOpen(false); setDrawerOpen(true) }}><Icon name="pin" size={17} />{tr('sites', lang)}</button><button data-testid="open-layers" aria-expanded={drawerOpen && leftTab === 'layers'} onClick={() => { setLeftTab('layers'); setParcelToolsOpen(false); setDrawerOpen(true) }}><Icon name="layers" size={17} />{tr('layers', lang)}</button></nav><div className="header-actions"><a className="back-to-pika" href="/">{lang === 'ja' ? 'Pikaと話す' : 'Talk to Pika'}</a><button className="language-toggle" aria-label={lang === 'ja' ? 'Switch to English' : '日本語に切り替え'} onClick={() => {
       const next = lang === 'ja' ? 'en' : 'ja'
       setLang(next)
       try { writeLanguage(next) } catch { setNotice('languageSaveFailed') }
@@ -348,8 +350,7 @@ export default function App() {
         <div className="tabs sidebar-tabs"><button className={leftTab === 'sites' ? 'active' : ''} onClick={() => setLeftTab('sites')}><Icon name="pin" size={15} />{tr('sites', lang)}</button><button className={leftTab === 'layers' ? 'active' : ''} onClick={() => setLeftTab('layers')}><Icon name="layers" size={15} />{tr('layers', lang)}</button></div>
         <div className="sidebar-scroll">
           {leftTab === 'sites' ? <>
-            <div className="section-label"><h3>{tr('samples', lang)}</h3><span className="mono tiny">{String(SAMPLES.length).padStart(2, '0')}</span></div><p className="sidebar-hint">{tr('sampleHint', lang)}</p>
-            <p className="sidebar-hint">{tr('regionHint', lang)}</p>
+            <div className="section-label"><h3>{tr('samples', lang)}</h3><span className="mono tiny">{String(SAMPLES.length).padStart(2, '0')}</span></div><details className="sample-guide"><summary>{lang === 'ja' ? 'サンプルについて' : 'About these samples'}</summary><p>{tr('sampleHint', lang)}</p><p>{tr('regionHint', lang)}</p></details>
             <div className="sample-list">{REGIONS.map(region => <section className="region-group" key={region.id}><button className="region-list-heading" data-testid={`region-list-${region.id}`} onClick={() => chooseRegion(region.id)}>{region.name[lang]}<span>{SAMPLES.filter(s => s.region === region.id).length}</span></button>{SAMPLES.filter(s => s.region === region.id).map(sample => <button className={`sample-card ${site?.id === sample.id ? 'selected' : ''}`} key={sample.id} aria-label={sample[lang]} data-testid={`sample-${sample.id}`} onClick={() => chooseSample(sample)}><span><strong>{lang === 'ja' ? sample.ja.replace(/のサンプル区画$/, '') : sample.en}</strong><small>{tr('sampleCaption', lang)} · {lang === 'ja' ? sample.locationJa : sample.locationEn}</small></span><Icon name="chevron" size={13} /></button>)}</section>)}</div>
             <p className="sample-disclaimer"><Icon name="info" size={13} />{tr('illustrative', lang)}</p>
             <div className="section-label saved-heading"><h3>{tr('saved', lang)}</h3><span className="mono tiny">{saved.length}</span></div>
@@ -378,7 +379,7 @@ export default function App() {
         {addresses.length > 0 && <div className="address-results">{addresses.map((address, i) => <button key={i} onClick={() => { map.current?.flyTo(address.geometry.coordinates); setAddresses([]); setVertices([]); setParcelToolsOpen(false); setMode('rectangle') }}><Icon name="pin" size={14} />{address.properties.title}</button>)}</div>}
         </div>
         <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
-        <MapView ref={map} view={view} onRegion={chooseRegion} onJapan={japan} onSample={chooseSample} editingLayout={editingLayout} onMoveModule={(id, to, preview) => layoutAction({ type: 'move', id, to, snapToGrid: true }, preview)} terrain={evidence?.terrain} site={site} vertices={vertices} mode={mode} power={power} evaluation={result} lang={lang} layers={layers} basemap={basemap} discipline={discipline} setDiscipline={setDiscipline} assumptions={assumptions} flood={evidence?.hazards.flood} external={external} onAerial={() => setBasemap('seamlessphoto')} onClick={mapClick} onMoveVertex={editVertex} onCancel={() => { setMode('none'); setVertices([]); setNotice(null) }} onError={key => setNotice(previous => previous === key ? previous : key)} />
+        <MapView initialFocus={initialFocus} ref={map} view={view} onRegion={chooseRegion} onJapan={japan} onSample={chooseSample} editingLayout={editingLayout} onMoveModule={(id, to, preview) => layoutAction({ type: 'move', id, to, snapToGrid: true }, preview)} terrain={evidence?.terrain} site={site} vertices={vertices} mode={mode} power={power} evaluation={result} lang={lang} layers={layers} basemap={basemap} discipline={discipline} setDiscipline={setDiscipline} assumptions={assumptions} flood={evidence?.hazards.flood} external={external} onAerial={() => setBasemap('seamlessphoto')} onClick={mapClick} onMoveVertex={editVertex} onCancel={() => { setMode('none'); setVertices([]); setNotice(null) }} onError={key => setNotice(previous => previous === key ? previous : key)} />
         </Suspense>
         <div className="parcel-tools" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setParcelToolsOpen(false) }}>
           <button ref={parcelToolsToggle} className={`map-tool parcel-tools-toggle ${mode !== 'none' ? 'active' : ''}`} aria-expanded={parcelToolsOpen} aria-controls="parcel-tools-options" onClick={() => setParcelToolsOpen(open => !open)}><Icon name="draw" size={17} />{tr(mode === 'block' ? 'pickBlock' : mode === 'polygon' ? 'draw' : mode === 'rectangle' ? 'rectangle' : mode === 'edit' ? 'edit' : 'parcelTools', lang)}<Icon name="chevron" size={14} /></button>

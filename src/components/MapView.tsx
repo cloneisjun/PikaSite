@@ -16,6 +16,7 @@ export type DrawMode = 'none' | 'polygon' | 'rectangle' | 'edit' | 'block'
 export type Layers = { flood: boolean; surge: boolean; tsunami: boolean; landslide: boolean; lines: boolean; substations: boolean; dc: boolean }
 export type MapHandle = { capture: () => Promise<string | null>; center: () => Position; focus: (site?: Site) => void; flyTo: (location: Position) => void; retryTiles: () => void }
 type Props = {
+  initialFocus?: [number, number]
   view: string; onRegion: (region: string) => void; onJapan: () => void; onSample: (sample: Sample) => void
   editingLayout: boolean; onMoveModule: (id: string, to: Position, preview: boolean) => void; terrain?: TerrainStats
   site: Site | null; vertices: Position[]; mode: DrawMode; power: PowerData | null; evaluation: Evaluation | null
@@ -244,6 +245,9 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
   const captureCache = useRef<{ key: string; image: Promise<string | null> } | null>(null)
   const attribution = useRef<maplibregl.AttributionControl | null>(null)
   const navigation = useRef<maplibregl.NavigationControl | null>(null)
+  useEffect(() => {
+    if (ready && props.initialFocus) mapRef.current?.jumpTo({ center: props.initialFocus, zoom: 12, pitch: 0 })
+  }, [ready, props.initialFocus])
   useImperativeHandle(ref, () => ({
     capture: () => {
       if (!mapRef.current) return Promise.resolve(null)

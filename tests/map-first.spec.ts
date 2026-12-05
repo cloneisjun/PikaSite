@@ -6,8 +6,8 @@ async function start(page: Page) {
     localStorage.setItem('sitecheck:external-services:v1', 'false')
     localStorage.setItem('sitecheck:language:v1', 'en')
   })
-  await page.goto('/')
-  if (await page.locator('html').getAttribute('lang') !== 'en') await page.getByRole('button', { name: 'Switch to English' }).click()
+  await page.goto('/?workspace=map')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
   await expect(page.getByTestId('map')).toHaveAttribute('data-basemap-loaded', 'true')
 }

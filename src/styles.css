@@ -598,9 +598,9 @@ select { padding: 9px 28px 9px 9px; border: 1px solid #d1ddd6; border-radius: 4p
 .workspace-nav button:hover, .workspace-nav button[aria-expanded="true"] { background: #443b27 }
 .language-toggle { min-height: 44px; font-size: 13px }
 .map-search { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); width: min(580px, calc(100% - 40px)); z-index: 5 }
-.map-search .address-search { margin: 0; min-height: 62px; padding: 7px 8px 7px 18px; gap: 13px; border: 1px solid #c5d2cf; border-radius: 10px; box-shadow: 0 5px 22px #173b3620 }
-.map-search input { font-size: 17px; padding: 10px 0 }
-.search-submit { padding: 12px 20px; min-height: 44px; background: var(--gold); color: var(--header); border-radius: 6px; font-size: 14px; font-weight: 600 }
+.map-search .address-search { margin: 0; height: 62px; padding: 8px 8px 8px 18px; gap: 13px; border: 1px solid #c5d2cf; border-radius: 10px; box-shadow: 0 5px 22px #173b3620 }
+.map-search input { font-size: 17px; height: 44px; line-height: 24px; padding: 10px 0 }
+.search-submit { flex: 0 0 auto; white-space: nowrap; line-height: 20px; height: 44px; padding: 12px 20px; min-height: 44px; background: var(--gold); color: var(--header); border-radius: 6px; font-size: 14px; font-weight: 600 }
 .search-submit:hover:not(:disabled) { background: var(--gold-hover) }
 .map-search .search-message { margin: 8px 0 0; padding: 12px 16px; background: white; border: 1px solid var(--line); border-radius: 7px; font-size: 14px }
 .map-search .address-results { margin: 8px 0 0; max-height: 280px; border-radius: 8px; box-shadow: 0 6px 24px #173b3620 }
@@ -636,7 +636,7 @@ select { padding: 9px 28px 9px 9px; border: 1px solid #d1ddd6; border-radius: 4p
   .language-toggle { padding-left: 10px; gap: 4px; font-size: 12px }
   .language-toggle svg { display: none }
   .map-search { top: 16px; width: calc(100% - 24px) }
-  .map-search .address-search { min-height: 56px; padding-left: 12px; gap: 8px }
+  .map-search .address-search { height: 62px; padding-left: 12px; gap: 8px }
   .map-search input { font-size: 16px }
   .search-submit { padding: 10px 13px }
   .japan-control { left: 12px; top: 92px }
@@ -781,3 +781,22 @@ select { padding: 9px 28px 9px 9px; border: 1px solid #d1ddd6; border-radius: 4p
   .stakeholder-packet h2 { font-size: 17pt; }
   .packet-layout svg { height: 53mm; }
 }
+/* Shared workspace chrome: quiet surfaces, stable controls and readable details. */
+.app-header { background: #fbfaf7; color: var(--ink); border-bottom: 1px solid var(--line); }
+.app-header :focus-visible { outline-color: var(--gold-edge); }
+.brand { color: var(--ink); }.brand .pika-small { width: 36px; height: 36px; }
+.workspace-nav button, .language-toggle, .language-separator { color: var(--muted); }
+.workspace-nav button:hover, .workspace-nav button[aria-expanded="true"] { background: #eeece5; color: var(--ink); }
+.language-toggle { border-color: var(--line); }.language-toggle .active { color: var(--ink); }
+.back-to-pika { font-size: 13px; color: var(--muted); padding: 10px; min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
+.back-to-pika:hover { color: var(--ink); background: #eeece5; border-radius: 8px; }
+.sample-guide { margin: 0 7px 18px; font-size: 12px; color: var(--muted); line-height: 1.6; }.sample-guide summary { min-height: 36px; padding-block: 8px; cursor: pointer; }.sample-guide p { margin-top: 8px; }
+.panel-title h1 { font-size: 19px; line-height: 1.45; letter-spacing: -.02em; }
+.panel-title > .eyebrow { display: none; }.panel-title .location-line { margin-top: 8px; }
+.panel-tabs > button { min-height: 48px; flex: 1; font-size: 13px; }
+.inquiry-card { border-color: var(--line); border-radius: 10px; padding: 14px; font-size: 13px; }
+.inquiry-card summary { line-height: 1.5; min-height: 44px; align-items: center; }
+.inquiry-card input, .inquiry-card select, .facility-editor input, .facility-editor select { min-height: 40px; }
+.panel-actions .button { min-height: 44px; font-size: 13px; }
+.panel-scroll { scrollbar-color: #d4cdbf transparent; }
+@media (max-width: 760px) { .back-to-pika { display: none; }.brand .pika-small { width: 28px; height: 28px; } }

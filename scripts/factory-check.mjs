@@ -23,15 +23,16 @@ const report = {
   trackedDiffSha256: hash(execFileSync('git', ['diff', 'HEAD', '--binary'], { cwd: root })),
   untracked: untracked.map(path => ({ path, sha256: hash(readFileSync(path)) })),
   startedAt: new Date().toISOString(), status: 'running', steps: [],
-  scope: 'Unit suite, production build and map-first acceptance suite; no automatic code generation, merge or deployment in this command.',
+  scope: 'Unit and local agent suites, production build, map-first, conversation and inquiry acceptance suites; no automatic code generation, merge or deployment in this command.',
 }
 const save = () => writeFileSync(resolve(directory, 'result.json'), JSON.stringify(report, null, 2) + '\n')
 save()
 const commands = [
   ['diff', 'git', ['diff', '--check']],
   ['unit', 'npm', ['test']],
+  ['agent', 'npm', ['run', 'test:agent']],
   ['build', 'npm', ['run', 'build']],
-  ['browser', 'npm', ['run', 'test:e2e', '--', 'tests/map-first.spec.ts']],
+  ['browser', 'npm', ['run', 'test:e2e', '--', 'tests/map-first.spec.ts', 'tests/conversation.spec.ts', 'tests/inquiry-workflow.spec.ts']],
 ]
 for (const [name, command, args] of commands) {
   const step = { name, command: [command, ...args], startedAt: new Date().toISOString(), status: 'running', log: `${name}.log` }

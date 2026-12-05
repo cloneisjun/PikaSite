@@ -48,6 +48,28 @@ For GitHub Pages: `npm run build:pages` uses `/PikaSite/`; all runtime bundled-d
 
 ## Run
 
+### Conversation preview (feature-minchan)
+
+The default route starts with Pika's composer. The existing parcel workspace is at `/?workspace=map`.
+
+```sh
+npm ci
+npm run build
+PORT=5173 npm start
+```
+
+Open `http://127.0.0.1:5173/?iteration=impeccable`. **Connect AI** accepts an OpenAI API key in a password form. The key stays in the loopback-only server's memory and is not saved in browser storage or source. API use is billed to that account. Alternatively set `OPENAI_API_KEY` in the server environment or a gitignored `.env.local`; see `.env.example`. Never use a `VITE_` prefix for a secret.
+
+Country → location → budget → IT power → operating date is guided by real OpenAI Responses. Once location is known, a map appears beside the conversation. Three public-research tasks investigate power, planning and site risk. Research retains cited sources and unknowns; it is not an authority's confirmation. A missing key or failed request never produces a substitute AI answer. Conversation state is retained in this tab's session storage; **New conversation** clears it after confirmation. Saving parcel candidates uses the existing workspace storage separately.
+
+The server exposes no email-sending or phone-dialing endpoint. The existing local voice service and its explicit demo consent remain separate. Do not expose this local development server as a public multi-user service.
+
+Conversation API shape follows [structured Responses](https://developers.openai.com/api/docs/guides/structured-outputs) and [web search](https://developers.openai.com/api/docs/guides/tools-web-search). Live AI verification requires an actual API key; browser/server tests use labeled transport fixtures. The global overview uses [Natural Earth v5.1.2 country boundaries](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_110m_admin_0_countries.geojson) (public-domain data); detailed map coverage remains the bundled Japanese regions.
+
+Run the current acceptance suite with `npm run factory:check -- factory/requests/003-conversation-polish.md`. This includes server tests plus composer, map-first and inquiry journeys. Earlier round-specific suites retain historical layouts and are not the factory gate.
+
+### Map-only development
+
 Node.js 22.12+ (tested with Node 26).
 
 ```sh

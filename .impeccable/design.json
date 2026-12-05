@@ -1,0 +1,497 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T08:24:56.651008Z",
+  "title": "Design System: PikaSite",
+  "extensions": {
+    "colorMeta": {
+      "gold": {
+        "role": "primary",
+        "displayName": "Action Gold",
+        "tonalRamp": [
+          "oklch(0.15 0.0470 88.7)",
+          "oklch(0.26 0.0805 88.7)",
+          "oklch(0.37 0.1140 88.7)",
+          "oklch(0.49 0.1342 88.7)",
+          "oklch(0.61 0.1342 88.7)",
+          "oklch(0.73 0.1140 88.7)",
+          "oklch(0.85 0.0738 88.7)",
+          "oklch(0.95 0.0268 88.7)"
+        ]
+      },
+      "gold-hover": {
+        "role": "primary",
+        "displayName": "Hover Gold",
+        "tonalRamp": [
+          "oklch(0.15 0.0495 85.0)",
+          "oklch(0.26 0.0849 85.0)",
+          "oklch(0.37 0.1203 85.0)",
+          "oklch(0.49 0.1415 85.0)",
+          "oklch(0.61 0.1415 85.0)",
+          "oklch(0.73 0.1203 85.0)",
+          "oklch(0.85 0.0778 85.0)",
+          "oklch(0.95 0.0283 85.0)"
+        ]
+      },
+      "gold-edge": {
+        "role": "primary",
+        "displayName": "Gold Edge",
+        "tonalRamp": [
+          "oklch(0.15 0.0404 74.9)",
+          "oklch(0.26 0.0692 74.9)",
+          "oklch(0.37 0.0981 74.9)",
+          "oklch(0.49 0.1154 74.9)",
+          "oklch(0.61 0.1154 74.9)",
+          "oklch(0.73 0.0981 74.9)",
+          "oklch(0.85 0.0635 74.9)",
+          "oklch(0.95 0.0231 74.9)"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Amber Ink",
+        "tonalRamp": [
+          "oklch(0.15 0.0320 75.0)",
+          "oklch(0.26 0.0548 75.0)",
+          "oklch(0.37 0.0777 75.0)",
+          "oklch(0.49 0.0914 75.0)",
+          "oklch(0.61 0.0914 75.0)",
+          "oklch(0.73 0.0777 75.0)",
+          "oklch(0.85 0.0503 75.0)",
+          "oklch(0.95 0.0183 75.0)"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Deep Amber Ink",
+        "tonalRamp": [
+          "oklch(0.15 0.0255 75.8)",
+          "oklch(0.26 0.0437 75.8)",
+          "oklch(0.37 0.0619 75.8)",
+          "oklch(0.49 0.0728 75.8)",
+          "oklch(0.61 0.0728 75.8)",
+          "oklch(0.73 0.0619 75.8)",
+          "oklch(0.85 0.0400 75.8)",
+          "oklch(0.95 0.0146 75.8)"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Pale Gold",
+        "tonalRamp": [
+          "oklch(0.15 0.0170 91.8)",
+          "oklch(0.26 0.0291 91.8)",
+          "oklch(0.37 0.0412 91.8)",
+          "oklch(0.49 0.0485 91.8)",
+          "oklch(0.61 0.0485 91.8)",
+          "oklch(0.73 0.0412 91.8)",
+          "oklch(0.85 0.0267 91.8)",
+          "oklch(0.95 0.0097 91.8)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Charcoal Ink",
+        "tonalRamp": [
+          "oklch(0.15 0.0041 84.6)",
+          "oklch(0.26 0.0070 84.6)",
+          "oklch(0.37 0.0099 84.6)",
+          "oklch(0.49 0.0117 84.6)",
+          "oklch(0.61 0.0117 84.6)",
+          "oklch(0.73 0.0099 84.6)",
+          "oklch(0.85 0.0064 84.6)",
+          "oklch(0.95 0.0023 84.6)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Umber",
+        "tonalRamp": [
+          "oklch(0.15 0.0073 81.2)",
+          "oklch(0.26 0.0125 81.2)",
+          "oklch(0.37 0.0177 81.2)",
+          "oklch(0.49 0.0209 81.2)",
+          "oklch(0.61 0.0209 81.2)",
+          "oklch(0.73 0.0177 81.2)",
+          "oklch(0.85 0.0115 81.2)",
+          "oklch(0.95 0.0042 81.2)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Warm Divider",
+        "tonalRamp": [
+          "oklch(0.15 0.0071 84.6)",
+          "oklch(0.26 0.0121 84.6)",
+          "oklch(0.37 0.0172 84.6)",
+          "oklch(0.49 0.0202 84.6)",
+          "oklch(0.61 0.0202 84.6)",
+          "oklch(0.73 0.0172 84.6)",
+          "oklch(0.85 0.0111 84.6)",
+          "oklch(0.95 0.0040 84.6)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "tonalRamp": [
+          "oklch(0.15 0.0000 0.0)",
+          "oklch(0.26 0.0000 0.0)",
+          "oklch(0.37 0.0000 0.0)",
+          "oklch(0.49 0.0000 0.0)",
+          "oklch(0.61 0.0000 0.0)",
+          "oklch(0.73 0.0000 0.0)",
+          "oklch(0.85 0.0000 0.0)",
+          "oklch(0.95 0.0000 0.0)"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Soft Paper",
+        "tonalRamp": [
+          "oklch(0.15 0.0039 89.7)",
+          "oklch(0.26 0.0066 89.7)",
+          "oklch(0.37 0.0094 89.7)",
+          "oklch(0.49 0.0110 89.7)",
+          "oklch(0.61 0.0110 89.7)",
+          "oklch(0.73 0.0094 89.7)",
+          "oklch(0.85 0.0061 89.7)",
+          "oklch(0.95 0.0022 89.7)"
+        ]
+      },
+      "header": {
+        "role": "neutral",
+        "displayName": "Deep Charcoal",
+        "tonalRamp": [
+          "oklch(0.15 0.0028 84.6)",
+          "oklch(0.26 0.0048 84.6)",
+          "oklch(0.37 0.0068 84.6)",
+          "oklch(0.49 0.0080 84.6)",
+          "oklch(0.61 0.0080 84.6)",
+          "oklch(0.73 0.0068 84.6)",
+          "oklch(0.85 0.0044 84.6)",
+          "oklch(0.95 0.0016 84.6)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Neutral Ground",
+        "tonalRamp": [
+          "oklch(0.15 0.0019 106.5)",
+          "oklch(0.26 0.0032 106.5)",
+          "oklch(0.37 0.0045 106.5)",
+          "oklch(0.49 0.0053 106.5)",
+          "oklch(0.61 0.0053 106.5)",
+          "oklch(0.73 0.0045 106.5)",
+          "oklch(0.85 0.0029 106.5)",
+          "oklch(0.95 0.0011 106.5)"
+        ]
+      },
+      "quiet-fill": {
+        "role": "neutral",
+        "displayName": "Quiet Fill",
+        "tonalRamp": [
+          "oklch(0.15 0.0034 93.6)",
+          "oklch(0.26 0.0057 93.6)",
+          "oklch(0.37 0.0081 93.6)",
+          "oklch(0.49 0.0096 93.6)",
+          "oklch(0.61 0.0096 93.6)",
+          "oklch(0.73 0.0081 93.6)",
+          "oklch(0.85 0.0053 93.6)",
+          "oklch(0.95 0.0019 93.6)"
+        ]
+      },
+      "agent-yellow": {
+        "role": "primary",
+        "displayName": "Agent Yellow",
+        "tonalRamp": [
+          "oklch(0.15 0.0508 89.0)",
+          "oklch(0.26 0.0871 89.0)",
+          "oklch(0.37 0.1233 89.0)",
+          "oklch(0.49 0.1451 89.0)",
+          "oklch(0.61 0.1451 89.0)",
+          "oklch(0.73 0.1233 89.0)",
+          "oklch(0.85 0.0798 89.0)",
+          "oklch(0.95 0.0290 89.0)"
+        ]
+      },
+      "agent-black": {
+        "role": "neutral",
+        "displayName": "Agent Black",
+        "tonalRamp": [
+          "oklch(0.15 0.0043 78.1)",
+          "oklch(0.26 0.0074 78.1)",
+          "oklch(0.37 0.0105 78.1)",
+          "oklch(0.49 0.0123 78.1)",
+          "oklch(0.61 0.0123 78.1)",
+          "oklch(0.73 0.0105 78.1)",
+          "oklch(0.85 0.0068 78.1)",
+          "oklch(0.95 0.0025 78.1)"
+        ]
+      },
+      "agent-eyes": {
+        "role": "neutral",
+        "displayName": "Warm Eyes",
+        "tonalRamp": [
+          "oklch(0.15 0.0086 91.6)",
+          "oklch(0.26 0.0147 91.6)",
+          "oklch(0.37 0.0208 91.6)",
+          "oklch(0.49 0.0245 91.6)",
+          "oklch(0.61 0.0245 91.6)",
+          "oklch(0.73 0.0208 91.6)",
+          "oklch(0.85 0.0135 91.6)",
+          "oklch(0.95 0.0049 91.6)"
+        ]
+      },
+      "map-surface": {
+        "role": "neutral",
+        "displayName": "Warm Map Surface",
+        "tonalRamp": [
+          "oklch(0.15 0.0014 91.4)",
+          "oklch(0.26 0.0025 91.4)",
+          "oklch(0.37 0.0035 91.4)",
+          "oklch(0.49 0.0041 91.4)",
+          "oklch(0.61 0.0041 91.4)",
+          "oklch(0.73 0.0035 91.4)",
+          "oklch(0.85 0.0023 91.4)",
+          "oklch(0.95 0.0008 91.4)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Conversation Title",
+        "purpose": "Compact current-location heading."
+      },
+      "body": {
+        "displayName": "Conversation Body",
+        "purpose": "Assistant and user message text."
+      },
+      "label": {
+        "displayName": "Quiet Label",
+        "purpose": "Header navigation controls."
+      },
+      "support": {
+        "displayName": "Supporting Text",
+        "purpose": "Conversation subtitle and supporting details."
+      },
+      "field": {
+        "displayName": "Composer Text",
+        "purpose": "Fixed-line-height conversation input."
+      },
+      "button": {
+        "displayName": "Shared Button Base",
+        "purpose": "Inherited action base; context overrides remain in source."
+      },
+      "wordmark": {
+        "displayName": "PikaSite Wordmark",
+        "purpose": "Conversation header branding."
+      }
+    },
+    "shadows": [
+      {
+        "name": "composer",
+        "value": "0 10px 28px -16px #28251f38",
+        "purpose": "Soft elevation of the borderless white composer."
+      },
+      {
+        "name": "composer-focus",
+        "value": "0 12px 28px -16px #28251f40",
+        "purpose": "Composer elevation during focus."
+      },
+      {
+        "name": "map-overlay",
+        "value": "0 4px 18px #28251f15",
+        "purpose": "Map location label and parcel-workspace link."
+      },
+      {
+        "name": "map-control",
+        "value": "0 3px 12px #28251f15",
+        "purpose": "Floating map controls."
+      },
+      {
+        "name": "map-search",
+        "value": "0 5px 22px #173b3620",
+        "purpose": "Parcel search field."
+      },
+      {
+        "name": "agent-body",
+        "value": "inset -5px -7px 12px #a76f272b, 0 14px 18px -10px #4c3c2345",
+        "purpose": "Hero agent only."
+      },
+      {
+        "name": "agent-face",
+        "value": "inset 0 2px 4px #0007",
+        "purpose": "Inset hero face."
+      },
+      {
+        "name": "dialog",
+        "value": "0 20px 80px #102e3540",
+        "purpose": "Inherited shared modal elevation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "component-transition",
+        "value": ".15s",
+        "purpose": "Shared button background and composer shadow changes."
+      },
+      {
+        "name": "agent-blink",
+        "value": "1.6s ease-in-out infinite",
+        "purpose": "Hero eye blink while busy; disabled for reduced motion."
+      },
+      {
+        "name": "thinking-dots",
+        "value": "1s infinite",
+        "purpose": "Thinking dots with .15s and .3s delays; disabled for reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide-desktop-min-width",
+        "value": "1400px"
+      },
+      {
+        "name": "compact-desktop-max-width",
+        "value": "1000px"
+      },
+      {
+        "name": "parcel-map-container-max-width",
+        "value": "960px"
+      },
+      {
+        "name": "short-desktop-max-height",
+        "value": "740px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Existing shared primary action; dialogs override text to 14px and minimum height to 44px.",
+      "html": "<button class=\"ds-button-primary\">Research missing information</button>",
+      "css": ".ds-button-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;padding:12px 14px;border-radius:4px;font-size:11px;font-weight:550;line-height:1.4;min-height:40px;transition:background .15s;cursor:pointer;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;background:var(--gold);color:var(--header);border-color:var(--gold-edge)}.ds-button-primary:hover:not(:disabled){background:var(--gold-hover)}.ds-button-primary:focus-visible{outline:3px solid var(--gold-edge);outline-offset:3px;}.ds-button-primary:disabled{opacity:.48;cursor:not-allowed}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Existing secondary action for retry, cancel or disconnect.",
+      "html": "<button class=\"ds-button-secondary\">Retry unfinished research</button>",
+      "css": ".ds-button-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;padding:12px 14px;border-radius:4px;font-size:11px;font-weight:550;line-height:1.4;min-height:40px;transition:background .15s;cursor:pointer;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;background:var(--paper);color:var(--ink);border-color:var(--line)}.ds-button-secondary:hover:not(:disabled){background:var(--soft)}.ds-button-secondary:focus-visible{outline:3px solid var(--gold-edge);outline-offset:3px;}.ds-button-secondary:disabled{opacity:.48;cursor:not-allowed}"
+    },
+    {
+      "name": "Conversation Composer",
+      "kind": "input",
+      "refersTo": "composer",
+      "description": "Initial 52px textarea with a 40px toolbar; the conversation state uses a 48px textarea. Neutral focus and charcoal send.",
+      "html": "<div class=\"ds-composer\"><textarea aria-label=\"Which country are you considering?\" rows=\"2\" placeholder=\"Which country are you considering?\"></textarea><div class=\"ds-composer-toolbar\"><button type=\"button\" class=\"ds-composer-send\" aria-label=\"Send message\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 12h15m-5-5 5 5-5 5\"/></svg></button></div></div>",
+      "css": ".ds-composer{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;background:var(--paper);border:0;border-radius:24px;padding:18px 18px 14px;box-shadow:0 10px 28px -16px #28251f38;transition:box-shadow .15s;color:var(--ink)}.ds-composer:focus-within{outline:2px solid #a6a399;outline-offset:3px;box-shadow:0 12px 28px -16px #28251f40}.ds-composer textarea{display:block;width:100%;height:52px;min-height:52px;resize:none;overflow:auto;border:0;outline:none;background:none;color:var(--ink);font-size:16px;line-height:24px;padding:2px 0;caret-color:var(--accent-ink);scrollbar-width:thin;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-composer textarea::placeholder{color:#746e63}.ds-composer-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:16px;height:40px;margin-top:4px}.ds-composer-send{height:40px;width:40px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;flex-shrink:0;padding:0;cursor:pointer}.ds-composer-send>svg{transform:rotate(-90deg)}.ds-composer-send:hover:not(:disabled){background:#464238}.ds-composer-send:focus-visible{outline:3px solid var(--gold-edge);outline-offset:3px;}.ds-composer-send:disabled{opacity:1;background:#eeece7;color:#858074;cursor:default}@media(prefers-reduced-motion:reduce){.ds-composer{transition:none}}"
+    },
+    {
+      "name": "Quiet Navigation",
+      "kind": "nav",
+      "refersTo": "quiet-control",
+      "description": "Light header controls with text plus a subordinate SVG icon or status dot.",
+      "html": "<nav class=\"ds-quiet-nav\" aria-label=\"Workspace\"><a class=\"ds-quiet-control\" href=\"#map\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Z\"/><path d=\"M9 3v16M15 5v16\"/></svg><span>Map workspace</span></a><button class=\"ds-quiet-control\" type=\"button\"><span class=\"ds-connection-dot\"></span><span>Connect AI</span></button><button class=\"ds-quiet-control ds-language\" type=\"button\" aria-label=\"Switch language\">EN<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m8 5 7 7-7 7\"/></svg></button></nav>",
+      "css": ".ds-quiet-nav{display:flex;align-items:center;gap:12px;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-quiet-control{display:inline-flex;min-height:44px;align-items:center;justify-content:center;gap:8px;padding:8px 10px;border:0;background:none;border-radius:8px;font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap;line-height:20px;cursor:pointer;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-quiet-control:hover{background:#eeece5;color:var(--ink)}.ds-quiet-control:focus-visible{outline:3px solid var(--gold-edge);outline-offset:3px;}.ds-language{min-width:62px;padding-inline:8px}.ds-language svg{transform:rotate(90deg)}.ds-connection-dot{width:6px;height:6px;background:#857f73;border-radius:50%}.ds-connection-dot.ds-connected{background:#326f50}"
+    },
+    {
+      "name": "Connection Field",
+      "kind": "input",
+      "refersTo": "connection-field",
+      "description": "Existing 48px-high connection field; preview contains no key or connection action.",
+      "html": "<div class=\"ds-connection-field\"><label for=\"ds-openai-key\">OpenAI API key</label><input id=\"ds-openai-key\" type=\"password\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\"sk-…\"></div>",
+      "css": ".ds-connection-field{color:var(--ink);font-size:14px;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-connection-field label{display:block;font-size:13px;margin-bottom:8px;font-weight:550}.ds-connection-field input{display:block;width:100%;height:48px;padding:12px;border:1px solid #c9c1b1;border-radius:8px;background:#fff;margin-bottom:12px;color:var(--ink);font-size:14px;caret-color:var(--accent-ink);font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-connection-field input:focus-visible{outline:2px solid var(--gold-edge);outline-offset:0}"
+    },
+    {
+      "name": "Parcel Search",
+      "kind": "input",
+      "refersTo": "map-search",
+      "description": "Existing parcel search keeps its 62px shell and 44px action in both languages.",
+      "html": "<div class=\"ds-map-search\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6\"/><path d=\"m15 15 5 5\"/></svg><input aria-label=\"Search a place\" placeholder=\"Search a place\"><button class=\"ds-search-action\" type=\"button\">Search</button></div>",
+      "css": ".ds-map-search{display:flex;align-items:center;gap:13px;height:62px;padding:8px 8px 8px 18px;border:1px solid #c5d2cf;border-radius:10px;box-shadow:0 5px 22px #173b3620;background:var(--paper);color:#6d7e83;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-map-search:focus-within{border-color:var(--gold-edge);box-shadow:0 0 0 2px var(--accent-soft)}.ds-map-search input{min-width:0;width:100%;border:0;background:none;outline:0;color:var(--ink);font-size:17px;height:44px;line-height:24px;padding:10px 0;caret-color:var(--accent-ink);font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-map-search input::placeholder{color:#50646b}.ds-search-action{flex:0 0 auto;white-space:nowrap;line-height:20px;height:44px;min-height:44px;padding:12px 20px;background:var(--gold);color:var(--header);border:0;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-search-action:hover:not(:disabled){background:var(--gold-hover)}.ds-search-action:focus-visible{outline:3px solid var(--gold-edge);outline-offset:3px;}.ds-search-action:disabled{opacity:.48;cursor:not-allowed}"
+    },
+    {
+      "name": "Research Topic",
+      "kind": "card",
+      "refersTo": "research-row",
+      "description": "A divider-separated disclosure with category icon and explicit research status. Example copy is illustrative.",
+      "html": "<details class=\"ds-research-row\"><summary><span class=\"ds-task-icon\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m13 2-9 12h7l-1 8 10-12h-7Z\"/></svg></span><span class=\"ds-task-label\"><strong>Power</strong><small>Still to confirm</small></span><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m8 5 7 7-7 7\"/></svg></summary><div class=\"ds-task-body\"><p>Research question and supporting sources appear here.</p></div></details>",
+      "css": ".ds-research-row{border-top:1px solid var(--line);color:var(--ink);font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-research-row summary{display:flex;align-items:center;gap:10px;min-height:72px;padding-block:12px;cursor:pointer}.ds-research-row summary:focus-visible{outline:3px solid var(--gold-edge);outline-offset:3px;}.ds-task-icon{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;border-radius:50%;background:#f1e7cc;color:#76500e}.ds-task-label{flex:1}.ds-task-label strong,.ds-task-label small{display:block;font-size:13px;line-height:1.5}.ds-task-label strong{font-weight:550}.ds-task-label small{font-size:12px;color:var(--muted);margin-top:2px}.ds-research-row summary>svg{color:var(--muted)}.ds-task-body{font-size:13px;line-height:1.7;padding:0 0 18px}.ds-task-body p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}"
+    },
+    {
+      "name": "Map Location Overlay",
+      "kind": "card",
+      "refersTo": "map-overlay",
+      "description": "A quiet lifted location label above map detail; noninteractive in the app.",
+      "html": "<div class=\"ds-map-overlay\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2\"/></svg><div><strong>Inzai, Chiba</strong><span>Approximate location · not a parcel boundary</span></div></div>",
+      "css": ".ds-map-overlay{display:flex;align-items:center;gap:10px;width:fit-content;max-width:100%;background:#fbfaf7;color:var(--ink);border-radius:12px;padding:14px 18px;box-shadow:0 4px 18px #28251f15;font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Hiragino Kaku Gothic ProN\", \"Noto Sans JP\", sans-serif;}.ds-map-overlay strong{display:block;font-size:15px;font-weight:550;overflow-wrap:anywhere}.ds-map-overlay span{display:block;font-size:11px;color:var(--muted);margin-top:4px}"
+    },
+    {
+      "name": "Pika Mark",
+      "kind": "custom",
+      "refersTo": "pika-avatar",
+      "description": "Flat yellow-and-black identity artwork copied from public/pika.svg.",
+      "html": "<svg class=\"ds-pika-mark\" width=\"36\" height=\"36\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\">\n  <path d=\"M17 29C11 20 7 8 11 4c6 0 14 15 14 23M39 27C40 16 48 3 53 4c4 5-1 19-7 27\" fill=\"#FFD35A\"/>\n  <path d=\"M11 4c3 0 6 4 9 9l-9 5C8 11 8 6 11 4ZM53 4c2 3 1 8-1 14l-9-5c4-6 7-10 10-9Z\" fill=\"#29251F\"/>\n  <ellipse cx=\"32\" cy=\"39\" rx=\"25\" ry=\"22\" fill=\"#FFD35A\"/>\n  <rect x=\"15\" y=\"30\" width=\"34\" height=\"21\" rx=\"10.5\" fill=\"#29251F\"/>\n  <rect x=\"23\" y=\"36\" width=\"4\" height=\"9\" rx=\"2\" fill=\"#FFF9E7\"/>\n  <rect x=\"37\" y=\"36\" width=\"4\" height=\"9\" rx=\"2\" fill=\"#FFF9E7\"/>\n</svg>",
+      "css": ".ds-pika-mark{display:block;flex-shrink:0;width:36px;height:36px}"
+    },
+    {
+      "name": "Pika Hero",
+      "kind": "custom",
+      "refersTo": "pika-hero",
+      "description": "CSS character construction from PikaAvatar. Add ds-pika-busy to preview the existing busy blink.",
+      "html": "<span class=\"ds-pika-hero\" role=\"img\" aria-label=\"Pika\"><span class=\"ds-pika-ear ds-pika-ear-left\"></span><span class=\"ds-pika-ear ds-pika-ear-right\"></span><span class=\"ds-pika-body\"><span class=\"ds-pika-face\"><i></i><i></i></span></span></span>",
+      "css": ".ds-pika-hero{position:relative;display:inline-block;flex-shrink:0;width:106px;height:120px;transform:scale(.82);margin-block:-10px}.ds-pika-body{position:absolute;bottom:0;left:0;width:106px;height:99px;border-radius:50%;background:radial-gradient(ellipse at 32% 22%,#ffe9a4 0,#ffd35a 47%,#e2a72f 90%);box-shadow:inset -5px -7px 12px #a76f272b,0 14px 18px -10px #4c3c2345}.ds-pika-face{position:absolute;left:20px;top:32px;width:69px;height:45px;border-radius:46%;background:linear-gradient(155deg,#39352e,#191814);display:flex;align-items:center;justify-content:center;gap:18px;box-shadow:inset 0 2px 4px #0007;transform:rotate(-5deg)}.ds-pika-face i{width:7px;height:15px;border-radius:6px;background:#fff6dc}.ds-pika-ear{position:absolute;top:0;width:20px;height:63px;border-radius:80% 80% 35% 35%;background:linear-gradient(#28251f 0 28%,#ffd35a 29%)}.ds-pika-ear-left{left:12px;transform:rotate(-24deg)}.ds-pika-ear-right{right:9px;transform:rotate(25deg)}.ds-pika-busy .ds-pika-face i{animation:ds-pika-blink 1.6s ease-in-out infinite}@keyframes ds-pika-blink{0%,40%,70%,100%{transform:scaleY(1)}50%{transform:scaleY(.2)}}@media(prefers-reduced-motion:reduce){.ds-pika-hero *{animation:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "One useful question at a time",
+    "overview": "PikaSite gives a desktop research conversation a quiet neutral ground. Charcoal text and send controls, selective gold actions, restrained dividers and a compact yellow-and-black agent carry the identity. The agent provides the expressive detail; the surrounding interface stays sparse and legible.\n\nDensity follows the task. Controls use short labels, information opens when requested, and conversation and map evidence share the same light chrome. Japanese and English use the same control geometry. The supported design scope for this pass is desktop; existing narrow-screen fallback code is not a phone-product commitment.",
+    "keyCharacteristics": [
+      "A neutral entry ground, white composer, charcoal text and selective gold emphasis.",
+      "A round yellow-and-black agent, drawn as a flat mark and a softly shaded hero.",
+      "Quiet controls, thin dividers and selective map overlays.",
+      "Stable Japanese and English control dimensions on desktop."
+    ],
+    "rules": [
+      {
+        "name": "The Gold Action Rule",
+        "body": "Use gold for shared primary actions, active map controls and location emphasis; use charcoal for the composer send action and darker accent ink for text links and caret color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Agent Material Rule",
+        "body": "Keep the agent’s yellow-and-black silhouette. Its soft gradients and inset shading belong to the character, rather than to every interface surface.",
+        "section": "colors"
+      },
+      {
+        "name": "The Stable Control Rule",
+        "body": "Changing Japanese and English changes labels, not the map search’s 62px height or its 44px action height. Preserve the composer’s fixed textarea and toolbar geometry within each conversation state.",
+        "section": "typography"
+      },
+      {
+        "name": "The Selective Lift Rule",
+        "body": "Keep message and research surfaces flat. Use soft shadows to lift the white composer, separate controls from the map and model the agent.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do reuse the shared ink, gold, paper and divider tokens before introducing another interface color.",
+      "Do preserve the yellow-and-black agent silhouette and its two established renderings.",
+      "Do retain visible keyboard focus and the reduced-motion treatment for blinking states.",
+      "Do keep Japanese and English search and composer geometry stable within the same state.",
+      "Do distinguish user messages with a quiet fill and keep assistant messages on the conversation surface.",
+      "Do use the desktop surface brief for the composer-to-map transition and detailed placement."
+    ],
+    "donts": [
+      "Don’t spread the agent’s decorative gradients or shadows across ordinary panels.",
+      "Don’t turn every information group into a separate card or an always-open panel.",
+      "Don’t introduce glyph or emoji substitutes for the existing SVG icon system.",
+      "Don’t treat the map’s geographic colors as new brand accent colors.",
+      "Don’t promote inherited eyebrow styles or the welcome system-font display treatment into new reusable display rules."
+    ]
+  }
+}
