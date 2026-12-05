@@ -31,7 +31,7 @@ Pick a parcel on the map. PikaSite checks flood risk, zoning, and nearby power i
 
 ### Software Factory
 
-![PikaSite's site evidence pipeline shows how the AI voice service turns call answers into candidate records and how regression tests verify the update.](diagrams/pikasite-software-factory.png)
+![PikaSite saves AI call answers to the candidate after the call ends, updates the parcel pin and answer card on the map, and verifies the flow with regression tests.](diagrams/pikasite-software-factory.png)
 
 [Read the Software Factory details](docs/SOFTWARE_FACTORY.md)
 

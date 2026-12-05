@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="350" viewBox="0 0 1100 350" role="img" aria-labelledby="diagram-title diagram-description">
   <title id="diagram-title">From an AI call to updated site evidence</title>
-  <desc id="diagram-description">PikaSite finds gaps in public data, receives a live transcript from the AI voice service, extracts question-linked answers, and saves them at call end so the candidate and report can show the recorded reply. The Software Factory uses AI review, fix briefs, and regression tests that replay call results to verify this handoff.</desc>
+  <desc id="diagram-description">PikaSite finds gaps in public data, receives a live transcript from the AI voice service, extracts question-linked answers, and saves them to the candidate at call end so the report can show the recorded reply. On successful save, the parcel pin and answer card update on the map. The Software Factory uses AI review, fix briefs, and regression tests that replay call results to verify this handoff.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8.4" refY="5" orient="auto">
       <path d="m2 1 6 4-6 4" fill="none" stroke="#837560" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -11,7 +11,7 @@
     <style>
       text { font-family: "Helvetica Neue", Arial, sans-serif; fill: #29261f; }
       .section { font-size: 15px; font-weight: 700; letter-spacing: 1.65px; }
-      .title { font-size: 22px; font-weight: 700; text-anchor: middle; }
+      .title { font-size: 21px; font-weight: 700; text-anchor: middle; }
       .detail { font-size: 17px; fill: #655c4e; text-anchor: middle; }
       .factory-label { font-size: 18px; font-weight: 700; text-anchor: middle; }
       .icon { fill: none; stroke: #554b3b; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
@@ -23,54 +23,66 @@
   <text class="section" x="30" y="39">SITE EVIDENCE PIPELINE</text>
 
   <g fill="#f1ebe0">
-    <circle cx="143" cy="104" r="37"/>
-    <circle cx="680" cy="104" r="37"/>
-    <circle cx="949" cy="104" r="37"/>
+    <circle cx="118" cy="104" r="37"/>
+    <circle cx="550" cy="104" r="37"/>
+    <circle cx="766" cy="104" r="37"/>
   </g>
-  <circle cx="411" cy="104" r="43" fill="none" stroke="#ddb565" stroke-opacity=".55"/>
-  <circle cx="411" cy="104" r="37" fill="#f6da91" stroke="#d6a651"/>
+  <circle cx="334" cy="104" r="43" fill="none" stroke="#ddb565" stroke-opacity=".55"/>
+  <circle cx="334" cy="104" r="37" fill="#f6da91" stroke="#d6a651"/>
 
-  <path class="arrow" d="M204 104h144"/>
-  <path class="arrow" d="M474 104h144"/>
-  <path class="arrow" d="M742 104h144"/>
-  <text class="detail" x="814" y="86" style="font-size:15px">Call ends</text>
+  <circle cx="982" cy="104" r="37" fill="#e3efe6" stroke="#82ab92"/>
+
+  <path class="arrow" d="M172 104h103"/>
+  <path class="arrow" d="M390 104h104"/>
+  <path class="arrow" d="M604 104h107"/>
+  <path class="arrow" d="M820 104h107"/>
+  <text class="detail" x="658" y="86" style="font-size:15px">Call ends</text>
+  <text class="detail" x="874" y="86" style="font-size:15px">On save</text>
 
   <!-- Map and search -->
-  <g class="icon" transform="translate(123 85) scale(1.6)">
+  <g class="icon" transform="translate(98 85) scale(1.6)">
     <path d="m3 5 5-2 5 2 5-2v9m-5-7v3M8 3v14m5 2-5-2-5 2V5"/>
     <circle cx="16.5" cy="13.5" r="3.5"/>
     <path d="m19 16 3 3"/>
   </g>
 
   <!-- PikaSite phone icon and ringing marks -->
-  <g class="icon" transform="translate(391 84) scale(1.65)">
+  <g class="icon" transform="translate(314 84) scale(1.65)">
     <path d="M5 3h4l2 5-3 2a14 14 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2Z"/>
     <path d="M15 3a7.5 7.5 0 0 1 6 6m-6-2a3 3 0 0 1 2 2"/>
   </g>
 
   <!-- Answer document -->
-  <g class="icon" transform="translate(661 85) scale(1.6)">
+  <g class="icon" transform="translate(531 85) scale(1.6)">
     <path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9m-7-6 7 6h-5a2 2 0 0 1-2-2Z"/>
     <path d="M8 12h4m-4 4 2.5 2 4.5-4"/>
   </g>
 
   <!-- Candidate record -->
-  <g class="icon" transform="translate(931 85) scale(1.6)">
+  <g class="icon" transform="translate(748 85) scale(1.6)">
     <ellipse cx="11" cy="5.5" rx="7.5" ry="3"/>
     <path d="M3.5 5.5v12c0 1.7 3.4 3 7.5 3m7.5-15v6m-15 0c0 1.7 3.4 3 7.5 3 .8 0 1.5-.1 2.2-.2"/>
     <path d="m14.5 17.5 2.5 2.5 4.5-5"/>
   </g>
 
-  <text class="title" x="143" y="166">Find missing facts</text>
-  <text class="detail" x="143" y="192">Screen public data</text>
-  <text class="title" x="411" y="166">AI voice service</text>
-  <text class="detail" x="411" y="192">Live transcript</text>
-  <text class="title" x="680" y="166">Structured answers</text>
-  <text class="detail" x="680" y="192">Question ID + comparison tag</text>
-  <text class="title" x="949" y="166">Site record + report</text>
-  <text class="detail" x="949" y="192">Asked → Answered</text>
+  <!-- Saved parcel pin -->
+  <g class="icon" transform="translate(963 85) scale(1.6)" style="stroke:#37664c">
+    <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/>
+    <path d="m9 10 2 2 4-4"/>
+  </g>
 
-  <path d="M949 256v-45" fill="none" stroke="#9a6a22" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="3 5" marker-end="url(#test-arrow)"/>
+  <text class="title" x="118" y="166">Find missing facts</text>
+  <text class="detail" x="118" y="192">Screen public data</text>
+  <text class="title" x="334" y="166">AI voice service</text>
+  <text class="detail" x="334" y="192">Live transcript</text>
+  <text class="title" x="550" y="166">Structured answers</text>
+  <text class="detail" x="550" y="192">Question ID + comparison tag</text>
+  <text class="title" x="766" y="166">Save to site</text>
+  <text class="detail" x="766" y="192">Record + report</text>
+  <text class="title" x="982" y="166">Update map</text>
+  <text class="detail" x="982" y="192">Parcel pin + answer</text>
+
+  <path d="M982 256v-45" fill="none" stroke="#9a6a22" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="3 5" marker-end="url(#test-arrow)"/>
   <rect x="30" y="251" width="1040" height="72" rx="12" fill="#f1ebe0" stroke="#e7decc"/>
   <text class="section" x="50" y="292">SOFTWARE FACTORY</text>
   <path d="M250 268v38" stroke="#d9cebb" stroke-width="1.4"/>
@@ -78,6 +90,6 @@
   <path class="arrow" d="M425 287h54"/>
   <text class="factory-label" x="571" y="293">Fix brief</text>
   <path class="arrow" d="M634 287h70"/>
-  <text class="factory-label" x="932" y="282">Regression tests</text>
-  <text class="detail" x="932" y="306">Replay call results</text>
+  <text class="factory-label" x="943" y="282">Regression tests</text>
+  <text class="detail" x="943" y="306">Replay call results</text>
 </svg>
