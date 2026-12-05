@@ -25,8 +25,8 @@ export function LayoutEditor({ result, lang, editing, setEditing, layout, reason
     onAction({ type: 'move', id, to: [center[0] + (to[0] - from[0]) * step, center[1] + (to[1] - from[1]) * step] })
   }
   return <section className="layout-editor" data-testid="layout-editor">
-    <label className="layout-edit-toggle"><input type="checkbox" checked={editing} onChange={e => setEditing(e.target.checked)} />{tr('editLayout', lang)}</label>
-    <p className="layout-state" data-testid="layout-state">{tr(result.fit.edited ? 'editedLayout' : 'generatedLayout', lang)}</p>
+    <div className="layout-editor-head"><label className="layout-edit-toggle"><input type="checkbox" checked={editing} onChange={e => setEditing(e.target.checked)} />{tr('editLayout', lang)}</label>
+      <span className={`layout-state ${result.fit.edited ? 'edited' : ''}`} data-testid="layout-state">{tr(result.fit.edited ? 'editedLayout' : 'generatedLayout', lang)}</span></div>
     {reason && <p ref={feedback} className="layout-feedback error-text" role="status" data-testid="layout-feedback">{reason[lang]}</p>}
     <div className="layout-options">{(['A', 'B', 'C'] as const).map(option => <button key={option} aria-pressed={layout.option === option} onClick={() => onOption(option)}>{tr(`option${option}`, lang)}</button>)}</div>
     {editing && <>
