@@ -35,9 +35,25 @@ test('default entry shows Yu’s animated agents without an API key and keeps th
   await page.getByTestId('agent-prompt').fill('5 MW in Hokkaido')
   await page.getByTestId('agent-prompt').press('Enter')
   await expect(page.locator('.agent-graph line.live')).toHaveCount(1)
-  const before = await page.locator('.agent-graph line.live').evaluate(el => ({ name: getComputedStyle(el).animationName, offset: getComputedStyle(el).strokeDashoffset }))
-  expect(before.name).toBe('agent-flow')
-  await expect.poll(() => page.locator('.agent-graph line.live').evaluate(el => getComputedStyle(el).strokeDashoffset)).not.toBe(before.offset)
+  // A step can finish between resolving line.live and evaluating that element.
+  // Observe selection, animation and same-line movement together in the page.
+  const moved = await page.evaluate(() => new Promise<boolean>(resolve => {
+    const seen = new WeakMap<Element, string>()
+    const deadline = performance.now() + 12_000
+    const sample = () => {
+      for (const line of document.querySelectorAll('.agent-graph line.live')) {
+        const style = getComputedStyle(line)
+        if (style.animationName !== 'agent-flow') continue
+        const offset = style.strokeDashoffset
+        if (seen.has(line) && seen.get(line) !== offset) { resolve(true); return }
+        seen.set(line, offset)
+      }
+      if (performance.now() >= deadline) { resolve(false); return }
+      requestAnimationFrame(sample)
+    }
+    sample()
+  }))
+  expect(moved, 'an active agent-flow line visibly advances between frames').toBe(true)
   await page.screenshot({ path: `test-results/team-agent-motion-${info.project.name}.png` })
   await expect(page.getByTestId('agent-open-site')).toBeVisible({ timeout: 30000 })
   await expect(page.locator('.agent-graph .node.done')).toHaveCount(4)
