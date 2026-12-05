@@ -67,6 +67,16 @@ export function clean(value: unknown, max: number): string | null {
 }
 const nullable = (value: unknown, max: number) => value === null ? null : clean(value, max)
 
+/** Inline Markdown citations the web-search model adds, e.g. ([site](https://…)), removed; [text](url) kept as text. */
+export function stripCitations(value: string): string {
+  return value.replace(/\s*\(\[[^\]]*\]\([^)]*\)\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1')
+}
+/** A source title as one plain line: Markdown headings, bullets and line breaks removed. */
+function sourceTitle(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const line = value.split(/\r?\n/).map(part => part.replace(/^[#\s■●・*>-]+/, '').trim()).find(Boolean)
+  return line ? clean(line, LIMITS.sourceTitle) : null
+}
 /** A public http(s) URL, or null (no credentials, no local or private hosts). */
 export function publicUrl(raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.length > LIMITS.url) return null
@@ -74,6 +84,7 @@ export function publicUrl(raw: unknown): string | null {
     const url = new URL(raw)
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return null
     if (/^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[)/i.test(url.hostname)) return null
+    url.searchParams.delete('utm_source')
     return url.href
   } catch { return null }
 }
@@ -106,7 +117,7 @@ function sources(value: unknown): Source[] {
   const list = value.flatMap(source => {
     if (!isRecord(source)) return []
     const url = publicUrl(source.url)
-    return url ? [{ url, title: clean(source.title, LIMITS.sourceTitle) ?? new URL(url).hostname }] : []
+    return url ? [{ url, title: sourceTitle(source.title) ?? new URL(url).hostname }] : []
   })
   return [...new Map(list.map(source => [source.url, source])).values()].slice(0, MAX_SOURCES)
 }
@@ -130,7 +141,7 @@ export function validatePlan(value: unknown): ResearchPlan | null {
 
 /** A cited finding for one item; null without text or without at least one public source. */
 export function itemFromModel(summary: unknown, list: unknown, model: string): ItemFinding | null {
-  const text = clean(summary, LIMITS.summary)
+  const text = clean(typeof summary === 'string' ? stripCitations(summary) : summary, LIMITS.summary)
   const cited = sources(list)
   return text && cited.length ? { version: RESEARCH_VERSION, model, summary: text, sources: cited } : null
 }
