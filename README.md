@@ -1,6 +1,10 @@
 <h1 align="center">PikaSite</h1>
 
 <p align="center">
+  <strong><a href="https://cloneisjun.github.io/PikaSite/">Try PikaSite</a></strong>
+</p>
+
+<p align="center">
   <img src="docs/images/pikasite-banner.webp" alt="Pikachu overlooks an illustrated data center campus in rural Japan, with the candidate parcel outlined in amber." width="100%" />
 </p>
 
