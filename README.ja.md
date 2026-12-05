@@ -1,6 +1,6 @@
 <h1 align="center">PikaSite</h1>
 
-<p align="center"><strong>用地を確保する前に、日本のデータセンター候補地を絞り込みます。</strong></p>
+<h2 align="center">敷地を選んで、<mark>データセンター</mark>が建つかを確かめる。</h2>
 
 <p align="center"><a href="README.md">English</a> &middot; <strong>日本語</strong></p>
 
@@ -14,7 +14,7 @@
   <img src="docs/images/pikasite-banner.webp" alt="日本の郊外に描かれたデータセンターキャンパスを見下ろすピカチュウ。候補区画は琥珀色の線で囲まれている。" width="100%" />
 </p>
 
-<h2 align="center">敷地を選んで、<mark>データセンター</mark>が建つかを確かめる。</h2>
+<p align="center"><strong>用地を確保する前に、日本の<mark>データセンター</mark>候補地を絞り込みます。</strong></p>
 
 必要な電力をいつ受けられるか。どの許可が必要か。十分な水を確保できるか。確認先は送配電事業者、自治体、水道事業者に分かれており、開発事業者は窓口ごとに電話やメールで問い合わせる必要があります。
 
