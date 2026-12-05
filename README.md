@@ -31,6 +31,8 @@ Pick a parcel on the map. PikaSite checks flood risk, zoning, and nearby power i
 
 ### Quick demo
 
+**New home screen:** open [PikaSite](https://cloneisjun.github.io/PikaSite/) without a hash or query string. The composer is the default entry. The map walkthrough below intentionally skips it.
+
 1. Open the [live map](https://cloneisjun.github.io/PikaSite/#map), then **Sites → Inzai upland**.
 2. In **Inquiries & calls**, open a one-page **Packet** with the office’s contact details and source excerpts.
 3. Log a sample reply, reload, and reopen the candidate. Open **Report** to see the reply alongside public-data estimates.
@@ -58,7 +60,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite and enter a request such as “5 MW in Hokkaido”. The animated agents screen bundled data and prepare inquiry drafts. **Open on the map** carries the parcel and requirements into the map workspace. You can also open `/#map` directly and choose samples from **Sites**.
+Open the local URL printed by Vite and enter a request such as “5 MW in Hokkaido”. The animated agents screen bundled data and prepare inquiry drafts. **Open on the map** carries the parcel and requirements into the map workspace. No `iteration` parameter is needed. `/?workspace=research` opens the separate web-research workspace. You can also open `/?workspace=map` or `/#map` directly and choose samples from **Sites**.
 
 ### Local AI and web research
 

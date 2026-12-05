@@ -5,8 +5,9 @@ import react from '@vitejs/plugin-react'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
+import { randomBytes } from 'node:crypto'
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command, isPreview }) => {
   const configured = loadEnv(mode, process.cwd(), 'VITE_VOICE_API_URL').VITE_VOICE_API_URL?.trim()
   const configuredOrigin = configured ? new URL(configured).origin : ''
   const extendCsp = (policy: string) => configuredOrigin ? policy.replace("connect-src 'self'", `connect-src 'self' ${configuredOrigin}`) : policy
@@ -15,10 +16,14 @@ export default defineConfig(({ mode }) => {
     'Referrer-Policy': 'no-referrer',
   }
 
+  // React Refresh needs an inline preamble in development. Keep production CSP unchanged.
+  const nonce = command === 'serve' && !isPreview ? randomBytes(24).toString('base64') : undefined
+  const withNonce = (html: string) => nonce ? html.replace("script-src 'self'", `script-src 'self' 'nonce-${nonce}'`) : html
   return {
+    html: { cspNonce: nonce },
     plugins: [react(), {
       name: 'voice-api-csp',
-      transformIndexHtml: extendCsp,
+      transformIndexHtml: html => withNonce(extendCsp(html)),
     }, {
       name: 'javascript-budgets',
       generateBundle(_options, bundle) {
@@ -67,7 +72,7 @@ export default defineConfig(({ mode }) => {
       },
     }, agentApi()],
     preview: { headers: securityHeaders },
-    server: { headers: securityHeaders },
+    server: { headers: { ...securityHeaders, 'Content-Security-Policy': withNonce(securityHeaders['Content-Security-Policy']) } },
     build: {
       minify: 'terser',
       terserOptions: { ecma: 2020, compress: { passes: 3 }, format: { comments: false } },

@@ -6,6 +6,7 @@ import type { Sample } from '../src/types'
 // The optional voice backend is deliberately unavailable in map-only regression tests.
 test.beforeEach(async ({ page }) => {
   await page.route('http://localhost:8787/health', route => route.fulfill({ json: { ok: false }, headers: { 'Access-Control-Allow-Origin': '*' } }))
+  await page.route('https://pikasite-voice.fly.dev/health', route => route.fulfill({ json: { ok: false }, headers: { 'Access-Control-Allow-Origin': '*' } }))
 })
 
 const samples: Sample[] = JSON.parse(readFileSync(new URL('../public/data/samples.json', import.meta.url), 'utf8'))
@@ -102,7 +103,12 @@ test('Japan opens with four islands, five non-overlapping keyboard markers and h
 
 test('all five offline markers fly in, evaluate a real campus and return to Japan; grouped list works too', async ({ page }, info) => {
   const errors = collectErrors(page), external: string[] = []
-  page.on('request', request => { if (request.url().startsWith('https:')) external.push(request.url()) })
+  page.on('request', request => {
+    // beforeEach intercepts the optional voice health probe; all other HTTPS
+    // requests would escape the offline map's bundled data and must still fail.
+    const url = request.url()
+    if (url.startsWith('https:') && url !== 'https://pikasite-voice.fly.dev/health') external.push(url)
+  })
   await offline(page)
   for (const [region, id] of regions) {
     await page.getByTestId(`region-marker-${region}`).click()
@@ -423,6 +429,9 @@ test('an offline out-of-coverage block pick visibly explains the failure inside 
 })
 
 test('all nine actual irregular samples retain contrasting flood evidence and no JavaScript/console errors', async ({ page }, info) => {
+  // Nine sequential WebGL evaluations need a cumulative budget on software-rendered CI.
+  // Each evaluation still has the normal 12-second assertion deadline.
+  test.setTimeout(120_000)
   const errors = collectErrors(page), evidence: unknown[] = []
   await offline(page)
   for (const s of samples) {
