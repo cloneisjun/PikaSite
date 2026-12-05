@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { emptyRecord } from './inquiries'
 import { hasRecordedUtilityValues, isCallRecord } from './inquiryAnswers'
-import { recordVoiceResult, type VoiceQuestion, type VoiceResult } from './voiceCalls'
+import { voiceAvailable, voiceCandidates, startVoiceCall, readVoiceCall, recordVoiceResult, type VoiceQuestion, type VoiceResult } from './voiceCalls'
 
 const questions: VoiceQuestion[] = [
   { id: 'routing', text: 'Which office handles intake?', prediction: 'City intake' },
@@ -68,5 +68,48 @@ describe('voice call result mapping', () => {
     expect(record.status).toBe('answered')
     expect(hasRecordedUtilityValues(record)).toBe(false)
     expect(hasRecordedUtilityValues({ ...record, comparison: 'new_info' })).toBe(true)
+  })
+})
+
+describe('voice API routing', () => {
+  it('probes localhost first only on a local page and respects the build override', () => {
+    const local = 'http://localhost:8787'
+    const cloud = 'https://pikasite-voice.fly.dev'
+    expect(voiceCandidates('localhost')).toEqual([local, cloud])
+    expect(voiceCandidates('127.0.0.1', local)).toEqual([local])
+    expect(voiceCandidates('cloneisjun.github.io')).toEqual([cloud])
+    expect(voiceCandidates('localhost', 'https://voice.example/')).toEqual([local, 'https://voice.example'])
+  })
+
+  it('falls through an unhealthy local service and uses the cloud access requirement', async () => {
+    const fetcher = vi.fn().mockRejectedValueOnce(new TypeError('offline'))
+      .mockResolvedValueOnce(Response.json({ ok: true, accessCodeRequired: true }))
+    vi.stubGlobal('location', { hostname: 'localhost' })
+    vi.stubGlobal('fetch', fetcher)
+    vi.stubEnv('VITE_VOICE_API_URL', 'https://voice.example')
+    try {
+      expect(await voiceAvailable(new AbortController().signal)).toEqual({ baseUrl: 'https://voice.example', accessCodeRequired: true })
+      expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['http://localhost:8787/health', 'https://voice.example/health'])
+    } finally {
+      vi.unstubAllEnvs()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('sends the code on protected mutations and pins polling and hangup to the selected API', async () => {
+    const service = { baseUrl: 'https://voice.example', accessCodeRequired: true }
+    const fetcher = vi.fn().mockResolvedValueOnce(Response.json({ callId: 'one', officeJoinUrl: 'https://voice.example/office' }))
+      .mockResolvedValueOnce(Response.json(ended)).mockResolvedValueOnce(Response.json(ended))
+    vi.stubGlobal('fetch', fetcher)
+    vi.stubGlobal('sessionStorage', { getItem: () => 'fixture' })
+    try {
+      const session = await startVoiceCall(service, { office: 'Demo', division: '', topic: 'Demo', language: 'en', site: {}, questions, documents: [] }, 'fixture')
+      const signal = new AbortController().signal
+      await readVoiceCall(session, signal)
+      await readVoiceCall(session, signal, true)
+      expect(fetcher.mock.calls.map(([url, init]) => [url, init.headers.get('X-Pika-Access-Code')])).toEqual([
+        [service.baseUrl + '/calls', 'fixture'], [service.baseUrl + '/calls/one', null], [service.baseUrl + '/calls/one/end', 'fixture'],
+      ])
+    } finally { vi.unstubAllGlobals() }
   })
 })

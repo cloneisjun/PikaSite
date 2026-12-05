@@ -71,7 +71,7 @@
     hangup.disabled = true;
     status.textContent = "Ending call and saving the inquiry result…";
     try {
-      await PikaVoice.request(`/calls/${callId}/end`, { method: "POST" });
+      await PikaVoice.request(`/office/${callId}/end`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
       if (room) await room.disconnect();
       sendText.disabled = true;
       status.textContent = "Call ended";

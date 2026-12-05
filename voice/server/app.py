@@ -5,6 +5,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import secrets
 import time
 from typing import Any, Literal
@@ -24,11 +25,19 @@ from redact import protect_logs, redact
 protect_logs()
 logger = logging.getLogger("pikasite.voice.api")
 ROOT = Path(__file__).resolve().parents[1]
-CALLS = ROOT / "calls"
+CLOUD = os.environ.get("VOICE_CLOUD") == "1"
+CALLS = Path("/tmp/pikasite-calls") if CLOUD else ROOT / "calls"
+LOCAL_ORIGIN = r"http://(?:localhost|127\.0\.0\.1)(?::[0-9]+)?"
+ALLOWED_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("VOICE_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
 LIVEKIT_URL = os.environ.get("LIVEKIT_URL", "ws://localhost:7880")
 states: dict[str, dict[str, Any]] = {}
 locks: dict[str, asyncio.Lock] = {}
 end_tasks: dict[str, asyncio.Task] = {}
+deadlines: set[asyncio.Task] = set()
 lk: api.LiveKitAPI | None = None
 
 
@@ -146,14 +155,14 @@ async def delete_room(state: dict) -> None:
             raise HTTPException(502, state["error"]) from None
 
 
-async def end_call(call_id: str) -> None:
+async def end_call(call_id: str, *, immediate: bool = False) -> None:
     state = find(call_id)
     if state["status"] == "ended":
         await delete_room(state)
         return
     state["end_requested"] = True
     persist(state)
-    if state["status"] == "in_progress":
+    if state["status"] == "in_progress" and not immediate:
         deadline = time.monotonic() + 25
         while state["status"] != "ended" and time.monotonic() < deadline:
             await asyncio.sleep(0.25)
@@ -166,6 +175,22 @@ async def end_call(call_id: str) -> None:
             state["endedAt"] = int(time.time() * 1000)
             persist(state)
     await delete_room(state)
+
+
+async def expire_call(call_id: str) -> None:
+    await asyncio.sleep(300)
+    state = find(call_id)
+    while True:
+        try:
+            # Delete even an ended room in case its earlier cleanup failed.
+            await end_call(call_id, immediate=True)
+            if state.pop("cleanup_pending", False):
+                persist(state)
+            return
+        except (HTTPException, aiohttp.ClientError, TimeoutError):
+            state["cleanup_pending"] = True
+            persist(state)
+            await asyncio.sleep(5)
 
 
 @asynccontextmanager
@@ -181,9 +206,16 @@ async def lifespan(app: FastAPI):
             partial_summary(state, "Voice services restarted during this call.")
             state["error"] = "Voice services restarted; create a new call."
             state["status"] = "ended"
+            state["cleanup_pending"] = True
             persist(state)
+        if state.get("cleanup_pending"):
             await delete_room(state)
+            state.pop("cleanup_pending")
+            persist(state)
     yield
+    for task in deadlines:
+        task.cancel()
+    await asyncio.gather(*deadlines, return_exceptions=True)
     for call_id, state in list(states.items()):
         if state["status"] != "ended":
             await end_call(call_id)
@@ -193,9 +225,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="PikaSite browser voice inquiry demo", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"^http://(?:localhost|127\.0\.0\.1)(?::[0-9]+)?$",
+    allow_origin_regex=LOCAL_ORIGIN,
+    allow_origins=ALLOWED_ORIGINS,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "X-Pika-Access-Code"],
     allow_credentials=False,
 )
 
@@ -204,11 +237,15 @@ app.add_middleware(
 async def browser_safety(request: Request, call_next):
     origin = request.headers.get("origin")
     if request.method == "POST" and origin:
-        import re
-
-        local = re.fullmatch(r"http://(?:localhost|127\.0\.0\.1)(?::[0-9]+)?", origin)
-        same_origin = origin.rstrip("/") == str(request.base_url).rstrip("/")
-        if not local and not same_origin:
+        public_origin = os.environ.get("VOICE_PUBLIC_URL", "").rstrip("/")
+        same_origin = origin == (
+            public_origin if CLOUD else str(request.base_url).rstrip("/")
+        )
+        if not (
+            re.fullmatch(LOCAL_ORIGIN, origin)
+            or same_origin
+            or origin in ALLOWED_ORIGINS
+        ):
             return JSONResponse(
                 {"detail": "Cross-origin request not allowed"}, status_code=403
             )
@@ -225,16 +262,27 @@ async def internal(request: Request) -> None:
     supplied = request.headers.get("x-voice-internal", "")
     if (
         not expected
-        or not secrets.compare_digest(expected, supplied)
+        or not secrets.compare_digest(expected.encode(), supplied.encode())
         or request.client is None
         or request.client.host not in ("127.0.0.1", "::1")
     ):
         raise HTTPException(403, "Internal endpoint")
 
 
+def require_code(request: Request) -> None:
+    expected = os.getenv("VOICE_ACCESS_CODE", "")
+    supplied = request.headers.get("x-pika-access-code", "")
+    if expected and not secrets.compare_digest(expected.encode(), supplied.encode()):
+        raise HTTPException(401, "access code incorrect")
+
+
 @app.get("/health")
 async def health():
-    return {"ok": True, "livekitUrl": LIVEKIT_URL}
+    return {
+        "ok": True,
+        "livekitUrl": LIVEKIT_URL,
+        "accessCodeRequired": bool(os.getenv("VOICE_ACCESS_CODE")),
+    }
 
 
 def token(room: str, identity: str, publish: bool) -> str:
@@ -242,7 +290,7 @@ def token(room: str, identity: str, publish: bool) -> str:
         api.AccessToken()
         .with_identity(identity)
         .with_name("Office teammate" if publish else "PikaSite listen-only")
-        .with_ttl(timedelta(hours=2))
+        .with_ttl(timedelta(minutes=5) if CLOUD else timedelta(hours=2))
         .with_grants(
             api.VideoGrants(
                 room_join=True,
@@ -257,11 +305,9 @@ def token(room: str, identity: str, publish: bool) -> str:
     )
 
 
-@app.post("/calls", status_code=201)
+@app.post("/calls", status_code=201, dependencies=[Depends(require_code)])
 async def create_call(body: CallRequest, request: Request):
     assert lk is not None
-    if sum(s["status"] != "ended" for s in states.values()) >= 4:
-        raise HTTPException(429, "Maximum four active demo calls")
     try:
         async with aiohttp.ClientSession() as client:
             async with client.get(
@@ -274,6 +320,13 @@ async def create_call(body: CallRequest, request: Request):
         raise HTTPException(
             503, "Agent worker is not running; run voice/start.sh"
         ) from None
+    # Reserve synchronously after the worker probe so concurrent requests see each other.
+    limit = 3 if CLOUD else 4
+    if sum(s["status"] != "ended" for s in states.values()) >= limit:
+        raise HTTPException(429, f"Maximum {limit} active demo calls")
+    cutoff = time.time() * 1000 - 3_600_000
+    if CLOUD and sum(s["createdAt"] > cutoff for s in states.values()) >= 30:
+        raise HTTPException(429, "Maximum 30 calls per hour")
     call_id = str(uuid4())
     room = f"pika-{call_id}"
     state = {
@@ -294,6 +347,10 @@ async def create_call(body: CallRequest, request: Request):
     }
     states[call_id], locks[call_id] = state, asyncio.Lock()
     persist(state)
+    if CLOUD:
+        deadline = asyncio.create_task(expire_call(call_id))
+        deadlines.add(deadline)
+        deadline.add_done_callback(deadlines.discard)
     try:
         await lk.room.create_room(
             api.CreateRoomRequest(name=room, empty_timeout=300, max_participants=8)
@@ -334,7 +391,7 @@ async def get_call(call_id: str):
     return result(find(call_id))
 
 
-@app.post("/calls/{call_id}/end")
+@app.post("/calls/{call_id}/end", dependencies=[Depends(require_code)])
 async def request_end(call_id: str):
     find(call_id)
     task = end_tasks.get(call_id)
@@ -404,8 +461,7 @@ async def event(call_id: str, body: Event):
     return {"ok": True}
 
 
-@app.get("/office")
-async def office(room: str, token: str):
+def verify_office(room: str, token: str):
     try:
         claims = api.TokenVerifier().verify(token)
         call_id = room.removeprefix("pika-")
@@ -418,7 +474,21 @@ async def office(room: str, token: str):
             raise ValueError("Wrong office token")
     except (ValueError, jwt.InvalidTokenError):
         raise HTTPException(403, "Office invitation is invalid or expired") from None
+
+
+@app.get("/office")
+async def office(room: str, token: str):
+    verify_office(room, token)
     return FileResponse(ROOT / "web" / "office.html")
+
+
+@app.post("/office/{call_id}/end")
+async def office_end(call_id: str, request: Request):
+    verify_office(
+        f"pika-{call_id}",
+        request.headers.get("authorization", "").removeprefix("Bearer "),
+    )
+    return await request_end(call_id)
 
 
 @app.get("/test")

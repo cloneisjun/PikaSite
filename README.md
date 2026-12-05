@@ -1,4 +1,4 @@
-<h1 align="center">PikaSite</h1>
+<h1 align="center">PikaSite<br>&#8203;<sub>Pick a site. See if it fits a <mark>data center</mark>.</sub>&#8203;</h1>
 
 <p align="center"><strong>English</strong> &middot; <a href="README.ja.md">日本語</a></p>
 
@@ -12,9 +12,7 @@
   <img src="docs/images/pikasite-banner.webp" alt="Pikachu overlooks an illustrated data center campus in rural Japan, with the candidate parcel outlined in amber." width="100%" />
 </p>
 
-<h2 align="center">Pick a site. See if it fits a <mark>data center</mark>.</h2>
-
-**Screen data center sites in Japan before you commit to the land.**
+<h2 align="center">Screen <mark>data center</mark> sites in Japan before you commit to the land.</h2>
 
 Can the grid serve the site, and when? Which permits will you need? Is there enough water? The answers sit with the power utility, local authorities, and the water provider. Developers often have to call or email each office to find out.
 
@@ -41,6 +39,8 @@ Pick a parcel on the map. PikaSite checks flood risk, zoning, and nearby power i
 
 ### Quick demo (JA / EN)
 
+**New home screen:** open [PikaSite](https://cloneisjun.github.io/PikaSite/) without a hash or query string. The composer is the default entry. The map walkthrough below intentionally skips it.
+
 1. Open the [live map](https://cloneisjun.github.io/PikaSite/#map), then **Sites → Inzai upland**.
 2. In **Inquiries & calls**, open a one-page **Packet** with the office’s contact details and source excerpts.
 3. Log a sample reply, reload, and reopen the candidate. Open **Report** to see the reply alongside public-data estimates.
@@ -60,11 +60,11 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite and enter a request such as “5 MW in Hokkaido”. The animated agents screen bundled data and prepare inquiry drafts. **Open on the map** carries the parcel and requirements into the map workspace. You can also open `/#map` directly and choose samples from **Sites**.
+Open the local URL printed by Vite and enter a request such as “5 MW in Hokkaido”. The animated agents screen bundled data and prepare inquiry drafts. **Open on the map** carries the parcel and requirements into the map workspace. No `iteration` parameter is needed. `/?workspace=research` opens the separate web-research workspace. You can also open `/?workspace=map` or `/#map` directly and choose samples from **Sites**.
 
 ### Local AI and web research
 
-Run `npm run build && npm start` for the combined local app at `http://127.0.0.1:5173/?iteration=impeccable`. Hyeongjun's interpretation API reads region and capacity when an OpenAI key is configured; bundled screening still works without a key.
+Run `npm run build && npm start` for the combined local app at `http://127.0.0.1:5173/`. Hyeongjun's interpretation API reads region and capacity when an OpenAI key is configured; bundled screening still works without a key.
 
 Set `OPENAI_API_KEY` in the server environment, a gitignored `.env.local`, or the existing `~/.config/pikasite/openai.env`. Never prefix a secret with `VITE_`. **Web research** under the screening result opens the separate conversation and cited research workspace at `/?workspace=research`; its **Connect AI** form stores a key only in server memory. Missing credentials or provider failures never produce substitute AI answers. This server does not send emails or dial phones; the [voice demo](voice/README.md) is separate.
 

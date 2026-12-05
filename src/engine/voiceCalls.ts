@@ -3,7 +3,19 @@ import { jstDate } from '../format'
 import { isComparison, isStringList, isTranscript } from './inquiryAnswers'
 import { isRecord } from '../validation'
 
-const VOICE_URL = 'http://localhost:8787'
+const LOCAL_URL = 'http://localhost:8787'
+const CLOUD_URL = 'https://pikasite-voice.fly.dev'
+export type VoiceService = { baseUrl: string; accessCodeRequired: boolean }
+export class IncorrectAccessCode extends Error {}
+
+export function voiceCandidates(hostname: string, configured?: string) {
+  const cloud = configured?.trim().replace(/\/+$/, '') || CLOUD_URL
+  return ['localhost', '127.0.0.1', '[::1]'].includes(hostname) && cloud !== LOCAL_URL ? [LOCAL_URL, cloud] : [cloud]
+}
+
+export function codeStorageKey(service: VoiceService) {
+  return `pikasite.voice.accessCode:${service.baseUrl}`
+}
 export type VoiceQuestion = InquiryQuestion
 export type VoiceRequest = { office: string; division: string; topic: string; language: Lang; site: Record<string, string | number>; questions: VoiceQuestion[]; documents: string[] }
 type VoiceAnswer = { question_id: string; answer: string; matches_prediction: AnswerComparison; note: string }
@@ -15,39 +27,49 @@ export type VoiceResult = {
   next_steps: string[]
   error: string | null
 }
-export type VoiceSession = { callId: string; officeJoinUrl: string }
+export type VoiceSession = { service: VoiceService; callId: string; officeJoinUrl: string }
 
 export async function voiceAvailable(signal: AbortSignal) {
-  try {
-    const response = await fetch(`${VOICE_URL}/health`, { signal: AbortSignal.any([signal, AbortSignal.timeout(1200)]), cache: 'no-store' })
-    if (!response.ok) return false
-    const body: unknown = await response.json()
-    return isRecord(body) && body.ok === true
-  } catch {
-    return false
+  for (const baseUrl of voiceCandidates(location.hostname, import.meta.env.VITE_VOICE_API_URL)) {
+    if (signal.aborted) break
+    try {
+      const response = await fetch(`${baseUrl}/health`, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(baseUrl === LOCAL_URL ? 1200 : 5000)]),
+        cache: 'no-store',
+      })
+      if (!response.ok) continue
+      const body: unknown = await response.json()
+      if (isRecord(body) && body.ok === true) return { baseUrl, accessCodeRequired: body.accessCodeRequired === true }
+    } catch { /* Try the next configured service. */ }
   }
+  return null
 }
 
-async function request(path: string, init: RequestInit): Promise<unknown> {
-  const response = await fetch(`${VOICE_URL}${path}`, { ...init, cache: 'no-store' })
+async function request(service: VoiceService, path: string, init: RequestInit, code?: string): Promise<unknown> {
+  const headers = new Headers(init.headers)
+  if (service.accessCodeRequired && init.method === 'POST') {
+    headers.set('X-Pika-Access-Code', code ?? sessionStorage.getItem(codeStorageKey(service)) ?? '')
+  }
+  const response = await fetch(`${service.baseUrl}${path}`, { ...init, headers, redirect: 'error', cache: 'no-store' })
+  if (response.status === 401) throw new IncorrectAccessCode('access code incorrect')
   if (!response.ok) throw new Error(`Voice service HTTP ${response.status}`)
   return response.json()
 }
 
-export async function startVoiceCall(body: VoiceRequest): Promise<VoiceSession> {
-  const result = await request('/calls', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) })
+export async function startVoiceCall(service: VoiceService, body: VoiceRequest, code?: string): Promise<VoiceSession> {
+  const result = await request(service, '/calls', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) }, code)
   if (!isRecord(result) || typeof result.callId !== 'string' || !result.callId || typeof result.officeJoinUrl !== 'string') throw new Error('Invalid voice invitation')
   const link = new URL(result.officeJoinUrl)
   if (!['http:', 'https:'].includes(link.protocol) || link.username || link.password) throw new Error('Invalid office join URL')
-  return { callId: result.callId, officeJoinUrl: link.href }
+  return { service, callId: result.callId, officeJoinUrl: link.href }
 }
 
 function isVoiceAnswer(value: unknown): value is VoiceAnswer {
   return isRecord(value) && typeof value.question_id === 'string' && typeof value.answer === 'string' && isComparison(value.matches_prediction) && typeof value.note === 'string'
 }
 
-export async function readVoiceCall(id: string, signal: AbortSignal, end = false): Promise<VoiceResult> {
-  const result = await request(`/calls/${encodeURIComponent(id)}${end ? '/end' : ''}`, {
+export async function readVoiceCall(session: VoiceSession, signal: AbortSignal, end = false): Promise<VoiceResult> {
+  const result = await request(session.service, `/calls/${encodeURIComponent(session.callId)}${end ? '/end' : ''}`, {
     method: end ? 'POST' : 'GET',
     signal: AbortSignal.any([signal, AbortSignal.timeout(end ? 35000 : 3000)]),
   })

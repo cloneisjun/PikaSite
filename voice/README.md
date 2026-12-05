@@ -1,6 +1,6 @@
 # PikaSite voice inquiry demo
 
-Everything is isolated in `voice/`. No main-app files are changed. This is a real
+The service lives in `voice/` and powers the main app’s inquiry dialog. This is a real
 LiveKit voice agent and a real browser audio call, **not a telephone call**.
 The office is a consenting human teammate on `/office`, not a government office
 or utility. There is no SIP client, telephone number, or dial-out code.
@@ -57,8 +57,47 @@ For a public or properly trusted HTTPS endpoint, set `VOICE_PUBLIC_URL` to its
 origin and configure a reverse proxy to port 8787, or provide your own
 `VOICE_TLS_CERT`/`VOICE_TLS_KEY`. This build does **not** automatically publish a
 public tunnel. Local LiveKit mode is intentionally same-machine only.
-The demo call endpoints have no user authentication. Use a trusted development
-machine/network; add authentication before exposing them publicly.
+Local mode leaves call creation open unless you set `VOICE_ACCESS_CODE`.
+
+## Cloud (Fly.io)
+
+From the repository root, use an authenticated Fly CLI and an environment with
+the named values already provided by your secret manager. Use a LiveKit Cloud
+`wss://` origin without embedded credentials. Set a nonempty demo access code
+for the public deployment. ElevenLabs is optional.
+
+```sh
+cd voice
+set +x
+fly apps create pikasite-voice  # first deployment only, if the app does not exist
+fly secrets set --stage LIVEKIT_URL="${LIVEKIT_URL:?}" LIVEKIT_API_KEY="${LIVEKIT_API_KEY:?}" LIVEKIT_API_SECRET="${LIVEKIT_API_SECRET:?}" OPENAI_API_KEY="${OPENAI_API_KEY:?}" VOICE_ACCESS_CODE="${VOICE_ACCESS_CODE:?}"
+# Optional ElevenLabs speech
+fly secrets set --stage ELEVENLABS_API_KEY="${ELEVENLABS_API_KEY:?}"
+fly deploy --ha=false
+```
+
+The configuration keeps one 1 GB shared-CPU Machine running in Tokyo (`nrt`).
+Keep one Machine because the API and worker share local call state.
+Fly terminates HTTPS at `https://pikasite-voice.fly.dev` and forwards to port
+8787. The image builds the browser SDK assets and prepares plugin files before
+startup. The worker, its health listener and its authenticated callbacks use
+loopback. The container generates the internal callback credential on startup.
+
+Public routes include `/health`, the demo `/test` page, browser assets, and the
+call API. Creating and ending a call requires `X-Pika-Access-Code` when
+configured. Anyone holding the random call UUID can read its results.
+Office participants use their signed invitation to answer and hang up.
+Cloud calls last at most five minutes from creation, including ringing.
+The API accepts three active calls and 30 creations per rolling hour on the
+Machine. JSON state in `/tmp/pikasite-calls` is ephemeral across replacements.
+
+`fly.toml` sets `VOICE_PUBLIC_URL=https://pikasite-voice.fly.dev` for office links
+and `VOICE_ALLOWED_ORIGINS=https://cloneisjun.github.io` for browser requests.
+The latter accepts comma-separated origins. The Pages build defaults to this
+Fly API. Set the optional build-time `VITE_VOICE_API_URL` to use another API.
+Build the updated frontend with `npm run build:pages` at the repository root
+and publish its `dist/` output to GitHub Pages. On localhost,
+the frontend probes port 8787 first and falls back to the configured cloud API.
 
 ## Environment
 
@@ -99,14 +138,14 @@ loading and sends no referrer. Reload by reopening the original invitation.
 ## HTTP contract
 
 Base URL: `http://localhost:8787`. JSON request/response bodies.
-CORS allows only `http://localhost[:port]` and `http://127.0.0.1[:port]`.
+CORS allows `http://localhost[:port]`, `http://127.0.0.1[:port]`, and configured origins.
 Same-origin office/test requests work over LAN HTTPS without cross-origin CORS.
 Mutating requests with an unrelated browser Origin are rejected.
 
 ### `GET /health`
 
 ```json
-{"ok":true,"livekitUrl":"ws://localhost:7880"}
+{"ok":true,"livekitUrl":"ws://localhost:7880","accessCodeRequired":false}
 ```
 
 This is API liveness; call creation also checks the agent worker's health.
@@ -145,7 +184,7 @@ each question requires `id` and `text`; `prediction` is optional/null.
 `site` to `{}`, `documents` to `[]`. Documents are strings or metadata objects;
 links are **not fetched** and filenames are not treated as document contents.
 Unknown top-level/question fields are rejected. Requests are limited to 100 KB,
-50 document entries, and four simultaneous active demo calls.
+50 document entries, and four simultaneous active demo calls locally (three on Fly).
 
 ```json
 {
@@ -157,7 +196,7 @@ Unknown top-level/question fields are rejected. Requests are limited to 100 KB,
 }
 ```
 
-Tokens expire in two hours and are scoped to their room. The caller token has
+Tokens expire in five minutes on Fly and two hours locally and are scoped to their room. The caller token has
 `canSubscribe:true`, `canPublish:false`, and `canPublishData:false`; the office
 token can publish only microphone tracks plus text/data. The agent stays
 `ringing` until that exact office participant joins after Answer.
@@ -223,7 +262,7 @@ After restart, completed results are reloaded; interrupted calls are marked
 ended/incomplete and old rooms are cleaned up. This is a small demo store, not
 a production database. Call content is sensitive; keep `voice/calls/` private.
 
-## Main-app integration (not modified in this task)
+## Main-app integration
 
 After confirmation, post the site's office/department, facts, question IDs and
 predictions to `/calls`. Connect a LiveKit `Room` using `callerToken` without
@@ -231,11 +270,15 @@ enabling any microphone; subscribe to audio and `lk.transcription`. Show the
 `officeJoinUrl` to the teammate. Poll `/calls/:id` while the call runs. When it
 ends, write `answers`, `summary`, `next_steps`, and call status into that
 existing inquiry record. `/test` demonstrates the API/listen-in/result loop.
-Actual app-record wiring is deliberately left to the concurrent app job.
+The hosted app opens the returned office link and imports the finished result into its inquiry record.
 
 ## Verification
 
-With services running:
+Run `cd voice && .venv/bin/python test_cloud.py` for in-process local contract,
+cloud access, CORS, office invitation, rate-limit and deadline checks. The tests
+simulate the worker and LiveKit RPCs.
+
+With the local services running and the optional access code unset:
 
 ```sh
 cd voice
