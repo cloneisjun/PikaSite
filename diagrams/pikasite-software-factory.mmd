@@ -1,0 +1,20 @@
+flowchart TD
+  accTitle: PikaSite call data pipeline and Software Factory
+  accDescr: PikaSite screens a parcel, receives a live transcript from the AI voice service, extracts question-linked answers, and updates the candidate at call end. The Software Factory replays call results to check the same handoff.
+
+  subgraph pipeline["Site evidence pipeline"]
+    direction LR
+    gaps["Find missing facts"] --> voiceStep["AI voice service<br/>Live transcript"] --> answer["Structured answers<br/>Question ID + comparison tag"] -->|Call ends| record["Site record + report<br/>Asked → Answered"]
+  end
+
+  subgraph factory["Software Factory"]
+    direction LR
+    review["AI review"] --> brief["Fix brief"] --> tests["Regression tests<br/>Replay call results"]
+  end
+
+  tests -. Verifies saved evidence .-> record
+
+  classDef plain fill:#f6f1e6,stroke:#877961,color:#26251f
+  classDef voice fill:#f6da91,stroke:#9a6a22,color:#26251f
+  class gaps,answer,record,review,brief,tests plain
+  class voiceStep voice
