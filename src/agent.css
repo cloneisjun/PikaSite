@@ -166,3 +166,27 @@
 .agent-follow :is(button, a):hover { background: #e8e1d5; color: #292725; }
 .agent-composer .agent-send:focus-visible { outline-color: #f2ce78; }
 @media (max-width: 640px) { .agent-run-body { grid-template-columns: minmax(0, 1fr) } .agent-graph { max-width: 260px; justify-self: center; order: -1 } .agent-facts { grid-template-columns: minmax(0, 1fr) } .agent-ask { grid-template-columns: minmax(0, 1fr); gap: 2px } .agent-ask dd { margin-bottom: 8px } .agent-bubble { max-width: 92% } }
+
+/* Research agent: the answer, the per-item findings with sources, and next steps */
+.agent-answer { background: var(--a-card); border: 1px solid #3a362c; border-radius: 16px; padding: 18px 20px; display: grid; gap: 10px; animation: agent-rise .5s ease-out }
+.agent-answer > p:first-child { font-size: 16px; line-height: 1.8; color: var(--a-ink); white-space: pre-line }
+.agent-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.agent-findings > li { background: var(--a-card); border: 1px solid var(--a-line); border-radius: 12px; padding: 12px 16px; display: grid; gap: 6px; animation: agent-rise .5s ease-out both }
+.agent-findings > li p { color: #d9d7d0; font-size: 14px; line-height: 1.7 }
+.agent-finding-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.agent-finding-head strong { font-weight: 600; font-size: 14px }
+.agent-finding-meta { margin-left: auto; color: var(--a-mute); font-size: 12.5px; font-variant-numeric: tabular-nums }
+.agent-status-chip { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: #22211e; color: var(--a-mute); white-space: nowrap }
+.agent-status-chip.answered { background: #16261c; color: var(--a-green) }
+.agent-status-chip.partial { background: #2e2614; color: var(--a-amber) }
+.agent-status-chip.open { background: #2e1a18; color: var(--a-red) }
+.agent-sources { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px }
+.agent-sources a { color: var(--a-gold); text-decoration: none; overflow-wrap: anywhere }
+.agent-sources a:hover { text-decoration: underline }
+.agent-next { margin: 0; padding-left: 1.2em; color: #d9d7d0; font-size: 14px; line-height: 1.7 }
+.agent-steps .agent-step-meta { max-width: 22em; overflow: hidden; text-overflow: ellipsis }
+@media (max-width: 640px) { .agent-finding-meta { margin-left: 0; width: 100% } }
+.agent-aside { color: var(--a-faint); font-size: 12.5px }
+/* Same dark-card ink as the run card, site card and inquiries (light page theme) */
+.agent-answer, .agent-findings > li { --a-ink: #f5f2eb; --a-mute: #bdb6aa; --a-faint: #b2aa9c; --a-line: #49453e; color: var(--a-ink); background: #252423; }
+.agent-answer .agent-aside { color: var(--a-faint) }
