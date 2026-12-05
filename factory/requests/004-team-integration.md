@@ -2,7 +2,7 @@
 
 ## Decisions
 - The user prioritizes teammates' behavior and intent over conflicting earlier Minchan UI choices, especially Asano Yu and Hyeongjun Jang.
-- Include main through 1879504 (Yu PR #2/#6/#12, Hyeongjun API PR #4 and team README/factory documentation through PR #11), Hyeongjun's declutter contribution (PR #3, 2327ef2), and Daisuke134's ocean-mode PR #13 (70eb156). The user explicitly authorized merging all integrated work to main after validation.
+- Include main through 89ebce1 (Yu PR #2/#6/#12/#14, Hyeongjun API PR #4 and team README/factory documentation through PR #11), Hyeongjun's declutter contribution (PR #3, 2327ef2), and Daisuke134's ocean-mode PR #13 (merged as 559decd). The user explicitly authorized merging all integrated work to main after validation.
 - Yu's bundled-data request parser, evaluation engine, animated four-agent graph, candidate results, draft inquiries and map handoff are the default experience. They must not be hidden behind an API-key requirement.
 - Keep Minchan's Pika identity, one-sentence first screen, minimal composer, stable JA/EN sizes and accessible online research route. Keep Hyeongjun's tooltips, result hierarchy, compact controls and bilingual docs.
 - Use a bright neutral background, dark heading and charcoal composer, per the latest user correction; retain the team’s animated survey-field geometry and workflow. It is decorative geometry, not real geographic evidence. Desktop and narrow desktop panels are the target.
