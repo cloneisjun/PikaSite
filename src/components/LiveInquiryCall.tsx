@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { Lang } from '../types'
 import { text } from '../types'
 import { readVoiceCall, type VoiceQuestion, type VoiceResult, type VoiceSession } from '../engine/voiceCalls'
+import { tr, UI } from '../i18n'
+import { Icon } from './ui'
 import { AGENT_REVIEW } from '../engine/inquiryAnswers'
 
 export const DEMO_NOTICE = text('デモ：参加リンクを開いた人が窓口役として応答します。実際の窓口には発信しません。', 'Demo: the office side is answered by a person on the join link. No real office is called.')
 const STATUS = {
-  ringing: text('窓口役の参加待ち', 'Waiting for office participant'),
+  ringing: UI.ringingOffice,
   in_progress: text('通話中', 'In progress'),
   ended: text('終了', 'Ended'),
 }
@@ -14,6 +16,7 @@ const STATUS = {
 type Props = { session: VoiceSession; script: string; questions: VoiceQuestion[]; lang: Lang; onFinish: (result: VoiceResult) => boolean; onClose: () => void }
 export function LiveInquiryCall({ session, script, questions, lang, onFinish, onClose }: Props) {
   const [result, setResult] = useState<VoiceResult | null>(null)
+  const [officeJoined, setOfficeJoined] = useState(false)
   const [start] = useState(Date.now)
   const [elapsed, setElapsed] = useState(0)
   const [ending, setEnding] = useState(false)
@@ -32,6 +35,7 @@ export function LiveInquiryCall({ session, script, questions, lang, onFinish, on
       try {
         const value = await readVoiceCall(session.callId, controller.signal)
         if (controller.signal.aborted || finished.current) return
+        if (value.status === 'in_progress') setOfficeJoined(true)
         setResult(value)
         setIssue(issue => issue === 'poll' ? null : issue)
         if (value.status === 'ended') {
@@ -81,12 +85,16 @@ export function LiveInquiryCall({ session, script, questions, lang, onFinish, on
   const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`
   const answered = new Set(result?.answers.filter(answer => answer.answer.trim()).map(answer => answer.question_id))
   const unanswered = questions.filter(question => !answered.has(question.id))
+  const missed = status === 'ended' && !officeJoined && !answered.size && !result?.transcript.some(entry => entry.speaker === 'office')
   return <div className="dialog-content live-inquiry-call" data-testid="live-inquiry-call">
     <p className="notice info">{DEMO_NOTICE[lang]}</p>
-    <p role="status"><strong>{STATUS[status][lang]}</strong> · <time>{clock}</time></p>
+    <div className={status === 'ringing' ? 'office-waiting' : undefined}><p role="status"><strong>{STATUS[status][lang]}</strong> · <time>{clock}</time></p>
+      {status === 'ringing' && <p>{tr('joinGuide', lang)}</p>}
+      {status !== 'ended' && <a className="button primary action-pill office-join" href={session.officeJoinUrl} target="_blank" rel="noopener"><Icon name="phone" />{tr('joinOffice', lang)}</a>}
+    </div>
     {status !== 'ended' && <div className="inquiry-action-row">
-      <button className="button secondary" onClick={() => void copy()}>{text('窓口役の参加リンクをコピー', 'Copy office join link')[lang]}</button>
-      <button className="button primary" onClick={() => void end()} disabled={ending}>{ending ? text('終了処理中…', 'Ending…')[lang] : text('通話を終了', 'Hang up')[lang]}</button>
+      <button className="button secondary small-button" onClick={() => void copy()}>{text('窓口役の参加リンクをコピー', 'Copy office join link')[lang]}</button>
+      <button className="button secondary" onClick={() => void end()} disabled={ending}>{ending ? text('終了処理中…', 'Ending…')[lang] : text('通話を終了', 'Hang up')[lang]}</button>
     </div>}
     {copyStatus === 'copied' && <p role="status">{text('コピーしました', 'Copied')[lang]}</p>}
     {copyStatus === 'failed' && <label>{text('コピーできません。リンクを選択してコピーしてください。', 'Copy failed. Select and copy the invitation link.')[lang]}<input readOnly value={session.officeJoinUrl} onFocus={event => event.currentTarget.select()} /></label>}
@@ -105,10 +113,11 @@ export function LiveInquiryCall({ session, script, questions, lang, onFinish, on
     </div>
     {result?.status === 'ended' && <>
       <p className="notice info">{AGENT_REVIEW[lang]} · {text('デモの回答は実際の窓口回答ではありません。', 'Demo answers are not replies from a real office.')[lang]}</p>
-      {unanswered.length === questions.length && <p>{text('回答は記録されませんでした。', 'No answers were recorded.')[lang]}</p>}
+      {missed && <p role="status" className="notice warning">{tr('missedOffice', lang)}</p>}
+      {!missed && unanswered.length === questions.length && <p>{text('回答は記録されませんでした。', 'No answers were recorded.')[lang]}</p>}
       {unanswered.length > 0 && unanswered.length < questions.length && <p>{text(`未回答の質問：${unanswered.length}件`, `Unanswered questions: ${unanswered.length}`)[lang]}</p>}
-      {result.summary && <p><strong>{text('通話要約：', 'Call summary: ')[lang]}</strong>{result.summary}</p>}
-      {!!result.next_steps.length && <ul>{result.next_steps.map((step, index) => <li key={index}>{step}</li>)}</ul>}
+      {!missed && result.summary && <p><strong>{text('通話要約：', 'Call summary: ')[lang]}</strong>{result.summary}</p>}
+      {!missed && !!result.next_steps.length && <ul>{result.next_steps.map((step, index) => <li key={index}>{step}</li>)}</ul>}
       {!saved && <p role="alert">{text('通話を保存できませんでした。', 'Could not save this call.')[lang]} <button className="button secondary" onClick={() => setSaved(onFinish(result))}>{text('再試行', 'Retry')[lang]}</button></p>}
       <button className="button secondary" onClick={onClose}>{text('閉じる', 'Close call panel')[lang]}</button>
     </>}

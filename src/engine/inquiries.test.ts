@@ -6,6 +6,7 @@ import type { Assumptions, Evaluation, MunicipalData, Site } from '../types'
 import { text } from '../types'
 import { createTestFit, editLayout, separationBands, validateLayout } from './layout'
 import { rectangle } from './geometry'
+import { nextActions } from './nextActions'
 import { emptyRecord, generateInquiries, inquiryDraft, inquiryProgress } from './inquiries'
 import { hasRecordedAnswer, updateReply } from './inquiryAnswers'
 import { stakeholderPacket, stakeholderPacketText } from './stakeholderPacket'
@@ -25,6 +26,24 @@ function result(a: Assumptions = DEFAULTS): Evaluation {
   }
 }
 describe('site-specific inquiry work list', () => {
+  it('orders next actions by knockout, utility need, zoning coverage and remaining inquiries', () => {
+    const evaluation = result()
+    const pending = ['fire', 'planning', 'utility']
+    expect(nextActions(evaluation, pending)).toEqual(['draft', 'planning', 'contact', 'report'])
+    evaluation.categories[0].metrics[0].knownFraction = 0.7
+    expect(nextActions(evaluation, pending)).toEqual(['draft', 'contact', 'report'])
+    evaluation.knockouts = [{ ...text('住居専用', 'Residential'), code: 'residential' }]
+    expect(nextActions(evaluation, pending)).toEqual(['planning', 'draft', 'contact', 'report'])
+    evaluation.knockouts[0].code = 'flood'
+    expect(nextActions(evaluation, pending)).toEqual(['blocker', 'draft', 'contact'])
+    evaluation.categories[0].metrics[0].knownFraction = 0.2
+    expect(nextActions(evaluation, pending)).toEqual(['blocker', 'draft', 'planning', 'contact'])
+    evaluation.knockouts = []
+    evaluation.categories[0].metrics[0].knownFraction = 0.7
+    evaluation.fit.itMw = 0
+    expect(nextActions(evaluation, pending)).toEqual(['contact', 'report'])
+    expect(nextActions(evaluation, [])).toEqual(['report', 'done'])
+  })
   it('uses exact researched Inzai offices, articles and genuine site values without invented contacts', () => {
     const evaluation = result(), items = generateInquiries(site, evaluation, DEFAULTS, municipal)
     const fire = items.find(i => i.id === 'fire')!
