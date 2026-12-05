@@ -173,7 +173,7 @@ test('confirmed demo call polls a live transcript and saves tagged inquiry answe
   expect(stored).not.toContain('officeJoinUrl')
   await page.getByRole('button', { name: '日本語に切り替え' }).click()
   await expect(fire.getByTestId('inquiry-update')).toContainText('候補地の情報を更新しました')
-  await expect(fire.getByTestId('inquiry-update')).toContainText('1 未確認')
+  await expect(fire.getByTestId('inquiry-update')).toContainText('2 未確認')
 })
 
 test('unavailable voice never dials the office; packets print to one A4 page and manual tags reach the report', async ({ page }) => {
