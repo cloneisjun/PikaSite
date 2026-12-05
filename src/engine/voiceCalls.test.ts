@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyRecord } from './inquiries'
-import { hasRecordedUtilityValues } from './inquiryAnswers'
+import { hasRecordedUtilityValues, isCallRecord } from './inquiryAnswers'
 import { recordVoiceResult, type VoiceQuestion, type VoiceResult } from './voiceCalls'
 
 const questions: VoiceQuestion[] = [
@@ -37,7 +37,22 @@ describe('voice call result mapping', () => {
       }],
     })
     expect(record.agentCalls?.[0].answers).toHaveLength(2)
+    expect(record.agentCalls?.[0].questions).toEqual(questions)
+    expect(isCallRecord(record.agentCalls?.[0])).toBe(true)
     expect(recordVoiceResult(record, 'demo-call', questions, ended, '2026-12-05T16:00:00Z')).toBe(record)
+  })
+
+  it('keeps the original before-call context after reload and accepts older records without it', () => {
+    const request = questions.map(question => ({ ...question }))
+    const record = recordVoiceResult(emptyRecord(), 'demo-call', request, ended, '2026-12-05T16:00:00Z')
+    request[0].prediction = 'Changed after the call'
+    const restored = JSON.parse(JSON.stringify(record.agentCalls![0]))
+    expect(restored.questions[0].prediction).toBe('City intake')
+    expect(isCallRecord(restored)).toBe(true)
+    const legacy = { ...restored }
+    delete legacy.questions
+    expect(isCallRecord(legacy)).toBe(true)
+    expect(isCallRecord({ ...restored, questions: [{ id: 'routing', text: 'Routing', prediction: 42 }] })).toBe(false)
   })
 
   it('does not mark an active or unanswered call answered, even when a summary exists', () => {

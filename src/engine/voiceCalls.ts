@@ -1,10 +1,10 @@
-import type { AnswerComparison, CallTranscriptEntry, InquiryRecord, Lang } from '../types'
+import type { AnswerComparison, CallTranscriptEntry, InquiryQuestion, InquiryRecord, Lang } from '../types'
 import { jstDate } from '../format'
 import { isComparison, isStringList, isTranscript } from './inquiryAnswers'
 import { isRecord } from '../validation'
 
 const VOICE_URL = 'http://localhost:8787'
-export type VoiceQuestion = { id: string; text: string; prediction: string | null }
+export type VoiceQuestion = InquiryQuestion
 export type VoiceRequest = { office: string; division: string; topic: string; language: Lang; site: Record<string, string | number>; questions: VoiceQuestion[]; documents: string[] }
 type VoiceAnswer = { question_id: string; answer: string; matches_prediction: AnswerComparison; note: string }
 export type VoiceResult = {
@@ -68,7 +68,7 @@ export function recordVoiceResult(record: InquiryRecord, id: string, questions: 
     return [{ questionId: question.id, question: question.text, answer: reply.answer.trim(), comparison, note: reply.note }]
   })
   const date = jstDate(endedAt)
-  const agentCalls = [...(record.agentCalls ?? []), { id, date, summary: result.summary, nextSteps: result.next_steps, transcript: result.transcript, answers, error: result.error }]
+  const agentCalls = [...(record.agentCalls ?? []), { id, date, summary: result.summary, nextSteps: result.next_steps, transcript: result.transcript, answers, error: result.error, questions: questions.map(question => ({ ...question })) }]
   if (!answers.length) return { ...record, status: record.status === 'answered' ? 'answered' : 'asked', date: record.date || date, agentCalls }
   const answer = answers.map(entry => `${entry.question}\n${entry.answer}`).join('\n\n')
   return { ...record, status: 'answered', date, answer: [record.answer.trim(), answer].filter(Boolean).join('\n\n'), agentCalls }

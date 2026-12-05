@@ -18,6 +18,8 @@ export const isStringList = (value: unknown): value is string[] => Array.isArray
 export const isCallRecord = (value: unknown): value is InquiryCall => isRecord(value)
   && typeof value.id === 'string' && typeof value.date === 'string' && typeof value.summary === 'string'
   && (value.error === null || typeof value.error === 'string') && isTranscript(value.transcript) && isStringList(value.nextSteps)
+  && (value.questions === undefined || Array.isArray(value.questions) && value.questions.every(question => isRecord(question)
+    && typeof question.id === 'string' && typeof question.text === 'string' && (question.prediction === null || typeof question.prediction === 'string')))
   && Array.isArray(value.answers) && value.answers.every(answer => isRecord(answer) && isComparison(answer.comparison)
     && ['questionId', 'question', 'answer', 'note'].every(key => typeof answer[key] === 'string'))
 

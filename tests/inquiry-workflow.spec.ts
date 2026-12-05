@@ -17,7 +17,8 @@ async function openInquiries(page: Page) {
 
 test('confirmed demo call polls a live transcript and saves tagged inquiry answers', async ({ page }) => {
   const requests: VoiceRequest[] = []
-  let health = 0, polls = 0, hangups = 0
+  let health = 0, polls = 0, hangups = 0, answerAvailable = false
+  const reply = { question_id: 'fire-1', answer: 'Demo participant requested a site outline.', matches_prediction: 'differs', note: 'Test fixture, not an office reply.' }
   const transcript = [{ speaker: 'office', text: 'Demo participant: please bring a site outline.', t: Date.now() }]
   await page.route('http://localhost:8787/**', async route => {
     const req = route.request(), path = new URL(req.url()).pathname
@@ -35,13 +36,13 @@ test('confirmed demo call polls a live transcript and saves tagged inquiry answe
       hangups++
       return route.fulfill({ json: {
         status: 'ended', transcript,
-        answers: [{ question_id: 'fire-1', answer: 'Demo participant requested a site outline.', matches_prediction: 'differs', note: 'Test fixture, not an office reply.' }],
+        answers: [reply],
         summary: 'Mock call summary.', next_steps: ['Prepare a site outline.'], error: null,
       }, headers })
     }
     if (path === '/calls/demo-call') {
       polls++
-      return route.fulfill({ json: { status: 'in_progress', transcript, answers: [], summary: '', next_steps: [], error: null }, headers })
+      return route.fulfill({ json: { status: 'in_progress', transcript, answers: answerAvailable ? [reply] : [], summary: '', next_steps: [], error: null }, headers })
     }
     return route.fulfill({ status: 404, headers })
   })
@@ -61,6 +62,11 @@ test('confirmed demo call polls a live transcript and saves tagged inquiry answe
   dialog = page.getByRole('dialog', { name: 'AI agent call (demo)', exact: true })
   await expect(dialog).toContainText('No real office is called.')
   await expect(dialog.getByTestId('voice-transcript')).toContainText(transcript[0].text)
+  await expect(dialog.getByTestId('inquiry-update')).toContainText('Learning from the call')
+  await expect(dialog.getByTestId('inquiry-update')).toContainText('2 still open')
+  answerAvailable = true
+  await expect(dialog.getByTestId('inquiry-update')).toContainText('1 Changed')
+  await expect(dialog.getByTestId('inquiry-update')).not.toContainText('Saved to this site')
   await dialog.getByRole('button', { name: 'Copy office join link' }).click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('http://localhost:8787/office?room=mock')
   await expect.poll(() => polls).toBeGreaterThanOrEqual(2)
@@ -68,11 +74,42 @@ test('confirmed demo call polls a live transcript and saves tagged inquiry answe
   expect(requests[0]).toMatchObject({ office: '印西地区消防組合消防本部', division: '予防課 建築設備係', language: 'en' })
   expect(requests[0].site.parcel_area_m2).toBeGreaterThan(0)
   expect(requests[0].questions.map(q => q.id)).toEqual(['fire-1', 'fire-2'])
+  await page.evaluate(() => {
+    const set = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'sitecheck:shortlist:v1') {
+        Storage.prototype.setItem = set
+        throw new DOMException('Test storage capacity', 'QuotaExceededError')
+      }
+      return set.call(this, key, value)
+    }
+  })
   await dialog.getByRole('button', { name: 'Hang up' }).click()
   await expect(dialog).toContainText('Mock call summary.')
+  const visual = dialog.getByTestId('inquiry-update')
+  await expect(visual).toContainText('Answers waiting to be saved')
+  await expect(visual).not.toContainText('Saved to this site')
+  await dialog.getByRole('button', { name: 'Retry', exact: true }).click()
+  await expect(visual).toContainText('Site information updated')
+  await expect(visual).toContainText('Saved to this site')
+  await expect(visual).toContainText('1 Changed')
+  await expect(visual).toContainText('1 still open')
+  await expect(visual.getByTestId('information-update-fire-1').locator('.inquiry-update-before')).toContainText(requests[0].questions[0].prediction!)
+  await expect(visual.getByTestId('information-update-fire-1').locator('.inquiry-update-after')).toContainText('Demo participant requested a site outline.')
+  await expect(visual.getByTestId('information-update-fire-2')).toContainText('Previous information is unchanged.')
+  await visual.screenshot({ path: 'test-results/call-information-update.png' })
+  const viewport = page.viewportSize()!
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(visual).toBeVisible()
+  expect(await visual.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  await visual.evaluate(element => element.scrollIntoView({ block: 'start' }))
+  await page.screenshot({ path: 'test-results/call-information-update-mobile.png' })
+  await page.setViewportSize(viewport)
   expect(hangups).toBe(1)
-  await dialog.getByRole('button', { name: 'Close call panel' }).click()
+  await dialog.getByRole('button', { name: 'View updated site information' }).click()
   await expect(fire.getByTestId('inquiry-status-fire')).toHaveValue('answered')
+  await expect(fire.getByTestId('inquiry-update')).toContainText('1 still open')
+  await expect(fire.getByTestId('information-update-fire-1').locator('.inquiry-update-before')).toContainText(requests[0].questions[0].prediction!)
   await expect(fire.getByTestId('inquiry-answer-fire')).toHaveValue(/Demo participant requested a site outline/)
   await expect(fire.getByText('Confirmed by recorded answer', { exact: true })).toBeVisible()
   await expect(fire).toContainText('not a real office reply')
@@ -80,10 +117,15 @@ test('confirmed demo call polls a live transcript and saves tagged inquiry answe
   await page.locator('.saved-list button').first().click()
   await page.getByTestId('open-inquiries').click()
   await expect(fire.getByTestId('inquiry-status-fire')).toHaveValue('answered')
+  await expect(fire.getByTestId('inquiry-update')).toContainText('1 still open')
+  await expect(fire.getByTestId('information-update-fire-1').locator('.inquiry-update-before')).toContainText(requests[0].questions[0].prediction!)
   const stored = await page.evaluate(() => localStorage.getItem('sitecheck:shortlist:v1'))
   expect(stored).toContain('Mock call summary.')
   expect(stored).toContain('"comparison":"differs"')
   expect(stored).not.toContain('officeJoinUrl')
+  await page.getByRole('button', { name: '日本語に切り替え' }).click()
+  await expect(fire.getByTestId('inquiry-update')).toContainText('候補地の情報を更新しました')
+  await expect(fire.getByTestId('inquiry-update')).toContainText('1 未確認')
 })
 
 test('sourced phone handoff requires consent; packets print to one A4 page and manual tags reach the report', async ({ page }) => {
@@ -108,7 +150,8 @@ test('sourced phone handoff requires consent; packets print to one A4 page and m
   await call.click()
   const confirmation = page.getByRole('dialog', { name: /Call .* at 0476-46-9974\?/ })
   await expect(confirmation.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused()
-  await expect(confirmation.getByRole('heading', { name: 'Phone script' })).toBeVisible()
+  await confirmation.getByText('Phone script', { exact: true }).click()
+  await expect(confirmation.locator('.inquiry-readable-text')).toBeVisible()
   await confirmation.getByText('Prepared stakeholder packet (not automatically attached)').click()
   await expect(confirmation.getByRole('img', { name: 'Concept layout snapshot' })).toBeVisible()
   await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()

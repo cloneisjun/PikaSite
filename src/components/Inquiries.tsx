@@ -49,6 +49,7 @@ export function Inquiries({ target, site, result, assumptions, records, saved, l
         {item.official && <OfficeContact office={item.official} lang={lang} />}
         {!!item.relatedOffices?.length && <details><summary>{text('相談先候補（担当は要確認）', 'Possible consultation contacts — confirm responsibility')[lang]}</summary>{item.relatedOffices.map(office => <section key={office.id}><strong>{office.name} {office.division}</strong><OfficeContact office={office} lang={lang} /></section>)}</details>}
         {!isInzai(site) && <p className="small">{text('この自治体の連絡先は未収録です。', 'Contact not loaded for this municipality.')[lang]}</p>}
+        <InquiryAnswerEvidence record={record} lang={lang} />
         {record.status === 'asked' && <p className="notice info">{text('照会後は下の回答欄に内容を記録してください。', 'Record the office’s answer below after contacting them.')[lang]}</p>}
         <p><strong>{PUBLIC_PREDICTIONS[lang]}</strong></p>
         <p>{item.why[lang]}</p><p className="small">{item.law[lang]} · {text('適用・未収録基準は窓口確認', 'Confirm applicability and unrecorded rules with the office')[lang]}</p>
@@ -77,7 +78,6 @@ export function Inquiries({ target, site, result, assumptions, records, saved, l
           if (!event.currentTarget.validity.valid) { setFeedback(text('回答値は0以上の有効な数値・日付を入力してください。', 'Enter a valid nonnegative reply value / date.')[lang]); return }
           setFeedback(''); updateAnswer({ [key]: event.target.value })
         }} /></label>)}</div>}
-        <InquiryAnswerEvidence record={record} lang={lang} />
         {previous.filter(entry => entry.item.id === item.id && !entry.record.agentCalls?.length).map(entry => <p className="previous-answer" key={entry.candidate.site.id}>{text('過去の窓口回答（担当・適用は再確認）', 'Previous office answer — reconfirm responsibility / applicability')[lang]} · {entry.item.office[lang]} · {entry.record.date || '—'} · {entry.candidate.site.name[lang]}: {entry.record.answer} {entry.item.id === 'utility' && `${entry.record.capacityKva || '—'} kVA / ${entry.record.energizationDate || '—'} / ${entry.record.contributionYen || '—'} JPY`} {entry.record.gap}</p>)}
         {(['email', 'phone'] as const).map(kind => <details key={kind}><summary>{text(kind === 'email' ? '送信用メール下書き' : '電話台本', kind === 'email' ? 'Ready-to-send email draft' : 'Phone script')[lang]}</summary><button className="button secondary small-button" onClick={() => copy(inquiryDraft(item, site, result, assumptions, lang, kind === 'phone'))}>{text('コピー', 'Copy')[lang]}</button><textarea readOnly rows={12} aria-label={`${item.topic[lang]} ${kind}`} value={inquiryDraft(item, site, result, assumptions, lang, kind === 'phone')} /></details>)}
       </details>
