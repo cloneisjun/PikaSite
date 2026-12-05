@@ -483,7 +483,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       const element = document.createElement('button')
       element.className = `region-marker region-${region.id}`
       element.dataset.testid = `region-marker-${region.id}`
-      const count = SAMPLES.filter(s => s.region === region.id).length
+      const count = SAMPLES.filter(s => s.region === region.id && s.kind !== 'ocean').length
       const label = `${region.name[props.lang]} · ${count} ${tr('regionSamples', props.lang)}`
       element.setAttribute('aria-label', label)
       const title = document.createElement('strong'); title.textContent = region.shortName[props.lang]
@@ -507,7 +507,27 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       leader.style.transform = `rotate(${Math.atan2(endpointY, x)}rad)`
       anchor.append(leader, dot, element)
       return new maplibregl.Marker({ element: anchor, anchor: 'center' }).setLngLat(region.center as [number, number]).addTo(map)
-    }) : samples.map(sample => {
+    }).concat(SAMPLES.filter(s => s.kind === 'ocean').map(sample => {
+      // Undersea concept sites get their own marker out at sea so they are visible from the Japan overview.
+      const element = document.createElement('button')
+      element.className = 'region-marker ocean-marker'
+      element.dataset.testid = `ocean-marker-${sample.id}`
+      element.setAttribute('aria-label', sample[props.lang])
+      const title = document.createElement('strong'); title.textContent = props.lang === 'ja' ? '海底DC' : 'Undersea DC'
+      const badge = document.createElement('span'); badge.textContent = 'NEW'
+      element.append(title, badge)
+      element.onclick = event => { event.stopPropagation(); latest.current.onSample(sample) }
+      const anchor = document.createElement('div')
+      anchor.className = 'region-marker-anchor ocean-marker-anchor'
+      const dot = document.createElement('span'); dot.className = 'region-marker-dot'; dot.setAttribute('aria-hidden', 'true')
+      const x = 0, y = 82
+      element.style.top = `${y}px`; element.style.left = `${x}px`
+      const leader = document.createElement('span'); leader.className = 'region-marker-leader'; leader.setAttribute('aria-hidden', 'true')
+      leader.style.width = `${Math.hypot(x, y + 16)}px`
+      leader.style.transform = `rotate(${Math.atan2(y + 16, x)}rad)`
+      anchor.append(leader, dot, element)
+      return new maplibregl.Marker({ element: anchor, anchor: 'center' }).setLngLat(sample.center as [number, number]).addTo(map)
+    })) : samples.map(sample => {
       const element = document.createElement('button')
       element.className = 'region-sample-marker'
       element.textContent = sampleShortName(sample, props.lang)

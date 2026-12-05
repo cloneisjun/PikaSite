@@ -956,3 +956,10 @@ select { padding: 9px 28px 9px 9px; border: 1px solid #d1ddd6; border-radius: 4p
 
 .agent-open-map { background: #1f1f1f; color: #fff; border-color: #1f1f1f; font-weight: 600; }
 .agent-open-map:hover { background: #000; }
+
+/* Undersea concept marker on the Japan overview */
+.region-marker.ocean-marker { background: #eef6f8f2; color: #0f4c63; box-shadow: 0 2px 8px #0f4c6330 }
+.region-marker.ocean-marker span { background: #0f6f8a; color: #fff; letter-spacing: .06em }
+.region-marker.ocean-marker:hover { background: #dcedf2 }
+.ocean-marker-anchor .region-marker-dot { background: #0f6f8a }
+.ocean-marker-anchor .region-marker-leader { background: #0f6f8a }
