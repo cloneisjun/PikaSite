@@ -12,75 +12,76 @@
   <img src="docs/images/pikasite-banner.webp" alt="Pikachu overlooks an illustrated data center campus in rural Japan, with the candidate parcel outlined in amber." width="100%" />
 </p>
 
-<h2 align="center">Pick a site. See if it can fit a <mark>data center</mark>.</h2>
+<h2 align="center">Pick a site. See if it fits a <mark>data center</mark>.</h2>
 
-<p align="center">
-  <strong>Map-based data center site screening for Japan.</strong>
-</p>
+**Map-based data center site screening for Japan.** Built for land-sourcing and permitting teams at small and mid-size developers, including modular and container operators.
 
-<p align="center">
-  Select or draw a parcel. Check flood risk, terrain, zoning and nearby power infrastructure.<br />
-  Explore a 3D campus concept, estimate IT capacity and compare sites.<br />
-  Take a two-page feasibility report into your next conversation with the utility or municipality.
-</p>
+[Live demo](https://cloneisjun.github.io/PikaSite/) · [Get started](#run) · [Features](#use)
 
-<p align="center">
-  <a href="#run">Get started</a> &middot;
-  <a href="#use">Features</a>
-</p>
+### What it does
 
-**Live demo:** https://cloneisjun.github.io/PikaSite/
+- **Screen parcels.** Pick a block or draw a boundary. Check flood risk, terrain, zoning, and nearby power infrastructure.
+- **Test-fit in 3D.** Edit a campus, small-building, or container layout and estimate IT capacity.
+- **Prepare inquiries.** Create one-page packets for utilities and municipalities. Log replies on grid capacity, energization dates, and connection costs alongside public data.
+- **Export a summary.** Print a two-page feasibility report with an optional inquiry appendix.
 
-For field-side land sourcing and application staff at small and mid-size data-center developers, including container / modular operators.
+### Quick demo (JA / EN)
 
-**Practitioner demo (JA / EN):** evaluate **Inzai upland** → **Inquiries** → open an office-specific **Packet** (copy or print to one A4 page) → review source-labelled contacts and quoted general rules → record the reply → reload and reopen the candidate. The excerpts are prompts for consultation, not applicability or approval decisions.
+1. Open the [live map](https://cloneisjun.github.io/PikaSite/#map) and select **Evaluate Inzai sample**.
+2. Open **Inquiries & calls** and choose an office **Packet** to see the contact details and source excerpts.
+3. Log a sample reply, reload, and reopen the candidate. Open **Report** to see the reply alongside public-data estimates.
 
-After confirmation, PikaSite can open the user's phone or mail app; it does not dial, send email or attach files itself. Email is unavailable where no official address was quoted, including the bundled Inzai research. With the [local voice service](voice/README.md) running, **Call** instead offers an AI agent demo: share the office join link with a consenting teammate who plays the office. No real office is called. Outside Inzai the tab shows a **generic checklist — municipal rules not collected**; unverified regulations, quantities and contacts are never filled in.
+### Screening limits
 
-PikaSite learns from each inquiry by saving the reply with a **matches**, **differs**, or **new information** tag and distinguishing recorded answers from public-data predictions in the report. The workspace answer log keeps the candidate-specific evidence; it does not rewrite rules or apply replies to another site. Agent demo replies, summaries and transcripts persist with the candidate and are marked for review, not treated as actual office determinations.
-
-Facility defaults are explicit screening assumptions: campus minimum **0.5ha**, small building **0.1ha** with a **5MW** ceiling, container **0.05ha**. Generic modules are editable examples, **not vendor specifications**. Packing retains conservative full-plant, roads, irregular-parcel and known-feature exclusions; a small minimum does not guarantee equipment fits. Module perimeter service lanes assume half the internal road width or the specified clearance, whichever is larger; fire-vehicle movement is unverified. Battery / fuel are separate reserved yards with editable building and boundary distances, labelled assumptions pending fire consultation.
-
-Facility type, generic dimensions, IT capacity and separation distances are editable design assumptions, not vendor specifications or permit guarantees; confirm quantities and boundary / building distances in fire consultation. The gap between published spare capacity and the actual reply, plus receiving capacity, energization timing and contribution charges, are recorded in the workspace and carried into the comparison and report. Official source quotations stay in Japanese; explanations, drafts and controls are available in JA / EN.
-
-Official Inzai research is normalized by `node scripts/prepare-inzai.mjs` into `public/data/municipal/inzai.json`. Only allowlisted general rules are exposed, with original sources and independent verification notes. Downloaded PDFs are **not** bundled. The main report keeps its screening pages and provides an optional inquiry/source appendix.
-
-For GitHub Pages: `npm run build:pages` uses `/PikaSite/`; all runtime bundled-data URLs honor Vite's `BASE_URL`. Standard `npm run build` remains root-hosted.
+- The editable starting assumptions are 0.5 ha for a campus, 0.1 ha and up to 5 MW for a small building, and 0.05 ha for a container site. Check equipment dimensions, battery and fuel setbacks, and permit requirements with suppliers and local authorities.
+- Inzai includes sourced rules quoted in Japanese. Other municipalities get a generic checklist. Replies stay with the candidate and appear as recorded answers in the report.
+- PikaSite opens your phone or mail app after confirmation. With the [local voice service](voice/README.md), **Call** runs a role-play with a teammate playing the office.
 
 ## Run
 
-Node.js 22.12+ (tested with Node 26).
+Use **Node.js 22.12+**.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. Start on the **whole-Japan map**: select one of five region markers, or press **Evaluate Inzai sample** for a single flight and screening. Compare with the riverside sample to see the actual mapped flood exclusion.
+Open the local URL printed by Vite. Enter a screening request or choose **Map tool** to browse the Japan map. Try the Inzai upland and riverside samples to see how flood risk changes the result.
+
+### Build and preview
 
 ```sh
 npm run build
 npm run preview
 ```
 
-Both modes serve bundled real datasets. **External public services are on by default.** The sidebar discloses the recipients and can disable them; the choice persists. Five regions' sample surroundings work offline: Ishikari/Hokkaido, Inzai–Shiroi/Chiba, Tama–Sagamihara, Osaka Ibaraki–Keihanna and Kitakyushu/Hibikinada. The Japan opening map and observed navigation tiles are bundled, but this is **not nationwide offline evaluation**. Elsewhere in Japan, address search/drawing uses live GSI elevation/hazards and Overpass power/existing features. Loading, timeout, fallback and retry are visible; provider failure means **unavailable/unknown**, not absence. Zoning outside bundled coverage remains unknown with its reason. Search requires an explicit action; evaluation also resolves municipality with GSI reverse locality when external services are enabled. Failure leaves locality unverified, and offline samples retain their stated sample locality.
+Use `npm run build:pages` for GitHub Pages. It sets Vite's base path to `/PikaSite/`. The standard build serves from the root path.
+
+### Data and offline coverage
+
+- Bundled samples work offline in five areas: Ishikari, Inzai–Shiroi, Tama–Sagamihara, Osaka Ibaraki–Keihanna, and Kitakyushu.
+- Live public services are on by default and can be turned off in the sidebar. GSI provides address, terrain, and hazard data. Overpass supplies mapped power and existing features. Missing coverage or a failed request is marked **unknown** or **unavailable**.
+- Run `node scripts/prepare-inzai.mjs` to regenerate `public/data/municipal/inzai.json` with selected general rules and their sources. The original PDFs are kept outside the app.
 
 ## Use
 
-- Region markers and grouped sidebar headings fly in over 2.5 seconds; **Japan / all regions** always returns to the national view. Selecting a sample directly also flies in and evaluates. Reduced-motion navigation is immediate.
-- **Pick block** proposes an enclosing polygon from real OSM roads, railways and waterways; adjust its vertices before evaluation. This is a road-bounded block, **not a cadastral lot**. If no enclosure is found, the network is too complex, or the block exceeds the stated **30 ha** limit, the UI explains why and offers drawing. Draw a polygon or explicitly place a user rectangle as alternatives. Neutral clicks never replace the parcel.
-- Edit polygon vertices by dragging or by coordinates; vertices can be removed. Invalid/self-intersecting boundaries are rejected with field-specific coordinate errors. Escape cancels drawing even while its controls have focus; existing equipment labels never intercept drawing clicks.
-- Open each evidence row for its value, source, retrieval date, confidence and calculation.
-- Change **Assumptions** for instant recalculation. The **1kW rack-limited baseline → 10kW** demonstration is distinct from normal 10/30/60kW presets; rack potential and plant-capped IT are separate. Extra floors/density or removing a hall need not change plant-limited MW. Restore defaults clears invalid drafts. Zoning is area-weighted: the reshaped upland parcel's **100% unknown** area is neutral, not a Pass.
-- Evaluation frames the campus at **58° pitch / −18° bearing**. Rotate buttons step 45°, tilt and reset have keyboard-accessible controls, and auto-rotate slowly completes 360° (disabled with reduced motion). Left-drag pans; right-drag or Ctrl+drag rotates/tilts; two-finger scrolling orbits/pitches and pinch zooms. The first 3D view shows a dismissible hint. **Overview / Site view** shows the candidate connection or returns to the aerial campus. Native source **z4–7** Japan tiles and observed region-flight coverage are bundled. Light/Standard remain north-up 2D context; cartographic parent tiles are never enlarged to disguise missing detail. Attribution switches JA/EN.
-- **Test-fit → Edit layout**: drag module labels with **5 m grid snapping**, or use keyboard nudges; swap modules, add/remove halls, rotate the grid 15°, and choose generated **A/B/C** arrangements. Parcel/setback containment, existing-feature exclusions, no overlaps and connected internal-road access are enforced by the pure engine. An invalid drop snaps back with a visible reason. Shared formulas immediately update MW/MVA, equipment counts, coverage/FAR and score; the 3D scene, saved candidate and report retain the edited layout and **Edited by user** label. Reset restores the generated layout.
-- Discipline buttons replace the scene, not just its opacity: **Power** shows real candidate assets, route/feeders and individual N+1 equipment; **Cooling** shows repeated units and per-hall heat loads; **Building** shows levels, floor areas/racks and coverage/FAR; **Civil** shows real DEM samples, flood volume, setback, exclusions and unallocated corners; **Access** emphasises roads, entrance, real nearest road/DC and assumed fire-access bands. Each has its own camera, legend and sourced/assumed figure card. **All** restores the campus. Equipment visuals are conceptual, utility capacity is unknown, and cut/fill is not computed.
-- **Existing features** reports actual mapped crossing lengths/classes and building count/footprint, with OSM completeness caveats. Assumed class-specific corridors and building footprints are excluded from packing, including split buildable polygons. Road closure/relocation requires administrator confirmation; buildings require acquisition/demolition checks. Unavailable data says **unknown — check aerial photo / on site**, never “none.” The evaluation, score, report and comparison carry this evidence.
-- A **7.5s evidence-publication budget** leaves time for calculation/rendering within the 10s evaluation deadline. Slow power, zoning or optional roads produce explicitly pending/unknown fields and merge automatically when they arrive. A road failure never erases loaded power/DC evidence.
-- **Save candidate** adds or updates a local shortlist. Custom parcels have sequential, area-qualified default names, centroid coordinates, and an editable name before saving. Editing a boundary creates a new identity and invalidates the old locality. **Compare sites** includes location and read-only saved assumptions. Valid entries survive a corrupt neighbor; the original payload is quarantined under `sitecheck:shortlist:v1:recovery`. **Data & provenance → Candidate data in this browser** offers confirmed deletion of the shortlist and every recovery copy, which also contain precise site data.
-- **Report** opens two A4 pages with a separately framed, keyed snapshot and every metric, including unknowns. Maximum-length CJK / unbroken candidate names wrap on screen and paper; large parcels retain ≥9pt text. A minimal report-only map and asynchronous PNG encoding avoid duplicating hidden hazard/power layers; unchanged snapshots are cached, with parcel/evaluation/assumption/basemap/language invalidation. Sources retain retrieval dates; comparison uses the separate **Evaluation date** label. Long expansion plans are summarized on paper and retained in full in the **Utility draft**. The draft carries the verdict/blockers; blocked sites visibly label capacity as **hypothetical**, also in report/comparison. Copy success/error and manual-copy instructions remain in the sticky toolbar. Reverse-location lookup is optional; runtime validation rejects malformed search/locality payloads through specific recovery states, never false verification or workspace failure. Text is never sent.
-- JA / EN switches the interface, evidence explanations, report and draft, and persists the chosen language. Japanese is the first-visit default.
-- Tile-index failures leave evidence explicitly unknown, show a retry action and use shared exponential retry backoff (1–30s), without uncaught map-protocol exceptions. The header distinguishes bundled-only data from enabled external services.
+### Pick or draw a parcel
+
+Select a region or sample. Use **Pick block** to trace a block bounded by mapped roads, railways, or waterways, up to 30 ha. Confirm legal boundaries separately. You can also draw a polygon or place a rectangle and edit its vertices on the map or by coordinates.
+
+### Review evidence and adjust assumptions
+
+Expand an evidence row to see the value, source, retrieval date, and confidence. Check mapped road crossings and buildings before planning a layout. Use **Assumptions** to recalculate the fit. Rack capacity and the IT load the supporting equipment can serve are shown separately.
+
+### Explore and edit the 3D layout
+
+Drag to pan. Right-drag or Ctrl-drag to rotate and tilt. Use **Power**, **Cooling**, **Building**, **Civil**, or **Access** to inspect one part of the design.
+
+Open **Test-fit** → **Edit layout** to try layouts A/B/C, move modules, or add and remove halls. Invalid placements snap back with a reason. Valid edits update the capacity estimate and carry into saved candidates and reports.
+
+### Save, compare, and report
+
+Use **Save candidate** to keep a site in this browser and **Compare sites** to review your shortlist. Open **Report** for a printable summary or **Utility draft** for a copyable inquiry. Switch between Japanese and English using **JA / EN**.
 
 ## Checks
 
