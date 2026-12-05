@@ -22,22 +22,14 @@ Pick a parcel on the map. PikaSite checks flood risk, zoning, and nearby power i
 
 ### What it does
 
-- **Delegate site inquiries.** We're building PikaSite so an agent can call or email the power utility, local authorities, and water provider on your behalf. It will ask about grid capacity, connection timing and costs, permits, and water supply, then bring the answers back to your site report.
+- **Delegate site inquiries.** An AI agent calls the power utility, local authorities, and water provider on your behalf. It asks about grid capacity, connection timing and costs, permits, and water supply, then brings the answers back to your site report.
 - **Screen parcels.** Pick a block or draw a boundary. Check flood risk, terrain, zoning, and nearby power infrastructure.
 - **Test-fit in 3D.** Edit a campus, small-building, or container layout and estimate IT capacity.
 - **Export a summary.** Print a two-page feasibility report with an optional inquiry appendix.
 
 ![PikaSite evaluates the Inzai upland sample, shows the 3D campus, and opens the Power view.](docs/screens/pikasite-site-screening.gif)
 
-### Software Factory
-
-![PikaSite saves AI call answers to the candidate after the call ends, updates the parcel pin and answer card on the map, and verifies the flow with regression tests.](diagrams/pikasite-software-factory.png)
-
-![PikaSite’s Inzai map shows the parcel pin turn green and the card display Saved after test call answers are stored.](docs/screens/software-factory-map-update.gif)
-
-[Read the Software Factory details](docs/SOFTWARE_FACTORY.md)
-
-### Quick demo (JA / EN)
+### Quick demo
 
 **New home screen:** open [PikaSite](https://cloneisjun.github.io/PikaSite/) without a hash or query string. The composer is the default entry. The map walkthrough below intentionally skips it.
 
@@ -49,7 +41,15 @@ Pick a parcel on the map. PikaSite checks flood risk, zoning, and nearby power i
 
 - The editable starting assumptions are 0.5 ha for a campus, 0.1 ha and up to 5 MW for a small building, and 0.05 ha for a container site. Check equipment dimensions, battery and fuel setbacks, and permit requirements with suppliers and local authorities.
 - Inzai includes sourced rules quoted in Japanese. Other municipalities get a generic checklist. Replies stay with the candidate and appear as recorded answers in the report.
-- PikaSite opens your phone or mail app after confirmation. With the [local voice service](voice/README.md), **Call** runs a role-play with a teammate playing the office.
+- **Email** opens a drafted inquiry in your mail app after confirmation. **Call** starts a voice call in which the AI agent asks the office your questions and saves the answers to the candidate. Calls run through the [voice service](voice/README.md).
+
+### Software Factory
+
+![PikaSite saves AI call answers to the candidate after the call ends, updates the parcel pin and answer card on the map, and verifies the flow with regression tests.](diagrams/pikasite-software-factory.png)
+
+![PikaSite’s Inzai map shows the parcel pin turn green and the card display Saved after test call answers are stored.](docs/screens/software-factory-map-update.gif)
+
+[Read the Software Factory details](docs/SOFTWARE_FACTORY.md)
 
 ## Run
 
@@ -64,9 +64,9 @@ Open the local URL printed by Vite and enter a request such as “5 MW in Hokkai
 
 ### Local AI and web research
 
-Run `npm run build && npm start` for the combined local app at `http://127.0.0.1:5173/`. Hyeongjun's interpretation API reads region and capacity when an OpenAI key is configured; bundled screening still works without a key.
+Run `npm run build && npm start` for the combined local app at `http://127.0.0.1:5173/`. With an OpenAI key, the interpretation API reads region and capacity from your request; bundled screening still works without a key.
 
-Set `OPENAI_API_KEY` in the server environment, a gitignored `.env.local`, or the existing `~/.config/pikasite/openai.env`. Never prefix a secret with `VITE_`. **Web research** under the screening result opens the separate conversation and cited research workspace at `/?workspace=research`; its **Connect AI** form stores a key only in server memory. Missing credentials or provider failures never produce substitute AI answers. This server does not send emails or dial phones; the [voice demo](voice/README.md) is separate.
+Set `OPENAI_API_KEY` in the server environment, a gitignored `.env.local`, or `~/.config/pikasite/openai.env`. Never prefix a secret with `VITE_`. **Web research** under the screening result opens the separate conversation and cited research workspace at `/?workspace=research`; its **Connect AI** form stores a key only in server memory. Missing credentials or provider failures never produce substitute AI answers. This server does not send emails or dial phones; the [voice service](voice/README.md) handles calls.
 
 ### Build and preview
 
@@ -75,11 +75,11 @@ npm run build
 npm run preview
 ```
 
-Use `npm run build:pages` for GitHub Pages. It sets Vite's base path to `/PikaSite/`. The standard build serves from the root path.
+Use `npm run build:pages` for GitHub Pages. It sets Vite's base path to `/PikaSite/`. The standard build serves from the root path. `npm run preview` adds CSP and referrer headers and serves gzip-compressed data; static hosts must configure compression and response-only protections such as `frame-ancestors` themselves.
 
 ### Data and offline coverage
 
-- Bundled samples work offline in five areas: Ishikari, Inzai–Shiroi, Tama–Sagamihara, Osaka Ibaraki–Keihanna, and Kitakyushu.
+- Bundled samples work offline in five areas: Ishikari, Inzai–Shiroi, Tama–Sagamihara, Osaka Ibaraki–Keihanna, and Kitakyushu. Kitakyushu also has an offshore sample for an underwater data center concept.
 - Live public services are on by default and can be turned off in **Map layers**. GSI provides address, terrain, and hazard data. Overpass supplies mapped power and existing features. Missing coverage or a failed request is marked **unknown** or **unavailable**.
 - Run `node scripts/prepare-inzai.mjs` to regenerate `public/data/municipal/inzai.json` with selected general rules and their sources. The original PDFs are kept outside the app.
 
@@ -113,9 +113,9 @@ npx playwright install chromium
 npm run factory:check -- factory/requests/004-team-integration.md
 ```
 
-The [software factory](factory/README.md) records request/checkout hashes, runs unit and local server tests, builds the app and checks the agent, research, map, inquiry, Round 6 and Round 7 workflows at two desktop sizes. Playwright owns preview port **5191**, leaving the review app on **5173**. Synthetic AI, voice and public-service responses are test fixtures, **not live-provider evidence**. Historical suites for permanent sidebars remain outside this gate. Review the logs and screenshots before merging.
+The [software factory](factory/README.md) records request/checkout hashes, runs unit and local server tests, builds the app and checks the agent, research, map, 3D layout and inquiry workflows at two desktop sizes. Playwright owns preview port **5191**, leaving the review app on **5173**. Synthetic AI, voice and public-service responses are test fixtures, **not live-provider evidence**. Review the logs and screenshots before merging.
 
-Build-enforced gzip JavaScript budgets: **250,000 bytes entry shell**, **300,000 MapLibre vendor**, **16,000 map implementation**, **700,000 total**. MapLibre / map implementation load separately from the shell; optional dialogs remain lazy. Vite's uncompressed 500kB advisory is retained, not increased to hide size.
+The build fails if gzipped JavaScript exceeds the budgets in `vite.config.ts` (700,000 bytes in total).
 
 ## Real data and refresh
 
@@ -127,35 +127,18 @@ npm run fetch:tiles
 npm run fetch:zoning
 ```
 
-- `fetch-power.mjs`: real OSM substations, lines, DC tags and regional roads, plus detailed sample-surroundings **all highway classes, buildings, railways and waterways**. Sends a User-Agent; retries transient failures with backoff and rejects incomplete results. Alternate Overpass endpoint supported. Detailed feature manifests preserve their actual queries and coverage.
-- `fetch-tiles.mjs`: downloads **unmodified** GSI/hazard PNGs and aerial JPGs, deriving exact coverage from irregular polygon bounds. `--japan` refreshes native low-zoom national coverage; `--observed` acquires the actual navigation requests recorded in `public/data/navigation-tile-coverage.json`. Run `node scripts/prepare-data.mjs` afterwards. Acquisition/runtime share official layer IDs, URLs, extensions and sample zooms. Actual HTTP 404 coverage is separate from transport failures; successful/404 entries are reused.
-- `fetch-zoning.mjs`: downloads official MLIT A29 archives, extracts their original **2019** GeoJSON, and spatially filters to demo-site neighborhoods. Requires the system `unzip` command. No invented zoning; uncovered locations are unknown. This historical dataset is not current legal confirmation.
-- `samples.json`: nine different irregular, aerial/OSM-informed illustrative blocks (including concave/elongated shapes), **not cadastral boundaries, vacancy, listings or ownership claims**. Each includes its boundary/current-use basis. Eight avoid mapped interior crossings/buildings; **Shiroi is explicitly the road-crossing caution example**. `scripts/reshape-samples.mjs` records the reproducible geometry choices, not official cadastral data.
-- `prepare-data.mjs` runs after acquisition and before builds: retain only used source properties/geometry types, round coordinates to six decimals, and partition roads into nearby 0.1° cells loaded per evaluated site. Regional power files are now approximately 0.17–0.79 MB uncompressed instead of 1.6–12.8 MB. Source IDs, exact original queries, vintage and acquisition dates remain in the data/manifests; this processing is not a new source retrieval. A compact tile index replaces the verbose provenance ledger at runtime. Successful bundled GeoJSON responses are validated before use; invalid data produces an explicit unavailable/retry state.
+Each command refreshes one source, then reprocesses the bundled data. [Data sources and refresh](docs/DATA.md) covers what each script fetches, how the sample parcels were drawn, and how to add a demo region.
 
 Attribution: [GSI](https://maps.gsi.go.jp/development/ichiran.html), [Hazard Map Portal](https://disaportal.gsi.go.jp/hazardmapportal/hazardmap/copyright/opendata.html), [MLIT National Land Numerical Information A29](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-A29-v2_1.html), [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
 
-### Adding a demo region
-
-1. Add its stable region ID, bbox and **utilityArea** policy (`kanto`, `kansai`, `chubu`, `hokkaido`, `kyushu`) to `scripts/regions.mjs` and its marker metadata; add irregular illustrative polygons with real boundary/current-use notes to `public/data/samples.json`. Utility-area metadata, not sample IDs, selects voltage bands. New utility areas require a documented policy and regression coverage.
-2. Add the relevant official A29 archive/prefecture to `scripts/fetch-zoning.mjs`. Retain the source vintage and mark genuinely uncovered zoning unknown; never copy another region's zoning.
-3. Run all three acquisition commands. Check `power-manifest.json` links the region ID to the correct GeoJSON/bbox, zoning includes the sample neighborhood or an explicit unknown, and every required tile has a real source/status/date. Tile coverage derives from sample geometry, not an ID allowlist.
-4. Build and run the full browser suite: the regional smoke check iterates **every sample**. Inspect evidence and site/overview imagery, confirm missing power is distinguished from a failed bundled download, and keep source attribution intact.
-
 ## Evaluation boundaries
 
-The pure engine is in `src/engine/`; editable defaults and visible weights are in `src/config.ts`. UI dictionaries are in `src/i18n.ts`; generated evidence includes both language variants.
+This is first-pass screening, not an engineering design, municipal determination or utility response.
 
-- Flood, storm surge and tsunami: published RGB colors → depth **intervals**, never midpoint depths. Polygon-masked z16 pixel centers; large parcels are uniformly subsampled. Partial ranges cover evidenced pixels; overlap fractions retain all site pixels as denominator. Open-ended ≥20m stays open-ended. A confirmed majority at ≥3m is a knockout for all three layers. **Any of these three layers overlapping ≥2% is at most Conditional** until critical-plant protection/platform or avoidance is demonstrated, including severe flooding below the majority threshold. **Any of the six hazard layers unassessed or ≥2% unknown also blocks Promising**, independently of average completeness. Thresholds are stated screening assumptions in `SCREENING` (`src/config.ts`) and the UI, not statutory approval criteria. Common depth classes and overlapping provider-specific shallow colors are grouped separately in the legend.
-- Official HTTP 404 or a transparent pixel in an obtained tile: outside the published assumed area, counted as estimated pass evidence, **not** measured safety. Fixed caveat: published national dataset only; small rivers / inland flooding may be unmapped — confirm with the municipal hazard map. Unrequested tiles, download failures/timeouts, missing bundled files and unknown colors remain unknown. Coverage reports classified + outside versus unknown. Sampling is bounded to 24 tiles per layer. Hazard **display overlays** use verified manifest tiles only, skip unindexed tiles and cap overzoom at source z16 to avoid requesting officially absent rasters. Parcel evaluation can still query unbundled evidence when external services are enabled; an unrequested display area is not evidence of safety.
-- Terrain: GSI signed 24-bit / 0.01m `dem_png` elevations, interior grid, finite-difference estimated slopes. Not a survey. Retrieval failure means terrain **unknown**, never 0 MW or a physical knockout. The fit remains computed with a prominent **flat, serviced platform assumption**, and the verdict cannot be Promising without sufficient terrain evidence. Official decoded no-data is separately identified as water-or-unmapped evidence, not a verified coastline or proof of sea. **Slope >5° or relief >5m** lowers the terrain score and blocks Promising pending grading/platform/access design; **>15° or >15m** is a decisive terrain concern. Relief acts independently of slope. No cut/fill quantities are invented; inverse required area is plan-area-only.
-- Power: Japan's statutory AC special-high-voltage threshold is **over 7kV**, not 66kV. Receiving bands use peak **kW including PUE** and are **indicative preferences, never exclusive eligibility filters**. The nearest station/line across all voltage classes remains a consultation candidate, including unknown voltage, with an outside-guide caveat and review credit where applicable. Every tagged bus is retained; a matching bus is preferred within the selected asset, otherwise the guide and actual candidate voltage remain distinct. Regional bands are disclosed assumptions, not utility supply conditions. Missing OSM equipment cannot prove absence. Capacity, connectability and energization timing remain **unknown**.
-- Scoring: pass=1, caution=0.6, fail=0, unknown=0.5; category mean × visible weight. **Grid capacity/timing are unknown and unscored**: 35 power points compare geographic distance, indicative-band alignment and mapped counts, never available utility capacity. Only physically decisive failed metrics cap hazards/power/site at 20%; review/unknown metrics do not flatten ranking. Raster scoring/completeness use actual known fractions. Zoning blends **known area × classified score + unknown area × 0.5**. Unsupported classifications get no pass credit; boundary/point contacts and clips ≤1m² are excluded. **Residential screening knockout requires >50% of known zoning AND ≥80% known parcel coverage** (`SCREENING`, visible UI policy). Other positive residential overlaps remain **Conditional / Caution**: confirm the majority-zone rule (Building Standards Act Article 91), current zoning and DC use classification with the municipality. This is a screening assumption, not established legal prohibition. Incomplete zoning remains unverified. Critical hazard/evidence/terrain gates override averages; packer failure is algorithmic uncertainty.
-- Test-fit: oriented building setbacks and contained/disjoint modules. **Every occupied module touches one connected internal road network**; inaccessible modules are dropped. A separately colored **provisional gate/access spur** is clipped to the parcel edge, outside the building setback but never outside the parcel or across equipment. If unavailable, ingress is explicitly unreserved. Public-road link/rights, gradients and fire access remain unverified; **turning/loading area is not allocated** and requires separate reservation. Twelve-slot and compact five-module searches disclose their limits; no-fit returns no campus geometry. Historic coverage/FAR constrain halls; shrunken halls retain driveways. Assumptions retain **≥400m² halls** and **80m²/hall/floor** cores. Delivered IT=min(rack potential, plant accommodation); unused floors remain visible. Yards assume 100m²/generator, 180m²/transformer, 12m²/receiving-MW switchgear, 45m²/receiving-MW cooling. Whole 2:1 unit envelopes and electrical N+1/switchgear reserves must fit each yard; fractional spaces cannot be pooled. **Thermal accommodation does not verify cooling redundancy or unit-out heat rejection**; this is explicit in Cooling, assumptions, fit, report and draft. Electrical N+1 is only steady-load component arithmetic; fuel/UPS/transients/fire approvals remain unresolved. Construction/future-opening DC records get no existing-cluster credit.
-- Target area: bracketed forward test-fits of the same scaled parcel shape, preserving fixed setbacks, roads, plant allowances and current regulatory assumptions. The reported required parcel passes its own forward capacity test; different land needs fresh legal/engineering confirmation.
-- Existing-feature corridor widths are **screening assumptions**, not surveyed rights of way: motorway 30 m, trunk 24 m, primary 20 m, secondary 16 m, tertiary 12 m, residential/unclassified 10 m, service 6 m, track 4 m, paths 3 m, railway 12 m, waterway 10 m (link/fallback classes are disclosed by the engine). Clipped corridors/building footprints reduce and can split buildable land. The packer follows the dominant parcel edge and separately searches split components; it is **not a global optimiser**. Less available area can occasionally select a more efficient arrangement, so MW is not guaranteed monotonic across unrelated regeneration. Shape efficiency is allocated module/road area divided by buildable area; leftover corners are shown, not claimed buildable.
-- Grid availability, usable/diverse fiber, geotechnics, route rights, construction permits, current zoning and land ownership require further investigation.
+- **Grid capacity and connection timing are always unknown.** Power scores compare distance to mapped equipment and indicative voltage bands, never available utility capacity. Missing OSM equipment does not prove absence.
+- **Unknown is not a pass.** Missing hazard or terrain evidence keeps a site from **Promising**. Lying outside a published hazard area is estimated evidence, not measured safety.
+- **Thresholds are screening assumptions** set in `src/config.ts`, not statutory approval criteria. Zoning comes from a 2019 national dataset, not current legal confirmation.
+- **Test-fit layouts are indicative.** Sample parcels are illustrative, not cadastral boundaries or listings. Public-road access, cooling redundancy and fire approvals remain unverified.
+- Usable/diverse fiber, geotechnics, route rights, construction permits, current zoning and land ownership require further investigation.
 
-Production preview serves CSP/referrer headers and negotiates recursively generated gzip GeoJSON/metadata. `index.html` also carries applicable meta policies. Static deployments must configure compression and response-only protections such as `frame-ancestors` themselves. Bundled screening needs no backend. Optional AI interpretation, conversation, online research and voice require their local services and credentials.
-
-This is first-pass screening, not an engineering design, municipal determination or utility response. Delivery evidence, assumptions and acceptance status are in [`docs/STATUS.md`](docs/STATUS.md).
+[Screening method and limits](docs/SCREENING.md) explains each check and threshold. Delivery evidence, assumptions and acceptance status are in [`docs/STATUS.md`](docs/STATUS.md).

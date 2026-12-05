@@ -122,7 +122,7 @@ export function EvaluationPanel({ pending, inquiries, inquiryProgress, layoutToo
             const [label, button, icon, click] = cards[action]
             return <li key={action}>
               <span className="action-number">{index + 1}</span>
-              <div>{index === 0 && <small>{tr('startHere', lang)}</small>}
+              <div>
                 <span data-testid={action === 'contact' || action === 'done' ? 'inquiry-progress' : undefined}>{label}</span>
               </div>
               <button className="button primary action-pill" title={action === 'draft' ? tr('gridWarning', lang) : undefined} disabled={capturing && (action === 'draft' || action === 'report' || action === 'blocker')} onClick={click}><Icon name={icon} size={16} />{tr(button, lang)}</button>

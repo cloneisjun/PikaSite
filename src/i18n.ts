@@ -7,7 +7,6 @@ export const UI = {
   searchSettings: text('検索の設定', 'Search settings'),
   contactOffices: text('窓口に確認', 'Contact offices'),
   nextActions: text('次にやること', 'Next actions'),
-  startHere: text('まずこれ', 'Start here'),
   nextPower: text('受電容量・受電時期を電力会社に確認', 'Confirm grid capacity and timing'),
   nextPlanning: text('用途地域を自治体に確認', 'Confirm zoning with the city'),
   nextReport: text('候補地の検討結果をまとめる', 'Document the site assessment'),
