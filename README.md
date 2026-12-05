@@ -33,6 +33,8 @@ Pick a parcel on the map. PikaSite checks flood risk, zoning, and nearby power i
 
 ![PikaSite saves AI call answers to the candidate after the call ends, updates the parcel pin and answer card on the map, and verifies the flow with regression tests.](diagrams/pikasite-software-factory.png)
 
+![PikaSite’s Inzai map shows the parcel pin turn green and the card display Saved after test call answers are stored.](docs/screens/software-factory-map-update.gif)
+
 [Read the Software Factory details](docs/SOFTWARE_FACTORY.md)
 
 ### Quick demo (JA / EN)
