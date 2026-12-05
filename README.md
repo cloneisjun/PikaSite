@@ -29,6 +29,8 @@ Pick a parcel on the map. PikaSite checks flood risk, zoning, and nearby power i
 - **Test-fit in 3D.** Edit a campus, small-building, or container layout and estimate IT capacity.
 - **Export a summary.** Print a two-page feasibility report with an optional inquiry appendix.
 
+![PikaSite evaluates the Inzai upland sample, shows the 3D campus, and opens the Power view.](docs/screens/pikasite-site-screening.gif)
+
 ### Software Factory
 
 ![PikaSite saves AI call answers to the candidate after the call ends, updates the parcel pin and answer card on the map, and verifies the flow with regression tests.](diagrams/pikasite-software-factory.png)
