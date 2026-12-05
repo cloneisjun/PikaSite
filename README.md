@@ -2,7 +2,9 @@
 
 ![Pikachu overlooks an illustrated data center campus in rural Japan, with the candidate parcel outlined in amber.](docs/images/pikasite-banner.webp)
 
-An evidence-led, bilingual data-center site-screening prototype for Japan. A static Vite + React + TypeScript + MapLibre application: no API keys, backend, account or paid services.
+**Pick a site. See if it can fit a data center.**
+
+PikaSite is a map-based screening tool for Japan. Select or draw a candidate parcel to check flood risk, terrain, zoning and nearby power infrastructure. See a 3D campus concept, estimate how much IT capacity could fit, and compare sites. Take a two-page feasibility report into your next conversation with the utility or municipality.
 
 ## Run
 
