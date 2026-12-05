@@ -1,0 +1,11 @@
+[
+  { "id": "inzai-upland", "region": "inzai", "center": [140.133, 35.811], "width": 280, "height": 220, "ja": "印西市 高台付近のサンプル区画", "en": "Inzai · upland sample", "locationJa": "千葉県印西市付近", "locationEn": "Inzai, Chiba" },
+  { "id": "inzai-river", "region": "inzai", "center": [140.159, 35.864], "width": 280, "height": 220, "ja": "印西市 利根川沿いのサンプル区画", "en": "Inzai · riverside sample", "locationJa": "千葉県印西市 利根川付近", "locationEn": "Near the Tone River, Inzai" },
+  { "id": "shiroi", "region": "inzai", "center": [140.052, 35.797], "width": 260, "height": 220, "ja": "白井市付近のサンプル区画", "en": "Shiroi · sample parcel", "locationJa": "千葉県白井市付近", "locationEn": "Shiroi, Chiba" },
+  { "id": "tama", "region": "tama", "center": [139.421, 35.617], "width": 280, "height": 220, "ja": "多摩市付近のサンプル区画", "en": "Tama · sample parcel", "locationJa": "東京都多摩市付近", "locationEn": "Tama, Tokyo" },
+  { "id": "sagamihara", "region": "tama", "center": [139.339, 35.582], "width": 280, "height": 220, "ja": "相模原市付近のサンプル区画", "en": "Sagamihara · sample parcel", "locationJa": "神奈川県相模原市付近", "locationEn": "Sagamihara, Kanagawa" },
+  { "id": "osaka", "region": "osaka", "center": [135.55, 34.854], "width": 280, "height": 220, "ja": "茨木市付近のサンプル区画", "en": "Ibaraki · sample parcel", "locationJa": "大阪府茨木市付近", "locationEn": "Ibaraki, Osaka" },
+  { "id": "keihanna", "region": "osaka", "center": [135.77, 34.735], "width": 280, "height": 220, "ja": "京阪奈付近のサンプル区画", "en": "Keihanna · sample parcel", "locationJa": "京都府精華町付近", "locationEn": "Seika, Kyoto" },
+  { "id": "ishikari", "region": "ishikari", "center": [141.3, 43.194], "width": 280, "height": 220, "ja": "石狩市付近のサンプル区画", "en": "Ishikari · sample parcel", "locationJa": "北海道石狩市付近", "locationEn": "Ishikari, Hokkaido" },
+  { "id": "kitakyushu", "region": "kitakyushu", "center": [130.785, 33.945], "width": 280, "height": 220, "ja": "北九州市 響灘付近のサンプル区画", "en": "Kitakyushu · Hibikinada sample", "locationJa": "福岡県北九州市 響灘付近", "locationEn": "Hibikinada, Kitakyushu, Fukuoka" }
+]
