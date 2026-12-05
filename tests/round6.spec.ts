@@ -128,14 +128,30 @@ test('normal-motion region flight is visible for about 2–3 seconds and a sampl
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await offline(page)
   await settled(page)
-  const started = Date.now()
+  // Measure inside the browser: CI transport delays can consume the flight
+  // before a second Playwright assertion reaches the page.
+  await page.getByTestId('map').evaluate(element => {
+    const map = element as HTMLElement
+    let started: number | undefined
+    let movingMidway = false
+    const observer = new MutationObserver(() => {
+      if (map.dataset.cameraMoving === 'true' && started === undefined) {
+        started = performance.now()
+        setTimeout(() => { movingMidway = map.dataset.cameraMoving === 'true' }, 1100)
+      } else if (map.dataset.cameraMoving === 'false' && started !== undefined) {
+        map.dataset.testFlight = JSON.stringify({ elapsed: performance.now() - started, movingMidway })
+        observer.disconnect()
+      }
+    })
+    observer.observe(map, { attributes: true, attributeFilter: ['data-camera-moving'] })
+  })
   await page.getByTestId('region-marker-inzai').click()
-  await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'true')
-  await page.waitForTimeout(1100)
-  await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'true')
+  await expect(page.getByTestId('map')).toHaveAttribute('data-test-flight', /elapsed/)
+  const flight = JSON.parse((await page.getByTestId('map').getAttribute('data-test-flight'))!) as { elapsed: number; movingMidway: boolean }
+  expect(flight.movingMidway).toBe(true)
   await settled(page)
-  expect(Date.now() - started).toBeGreaterThanOrEqual(2000)
-  expect(Date.now() - started).toBeLessThan(3500)
+  expect(flight.elapsed).toBeGreaterThanOrEqual(2000)
+  expect(flight.elapsed).toBeLessThan(3500)
   await page.getByRole('button', { name: 'Japan / all regions', exact: true }).click()
   await settled(page)
   const evaluated = Date.now()
