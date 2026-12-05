@@ -58,6 +58,7 @@ export default defineConfig({
   preview: { headers: securityHeaders },
   server: { headers: securityHeaders },
   build: {
+    minify: 'terser',
     rollupOptions: {
       output: { manualChunks: { maplibre: ['maplibre-gl'] } },
     },
