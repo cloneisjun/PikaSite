@@ -81,14 +81,16 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. Start on the **whole-Japan map**: select one of five region markers, or press **Evaluate Inzai sample** for a single flight and screening. Compare with the riverside sample to see the actual mapped flood exclusion.
+Open the localhost URL printed by Vite. Start with **one request**, such as “a 5 MW data center in Hokkaido”. Yu’s animated agent graph runs the bundled evaluation and returns a candidate, evidence and inquiry drafts. **Open on map** continues with the same parcel and requirements. **Map tool** opens the full Japan workspace; select a sample from **Sites** to compare flood evidence.
+
+For the combined local app (including Hyeongjun’s interpretation API and Minchan’s optional cited web research), run `npm run build && npm start`, then open `http://127.0.0.1:5173/?iteration=impeccable`. The server can use `OPENAI_API_KEY` from the server environment or the existing `~/.config/pikasite/openai.env`. Never use a `VITE_*` secret. Without a key, the default bundled screening still works. The primary composer uses the interpretation API for region, sample and screening requests when connected; other API commands remain available through the API contract and manual map tools. **Web research** opens the separate conversation and public-source research workspace.
 
 ```sh
 npm run build
 npm run preview
 ```
 
-Both modes serve bundled real datasets. **External public services are on by default.** The sidebar footer toggle can disable them, and its info icon lists the recipients; the choice persists. Five regions' sample surroundings work offline: Ishikari/Hokkaido, Inzai–Shiroi/Chiba, Tama–Sagamihara, Osaka Ibaraki–Keihanna and Kitakyushu/Hibikinada. The Japan opening map and observed navigation tiles are bundled, but this is **not nationwide offline evaluation**. Elsewhere in Japan, address search/drawing uses live GSI elevation/hazards and Overpass power/existing features. Loading, timeout, fallback and retry are visible; provider failure means **unavailable/unknown**, not absence. Zoning outside bundled coverage remains unknown with its reason. Search requires an explicit action; evaluation also resolves municipality with GSI reverse locality when external services are enabled. Failure leaves locality unverified, and offline samples retain their stated sample locality.
+Both modes serve bundled real datasets. **External public services are on by default.** The **Map layers** drawer toggle can disable them, and its info icon lists the recipients; the choice persists. Five regions' sample surroundings work offline: Ishikari/Hokkaido, Inzai–Shiroi/Chiba, Tama–Sagamihara, Osaka Ibaraki–Keihanna and Kitakyushu/Hibikinada. The Japan opening map and observed navigation tiles are bundled, but this is **not nationwide offline evaluation**. Elsewhere in Japan, address search/drawing uses live GSI elevation/hazards and Overpass power/existing features. Loading, timeout, fallback and retry are visible; provider failure means **unavailable/unknown**, not absence. Zoning outside bundled coverage remains unknown with its reason. Search requires an explicit action; evaluation also resolves municipality with GSI reverse locality when external services are enabled. Failure leaves locality unverified, and offline samples retain their stated sample locality.
 
 ## Use
 
@@ -165,13 +167,13 @@ The pure engine is in `src/engine/`; editable defaults and visible weights are i
 
 | Time | Action / message |
 | --- | --- |
-| 0–10s | Start on the **Japan map**; switch to EN. Point out five region markers and offline/live coverage, then **Evaluate Inzai sample**: one visible flight to **Promising / 88**. |
+| 0–10s | Enter **5 MW in Hokkaido**; show Yu’s animated graph and the bundled candidate. Open it on the map. |
 | 10–25s | Rotate the 3D campus; switch **Power → Civil** to show real power candidates, unknown utility capacity, terrain and existing-feature evidence. Zoning is **100% unknown**, neutral **5/10**. |
 | 25–45s | Open Assumptions, choose **1kW rack-limited baseline**; in Test-fit enable **Edit layout**, switch B/C, move a hall and remove it: MW drops. Save the edited candidate, then restore default assumptions. Plant-limited layouts need not respond identically. |
 | 45–60s | Select riverside: **Challenging / 68**, with **99.7% ≥3m mapped flooding**, maximum **3–<5m**. Show Civil flood volume and save. |
 | 60–75s | **Japan → Ishikari**, evaluate/save, and compare three locations, existing-feature evidence and saved assumptions. |
 | 75–90s | Reopen upland; open the two-page **Report / Utility draft**. Show source dates, explicit unknowns and edited-layout provenance; copy the draft, never send it. |
 
-Production preview serves CSP/referrer headers and negotiates recursively generated gzip GeoJSON/metadata. `index.html` also carries applicable meta policies. Static deployments must configure compression and response-only protections such as `frame-ancestors` themselves. The app needs no backend.
+Production preview serves CSP/referrer headers and negotiates recursively generated gzip GeoJSON/metadata. `index.html` also carries applicable meta policies. Static deployments must configure compression and response-only protections such as `frame-ancestors` themselves. Bundled screening needs no backend. Optional AI interpretation, conversation, online research and voice require their local services and credentials.
 
 This is first-pass screening, not an engineering design, municipal determination or utility response. Delivery evidence, assumptions and acceptance status are in [`docs/STATUS.md`](docs/STATUS.md).

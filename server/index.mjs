@@ -11,7 +11,7 @@ async function readBody(req) {
   for await (const chunk of req) { size += chunk.length; if (size > 64000) throw new ApiError(413, 'Request is too large.'); chunks.push(chunk) }
   try { return JSON.parse(Buffer.concat(chunks).toString()) } catch { throw new ApiError(400, 'Invalid JSON request.') }
 }
-export function createPikaServer({ key = process.env.OPENAI_API_KEY || '', model = process.env.OPENAI_MODEL || 'gpt-4.1-mini', fetchImpl = fetch } = {}) {
+export function createPikaServer({ key = process.env.OPENAI_API_KEY || '', model = process.env.OPENAI_MODEL || 'gpt-4.1-mini', fetchImpl = fetch, agentMiddleware = null } = {}) {
   let sessionKey = key
   const agent = createAgent({ getKey: () => sessionKey, model, fetchImpl })
   let active = 0
@@ -29,6 +29,7 @@ export function createPikaServer({ key = process.env.OPENAI_API_KEY || '', model
     res.on('close', () => abort.abort())
     let counted = false
     try {
+      if (url.pathname.startsWith('/api/agent/') && agentMiddleware) return agentMiddleware(req, res, () => send(404, { error: 'not_found' }))
       if (url.pathname.startsWith('/api/')) {
         if (req.method === 'GET' && url.pathname === '/api/status') return send(200, { connected: !!sessionKey, model, outreach: false })
         if (req.method !== 'POST') return send(405, { error: 'Method not allowed.' })

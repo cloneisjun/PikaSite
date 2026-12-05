@@ -2,10 +2,12 @@
 
 ## Decisions
 - The user prioritizes teammates' behavior and intent over conflicting earlier Minchan UI choices, especially Asano Yu and Hyeongjun Jang.
-- Include latest main (38e97d6, Yu PR #2) and Hyeongjun's declutter contribution (PR #3, 2327ef2) in feature-minchan. Do not merge either this branch or PR #3 into main on the user's behalf.
+- Include latest main (57f4d73, Yu PR #2 and Hyeongjun API PR #4) and Hyeongjun's declutter contribution (PR #3, 2327ef2) in feature-minchan. Prepare for user review before the requested 18:00 KST merge target; main merge follows that review. No main merge is authorized before review. Daiske has no identified PR/branch; the user said to omit it in that case.
 - Yu's bundled-data request parser, evaluation engine, animated four-agent graph, candidate results, draft inquiries and map handoff are the default experience. They must not be hidden behind an API-key requirement.
 - Keep Minchan's Pika identity, one-sentence first screen, minimal composer, stable JA/EN sizes and accessible online research route. Keep Hyeongjun's tooltips, result hierarchy, compact controls and bilingual docs.
-- Use the team's dark agent surface with a restrained animated survey-field background. It is decorative geometry, not real geographic evidence. Desktop and narrow desktop panels are the target.
+- Use a bright neutral background, dark heading and charcoal composer, per the latest user correction; retain the team’s animated survey-field geometry and workflow. It is decorative geometry, not real geographic evidence. Desktop and narrow desktop panels are the target.
+
+- Latest visual corrections: use a bright neutral background for black-ear contrast; remove the green cast and remove the inner yellow textarea rectangle; keep the rounded composer focus indicator.
 
 ## Acceptance
 - The ordinary default route and #agent show Yu's screen, including in automated browsers. #map and ?workspace=map open the parcel workspace; ?workspace=research retains the OpenAI conversation and citation flow.

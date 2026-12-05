@@ -3,6 +3,7 @@ import { area } from '@turf/turf'
 import { DEFAULTS, FACILITY_MIN_HA } from '../config'
 import { collectEvidence, REGIONS, samplePolygon, SAMPLES } from '../data'
 import { evaluate } from '../engine/evaluate'
+import { agentApiStatus, interpretWithAgentApi } from '../engine/agentApi'
 import type { Assumptions, Evaluation, Evidence, Lang, Nearest, Sample, Text, Verdict } from '../types'
 import { text } from '../types'
 import { PikaAvatar } from './PikaAvatar'
@@ -88,15 +89,27 @@ export function AgentHome({ lang, onOpenSite, onSkip, onLang }: { lang: Lang; on
     if (!trimmed) return
     activeRun.current?.abort()
     const id = ++run.current
-    const parsed = parseRequest(trimmed)
-    const sample = SAMPLES.find(s => s.region === parsed.region) ?? SAMPLES[0]
-    const assumptions = { ...DEFAULTS, targetMw: parsed.mw, facilityType: parsed.facilityType, minAreaHa: FACILITY_MIN_HA[parsed.facilityType] }
+    let parsed = parseRequest(trimmed)
     setRequest(parsed); setInput(''); setPhase('running'); setStep(0); setTimes({}); setResult(null); setError(false)
     started.current = performance.now()
-    const done = new Set<StepKey>(['read', 'plan', 'region'])
     const abort = new AbortController()
     activeRun.current = abort
     const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(30000)])
+    const apiStatus = await agentApiStatus(signal)
+    const interpretation = apiStatus?.enabled ? await interpretWithAgentApi(trimmed, signal) : null
+    if (id !== run.current) return
+    // The primary surface handles screening; the map retains the other manual tools.
+    const screen = interpretation?.commands.find(command => command.type === 'screen')
+    const region = interpretation?.commands.find(command => command.type === 'region')
+    const selected = interpretation?.commands.find(command => command.type === 'sample')
+    const requestedSample = selected?.type === 'sample' ? SAMPLES.find(sample => sample.id === selected.id) : undefined
+    const interpretedRegion = screen?.type === 'screen' ? screen.region : region?.type === 'region' ? region.id : requestedSample?.region
+    if (interpretedRegion) parsed = { ...parsed, region: interpretedRegion, matched: true }
+    if (screen?.type === 'screen' && screen.mw) parsed = { ...parsed, mw: screen.mw }
+    setRequest(parsed)
+    const sample = requestedSample ?? SAMPLES.find(s => s.region === parsed.region) ?? SAMPLES[0]
+    const assumptions = { ...DEFAULTS, targetMw: parsed.mw, facilityType: parsed.facilityType, minAreaHa: FACILITY_MIN_HA[parsed.facilityType] }
+    const done = new Set<StepKey>(['read', 'plan', 'region'])
     let failed = false
     let collected: Evidence | null = null
     const work = collectEvidence(samplePolygon(sample), stage => done.add(stage as StepKey), signal, false)

@@ -6,7 +6,7 @@
   "scripts": {
     "prebuild": "node scripts/prepare-data.mjs",
     "dev": "vite --host 127.0.0.1",
-    "start": "node --env-file-if-exists=.env.local server/index.mjs",
+    "start": "node --env-file-if-exists=.env.local scripts/start-server.mjs",
     "test:agent": "node --test server/*.test.mjs",
     "build": "tsc -b && vite build",
     "build:pages": "node scripts/prepare-data.mjs && tsc -b && vite build --base=/PikaSite/",
@@ -45,6 +45,7 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.48.0",
     "vite": "^7.2.0",
-    "vitest": "^4.0.0"
+    "vitest": "^4.0.0",
+    "esbuild": "^0.28.2"
   }
 }

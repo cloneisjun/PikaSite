@@ -475,7 +475,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       const count = SAMPLES.filter(s => s.region === region.id).length
       const label = `${region.name[props.lang]} · ${count} ${tr('regionSamples', props.lang)}`
       element.setAttribute('aria-label', label)
-      const title = document.createElement('strong'); title.textContent = region.name[props.lang]
+      const title = document.createElement('strong'); title.textContent = region.shortName[props.lang]
       const subtitle = document.createElement('span'); subtitle.textContent = String(count)
       element.append(title, subtitle)
       element.onclick = event => { event.stopPropagation(); latest.current.onRegion(region.id) }
