@@ -1,0 +1,73 @@
+import { expect, test, type Page } from '@playwright/test'
+import { writeFileSync } from 'node:fs'
+import { PNG } from 'pngjs'
+
+async function screenshot(page: Page, path: string) {
+  const image = PNG.sync.read(await page.screenshot())
+  for (let index = 0; index < image.data.length; index++) if (index % 4 !== 3) image.data[index] &= 252
+  const bytes = PNG.sync.write(image, { colorType: 2, deflateLevel: 9 })
+  expect(bytes.length).toBeLessThan(1_000_000)
+  writeFileSync(path, bytes)
+}
+
+test('Inzai inquiries, genuine drafts and saved replies persist; modular type changes the real 3D fit', async ({ page }, info) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.addInitScript(() => localStorage.setItem('sitecheck:external-services:v1', 'false'))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Switch to English' }).click()
+  await page.getByTestId('sample-inzai-upland').click()
+  await expect(page.getByTestId('evaluation-result')).toHaveAttribute('data-verdict', 'pass')
+  await page.getByTestId('open-inquiries').click()
+  await expect(page.getByTestId('inquiry-fire')).toContainText('印西地区消防組合消防本部')
+  await expect(page.getByTestId('inquiries-tab')).toContainText('does not send email')
+  const fire = page.getByTestId('inquiry-fire')
+  await fire.getByText('Ready-to-send email draft', { exact: true }).click()
+  const draft = await fire.getByRole('textbox', { name: 'Fire / equipment siting email', exact: true }).inputValue()
+  expect(draft).toContain('Location: Inzai, Chiba')
+  expect(draft).toContain('kVA')
+  expect(draft).toContain('MW')
+  await page.getByTestId('inquiry-status-fire').selectOption('answered')
+  await page.getByTestId('inquiry-answer-fire').fill('Demo record — confirm final battery specifications; not an official reply.')
+  await fire.getByText('Ready-to-send email draft', { exact: true }).click()
+  await expect(page.getByTestId('inquiry-progress')).toContainText('1 of')
+  if (info.project.name === '1440x900') {
+    await page.locator('.panel-scroll').evaluate(panel => {
+      const inquiries = panel.querySelector('.inquiries')!
+      panel.scrollTop += inquiries.getBoundingClientRect().top - panel.getBoundingClientRect().top - 45
+    })
+    await screenshot(page, 'docs/screens/round7-inquiries-1440x900.png')
+  }
+  await page.reload()
+  await page.locator('.saved-list button').first().click()
+  await expect(page.getByTestId('evaluation-result')).toBeVisible()
+  await page.getByTestId('open-inquiries').click()
+  await expect(page.getByTestId('inquiry-status-fire')).toHaveValue('answered')
+  await expect(page.getByTestId('inquiry-answer-fire')).toHaveValue('Demo record — confirm final battery specifications; not an official reply.')
+  await page.getByRole('button', { name: 'Test-fit', exact: true }).click()
+  const campusMw = await page.getByTestId('fit-mw').innerText()
+  const campusGeometry = await page.getByTestId('map').getAttribute('data-layout-modules')
+  await page.getByTestId('facility-type').selectOption('container')
+  await expect(page.getByTestId('module-count')).toContainText('modules fit')
+  await expect.poll(() => page.getByTestId('fit-mw').innerText()).not.toBe(campusMw)
+  await expect.poll(() => page.getByTestId('map').getAttribute('data-layout-modules')).not.toBe(campusGeometry)
+  expect(parseFloat(await page.getByTestId('fit-mw').innerText())).toBeGreaterThan(0)
+  await expect(page.getByTestId('map')).toHaveAttribute('data-camera-moving', 'false')
+  if (info.project.name === '1440x900') await screenshot(page, 'docs/screens/round7-container-1440x900.png')
+  await page.getByRole('button', { name: 'Save candidate', exact: true }).click()
+  await page.getByRole('button', { name: 'Compare sites' }).click()
+  await expect(page.locator('.comparison-table')).toContainText('1 of')
+  await expect(page.locator('.comparison-table')).toContainText('Container / modular')
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: 'Report', exact: true }).click()
+  await expect(page.locator('.report-page').first()).toContainText('Container / modular')
+  await expect(page.locator('.report-page').nth(1)).toContainText('generic modules × 250kW')
+  await expect(page.locator('.inquiry-appendix')).toContainText('Regulatory sources — Inzai City')
+  await page.emulateMedia({ media: 'print' })
+  const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true })
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2)
+  await page.emulateMedia({ media: null })
+  await page.getByRole('checkbox', { name: 'Print inquiry / regulatory source appendix (adds pages)' }).check()
+  await expect(page.locator('.inquiry-appendix .regulatory-sources')).toHaveAttribute('open', '')
+  expect(errors).toEqual([])
+})

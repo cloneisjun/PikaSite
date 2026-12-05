@@ -20,7 +20,7 @@ it('retains OSM XML and JSON conversion with the patched XML parser', () => {
   }
 })
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.resetModules() })
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetModules() })
 describe('geocoder runtime boundaries', () => {
   const address = { geometry: { coordinates: [140.12, 35.8] }, properties: { title: 'Valid locality fixture', addressCode: '12231' } }
   it.each([
@@ -96,6 +96,22 @@ describe('shared transport with independent consumers', () => {
     const result = await fetchDisplayTile('seamlessphoto', 16, 1, 2, new AbortController().signal)
     expect(result.buffer?.byteLength).toBe(3)
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/data/tile-index.json', '/data/tiles/pale/16/1/2.png'])
+  })
+  it('loads bundled manifests, power geometry and tile bytes under the Pages sub-path', async () => {
+    vi.stubEnv('BASE_URL', '/sitecheck/')
+    const { fetchDisplayTile, loadPower, setExternalServices } = await import('./data')
+    const { rectangle } = await import('./engine/geometry')
+    setExternalServices(false)
+    const fetch = vi.fn((url: string) => Promise.resolve(
+      url.endsWith('tile-index.json') ? index({ 'pale/16/1/2': record() })
+        : url.endsWith('.png') ? new Response(new Uint8Array([1, 2, 3]))
+          : new Response(JSON.stringify(url.includes('power-manifest') ? { regions: [{ id: 'test', bbox: [139, 34, 141, 36], file: 'primary.geojson' }] } : { type: 'FeatureCollection', features: [] })),
+    ))
+    vi.stubGlobal('fetch', fetch)
+    expect((await loadPower(rectangle([140, 35], 200, 200))).state).toBe('bundled')
+    expect((await fetchDisplayTile('pale', 16, 1, 2, new AbortController().signal)).buffer?.byteLength).toBe(3)
+    expect(fetch.mock.calls.map(([url]) => url)).toContain('/sitecheck/data/primary.geojson')
+    expect(fetch.mock.calls.every(([url]) => url.startsWith('/sitecheck/data/'))).toBe(true)
   })
   it('retains primary power and DC evidence when one optional road shard fails', async () => {
     const { loadPower } = await import('./data')

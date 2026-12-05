@@ -59,8 +59,12 @@ export default defineConfig({
   server: { headers: securityHeaders },
   build: {
     minify: 'terser',
+    terserOptions: { ecma: 2020, compress: { passes: 3 }, format: { comments: false } },
     rollupOptions: {
-      output: { manualChunks: { maplibre: ['maplibre-gl'] } },
+      output: { onlyExplicitManualChunks: true, manualChunks: {
+        maplibre: ['maplibre-gl'],
+        workspace: ['./src/components/Inquiries.tsx', './src/components/FacilityEditor.tsx', './src/components/LayoutEditor.tsx', './src/components/Assumptions.tsx', './src/components/Comparison.tsx', './src/components/Report.tsx', './src/engine/inquiries.ts'],
+      } },
     },
   },
   test: { include: ['src/**/*.test.ts'] },

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PikaSite voice inquiry test</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <h1>PikaSite voice inquiry</h1>
+  <p class="notice">Browser-only hackathon demo. You listen; a teammate answers as the office. No telephone dial-out.</p>
+  <p>Sample site: Inzai, Chiba. Proposed data center; backup generators and fuel quantities are not yet finalized. Documents available: preliminary site plan.</p>
+  <div class="controls">
+    <label>Call language <select id="language"><option value="ja">Japanese (keigo)</option><option value="en">English</option></select></label>
+    <button id="call">Confirm: Call Inzai fire department</button>
+    <button id="end" class="danger" disabled>End call</button>
+    <button id="enable-audio" hidden>Enable listen-in audio</button>
+  </div>
+  <p id="status" role="status" aria-live="polite">Ready</p>
+  <p id="error" role="alert"></p>
+  <p id="office-link"></p>
+  <div id="audio"></div>
+  <h2>Live transcript</h2>
+  <div id="captions" aria-live="polite"></div>
+  <h2>Inquiry result (write this into the app inquiry record)</h2>
+  <pre id="result">{}</pre>
+  <script src="/assets/livekit.js"></script>
+  <script src="/assets/common.js"></script>
+  <script src="/assets/test.js"></script>
+</body>
+</html>

@@ -149,8 +149,8 @@ test('partial zoning is disclosed, long plans print in two pages, and copy state
       return { aspect: image.naturalWidth / image.naturalHeight, height: image.getBoundingClientRect().height, fit: getComputedStyle(image).objectFit }
     })
     expect(map.aspect).toBe(3.75)
-    expect(map.height).toBeGreaterThanOrEqual(120)
-    expect(map.height).toBeLessThanOrEqual(122)
+    expect(map.height).toBeGreaterThanOrEqual(75)
+    expect(map.height).toBeLessThanOrEqual(77)
     expect(map.fit).toBe('contain')
     await page.emulateMedia({ media: null })
     const pdf = await page.pdf({ path: `test-results/round2-long-plan-${lang}-${info.project.name}.pdf`, format: 'A4', printBackground: true, preferCSSPageSize: true })
@@ -226,7 +226,7 @@ test('invalid successful GeoJSON keeps the workspace usable; one bad save cannot
   await sample(page)
   await page.getByRole('button', { name: 'Save candidate', exact: true }).click()
   await page.getByRole('button', { name: 'Compare sites 3', exact: true }).click()
-  await expect(page.locator('.comparison-table tbody tr').first()).toContainText('flood depths ≥3m')
+  await expect(page.locator('.comparison-table tbody tr').filter({ has: page.getByRole('rowheader', { name: 'INITIAL SCREENING', exact: true }) })).toContainText('flood depths ≥3m')
   await page.locator('.comparison-table-wrap').evaluate(element => { element.scrollTop = element.scrollHeight; element.scrollLeft = 120 })
   const sticky = await page.locator('.comparison-table thead th').evaluateAll(elements => elements.every(element => {
     const rect = element.getBoundingClientRect(), parent = element.closest('.comparison-table-wrap')!.getBoundingClientRect()
@@ -237,7 +237,13 @@ test('invalid successful GeoJSON keeps the workspace usable; one bad save cannot
 })
 
 test('unexpected React render failure shows a retry boundary and leaves saved candidates intact', async ({ page }, info) => {
-  await page.route('**/assets/Report-*.js', route => route.fulfill({ contentType: 'text/javascript', body: 'export function Report() { throw new Error("Workspace render regression fixture") }' }))
+  await page.route(/\/assets\/(?:Report|workspace)-[^/]+\.js$/, async route => {
+    if (route.request().url().includes('/Report-')) return route.fulfill({ contentType: 'text/javascript', body: 'export function Report() { throw new Error("Workspace render regression fixture") }' })
+    const response = await route.fetch(), original = await response.text()
+    const body = original.replace('Report:function(', 'Report:function(){throw new Error("Workspace render regression fixture")},unusedReport:function(')
+    expect(body).not.toBe(original)
+    await route.fulfill({ response, body })
+  })
   await page.goto('/')
   await english(page)
   await sample(page)

@@ -58,14 +58,16 @@ export function FitDetails({ result, assumptions, lang }: { result: Evaluation; 
 }
 
 type Props = {
+  inquiries?: React.ReactNode
+  inquiryProgress?: string
   layoutTools?: React.ReactNode
   site: Site | null; result: Evaluation | null; assumptions: Assumptions; lang: Lang; loading: boolean; stages: string[]
   boundaryEdited: boolean; capturing: boolean; drawing: boolean
   onRename: (name: string) => void
   onEvaluate: () => void; onSample: () => void; onSave: () => void; onReport: () => void; onDraft: () => void; onFlood: () => void; onAssumptions: () => void
 }
-export function EvaluationPanel({ layoutTools, site, result, assumptions, lang, loading, stages, boundaryEdited, capturing, drawing, onRename, onEvaluate, onSample, onSave, onReport, onDraft, onFlood, onAssumptions }: Props) {
-  const [tab, setTab] = useState<'evidence' | 'fit'>('evidence')
+export function EvaluationPanel({ inquiries, inquiryProgress, layoutTools, site, result, assumptions, lang, loading, stages, boundaryEdited, capturing, drawing, onRename, onEvaluate, onSample, onSave, onReport, onDraft, onFlood, onAssumptions }: Props) {
+  const [tab, setTab] = useState<'evidence' | 'fit' | 'inquiries'>('evidence')
   if (drawing) return <aside className="evaluation-panel drawing-panel">{site && <div className="panel-title"><span className="eyebrow">{tr('drawingNewParcel', lang)}</span><h1>{site.name[lang]}</h1><p className="location-line">{site.location[lang]}</p></div>}<div className="not-evaluated" role="status"><Icon name="draw" size={36} /><h2>{tr('drawingNewParcel', lang)}</h2><p>{tr('drawingPreviousHidden', lang)}</p></div></aside>
   if (!site) return <aside className="evaluation-panel empty-panel">
     <div className="empty-illustration" aria-hidden="true"><div className="iso-grid" /><div className="iso-site"><span /><span /><span /></div><div className="illustration-pin"><Icon name="pin" size={23} /></div></div>
@@ -99,8 +101,9 @@ export function EvaluationPanel({ layoutTools, site, result, assumptions, lang, 
           </div>
         </div>
         <div className="grid-consult-line" title={tr('gridWarning', lang)}><span>{tr('gridWarningCompact', lang)}</span><button className="text-button" aria-label={tr('prepareDraft', lang)} disabled={capturing || result.fit.itMw <= 0} onClick={onDraft}>{tr('draftLink', lang)}</button></div>
-        <div className="tabs panel-tabs"><button onClick={() => setTab('evidence')} aria-selected={tab === 'evidence'} className={tab === 'evidence' ? 'active' : ''}>{tr('results', lang)}</button><button onClick={() => setTab('fit')} aria-selected={tab === 'fit'} className={tab === 'fit' ? 'active' : ''}><Icon name="cube" size={15} />{tr('layout', lang)}</button></div>
-        {tab === 'fit' ? <>{layoutTools}<FitDetails result={result} assumptions={assumptions} lang={lang} /></> : <div className="evidence-groups">
+        <p className="small inquiry-progress" data-testid="inquiry-progress">{inquiryProgress}</p>
+        <div className="tabs panel-tabs"><button onClick={() => setTab('evidence')} aria-selected={tab === 'evidence'} className={tab === 'evidence' ? 'active' : ''}>{tr('results', lang)}</button><button onClick={() => setTab('fit')} aria-selected={tab === 'fit'} className={tab === 'fit' ? 'active' : ''}><Icon name="cube" size={15} />{tr('layout', lang)}</button><button data-testid="open-inquiries" onClick={() => setTab('inquiries')} aria-selected={tab === 'inquiries'} className={tab === 'inquiries' ? 'active' : ''}>{lang === 'ja' ? '照会' : 'Inquiries'}</button></div>
+        {tab === 'inquiries' ? inquiries : tab === 'fit' ? <>{layoutTools}<FitDetails result={result} assumptions={assumptions} lang={lang} /></> : <div className="evidence-groups">
           <section className="category-card evidence-summary">
             <div className="completeness-line"><span title={tr('completenessHelp', lang)}>{tr('completeness', lang)}<Icon name="info" size={12} /></span><strong className="mono">{result.completeness}%</strong></div><div className="completeness-track"><div style={{ width: `${result.completeness}%` }} /></div>
             <div className="hazard-completeness"><span>{tr('hazardCompleteness', lang)}</span><strong className="mono" data-testid="hazard-coverage">{result.hazardCompleteness}%</strong></div>

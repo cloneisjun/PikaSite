@@ -6,6 +6,7 @@ import { evaluate } from './engine/evaluate'
 import { summarizeRaster, summarizeTerrain } from './engine/raster'
 import type { SavedSite } from './types'
 import { text } from './types'
+import { answerLog, emptyRecord } from './engine/inquiries'
 
 function valid(): SavedSite {
   const polygon = rectangle([140.138, 35.801], 280, 220)
@@ -48,6 +49,21 @@ describe('external service preference', () => {
   })
 })
 describe('persisted shortlist boundary', () => {
+  it('persists inquiry roles, gaps and utility replies for the municipality knowledge log', () => {
+    const saved = valid()
+    saved.site.municipality = text('テスト自治体', 'Test municipality')
+    saved.site.utilityArea = 'chubu'
+    saved.inquiries = { utility: { ...emptyRecord(), status: 'answered', date: '2026-12-05', who: 'power application', answer: 'Synthetic test reply; not utility evidence', gap: 'Published generation map is not the receiving reply', capacityKva: '2500', energizationDate: '2028-04-01', contributionYen: '1000000' } }
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) })
+    writeSaved([saved])
+    const restored = readSaved()
+    expect(restored.error).toBe(false)
+    expect(restored.sites[0].inquiries).toEqual(saved.inquiries)
+    expect(answerLog(restored.sites)[0]).toMatchObject({ officeKey: 'Chubu Electric Power Grid', record: saved.inquiries.utility })
+    restored.sites[0].inquiries!.utility.answer = ''
+    expect(answerLog(restored.sites)[0].record.capacityKva).toBe('2500')
+  })
   it('explicitly clears the shortlist and all precise-coordinate recovery copies, not unrelated data', () => {
     const store = new Map([['sitecheck:shortlist:v1', 'coordinates'], ['sitecheck:shortlist:v1:recovery', 'backup'], ['sitecheck:shortlist:v1:recovery:123', 'backup2'], ['sitecheck:external-services:v1', 'false'], ['another-app', 'keep']])
     vi.stubGlobal('localStorage', { get length() { return store.size }, key: (index: number) => [...store.keys()][index], removeItem: (key: string) => store.delete(key) })

@@ -3,7 +3,8 @@
 ## 1. ゴール（変えない）
 **地図で候補地を選ぶと、60秒以内に「ここにデータセンターは建つか」の検討書が出る。**
 
-- 使う人: 日本のデータセンター開発会社（特に新規参入の不動産系）の用地・開発担当者。
+- 使う人: 日本の中小データセンター開発会社（新規参入、コンテナ・モジュール型を含む）の、現場側の用地探索・申請担当者。用地・電力申請・調達の担当は別の場合があり、一次検討と照会回答の引継ぎを支援する。
+- Users (EN): field-side land sourcing and application staff at small and mid-size Japanese data-center developers, including new entrants and container / modular operators. Land, power application and procurement may be separate people.
 - いまの困りごと: 候補地1件の一次検討に、外部の設計事務所で数週間かかる。少数しか比べられない。
 - 見せたい体験（ハッカソンの90秒デモ）:
   1. 地図上で土地を囲む（または住所検索／サンプル候補地を選ぶ）
@@ -11,6 +12,12 @@
   3. 敷地の上にデータセンターの配置（建物・受電変電所・発電機・冷却）が3Dで立ち上がる
   4. 検討書（印刷できる1〜2ページ）と、電力会社への事前相談の下書きが出る
   5. 複数の候補地を横に並べて比べる
+  6. 印西サンプルの「照会」で公式の窓口・条文・敷地値との比較を確認し、下書きと回答を記録。配置でコンテナ型へ切り替える。
+  7. EN demo: Inzai upland → Inquiries → official offices / source basis / drafts → record answer → Container / modular test-fit.
+
+照会は準備・記録のみで送信・発信しない。自治体別の公式資料は追加式で、未収録自治体は汎用チェックリスト。公表された発電側空容量は受電余力の証明ではなく、需要側参考図も供給承諾ではない。受電容量・時期・工事費負担金は電力会社回答を記録する。農地・造成の公開データは一次確認用で許可の代わりではない。
+
+Inquiries prepare and track only; no sending or calling. Municipality-specific official sources are additive; unconfigured municipalities use a labelled generic checklist. Generation-side spare capacity and demand-side reference maps do not prove receiving capacity or supply approval. Utility reply records establish offered capacity, timing and contribution charge. Public farmland / terrain checks are not permits.
 
 これは「動くモックアップ」だが、**数字と判定は実データと明示した仮定から論理的に導く**。でたらめな数字やダミーの判定は不可。分からないものは「不明（事前相談で確認）」と出す。
 

@@ -1,0 +1,5 @@
+livekit-agents[openai,elevenlabs,silero]==1.9.1
+livekit-api==2.0.1
+fastapi==0.165.1
+uvicorn==0.55.0
+ruff==0.14.8

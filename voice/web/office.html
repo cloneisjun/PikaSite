@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>PikaSite office call</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <h1>Incoming call from PikaSite inquiry agent</h1>
+  <p class="notice">You are playing the office in a browser-only demo. The caller is an AI assistant for the developer. No real office is dialed.</p>
+  <p id="status" role="status" aria-live="polite">Incoming call</p>
+  <p id="error" role="alert"></p>
+  <div class="controls">
+    <button id="answer">Answer (enable microphone)</button>
+    <button id="hangup" class="danger">Hang up</button>
+    <button id="enable-audio" hidden>Enable audio</button>
+  </div>
+  <p class="small">Use headphones when both pages are on the same machine, to prevent feedback. Chrome requires HTTPS or localhost for microphone access.</p>
+  <div id="audio"></div>
+  <h2>Live captions</h2>
+  <div id="captions" aria-live="polite"></div>
+  <details>
+    <summary>Demo text answer (optional alternative to speaking)</summary>
+    <p class="small">Sends office text into the same live agent session; useful for repeatable verification.</p>
+    <textarea id="text-answer" placeholder="The site needs a preliminary consultation before design."></textarea>
+    <button id="send-text" disabled>Send office answer</button>
+  </details>
+  <script src="/assets/livekit.js"></script>
+  <script src="/assets/common.js"></script>
+  <script src="/assets/office.js"></script>
+</body>
+</html>

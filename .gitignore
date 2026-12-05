@@ -12,3 +12,7 @@ research/inzai/docs/
 research/inzai/.tools/
 research/inzai/*.log
 .round6-*
+voice/.venv/
+voice/node_modules/
+voice/calls/
+voice/*.log

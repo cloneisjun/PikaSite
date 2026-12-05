@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { centroid } from '@turf/turf'
-import type { Assumptions, Evaluation, Evidence, Lang, Site } from '../types'
+import type { Assumptions, Evaluation, Evidence, InquiryRecords, Lang, MunicipalData, Site } from '../types'
 import { ASSUMPTION_FIELDS, GSI_DEM_DOC, HAZARD_CATALOG, ZONING_CATALOG } from '../config'
 import { CATEGORY_LABELS, METRIC_VERDICTS, tr, VERDICTS } from '../i18n'
 import { consultationDraft } from '../engine/draft'
@@ -8,10 +8,14 @@ import { reportMetrics } from '../engine/evaluate'
 import { reverseAddress } from '../data'
 import { Icon, Modal } from './ui'
 import { coordinates, jstDate, planSummary } from '../format'
+import { generateInquiries, inquiryProgress, INQUIRY_UI, STATUS_LABELS } from '../engine/inquiries'
+import { RegulatorySources, SiteRuleChecks } from './Inquiries'
+import { FACILITY_LABELS } from './FacilityEditor'
 
-type Props = { site: Site; result: Evaluation; evidence: Evidence | null; assumptions: Assumptions; onChange: (values: Assumptions) => void; snapshot: string | null; lang: Lang; initialTab: 'report' | 'draft'; external: boolean; onClose: () => void }
-export function Report({ site, result, evidence, assumptions, onChange, snapshot, lang, initialTab, external, onClose }: Props) {
+type Props = { inquiries: InquiryRecords; municipal: MunicipalData | null; site: Site; result: Evaluation; evidence: Evidence | null; assumptions: Assumptions; onChange: (values: Assumptions) => void; snapshot: string | null; lang: Lang; initialTab: 'report' | 'draft'; external: boolean; onClose: () => void }
+export function Report({ inquiries, municipal, site, result, evidence, assumptions, onChange, snapshot, lang, initialTab, external, onClose }: Props) {
   const [tab, setTab] = useState<'report' | 'draft'>(initialTab)
+  const [printInquiries, setPrintInquiries] = useState(false)
   const [address, setAddress] = useState<string | null>(null)
   const [addressState, setAddressState] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle')
   const [lookup, setLookup] = useState(0)
@@ -20,6 +24,7 @@ export function Report({ site, result, evidence, assumptions, onChange, snapshot
   const fit = result.fit
   const draft = consultationDraft(site, result, assumptions, lang, address, addressState === 'ok')
   const plan = planSummary(assumptions.phasing)
+  const items = generateInquiries(site, result, assumptions, municipal)
   useEffect(() => {
     if (!lookup || !external) return
     const controller = new AbortController()
@@ -47,6 +52,8 @@ export function Report({ site, result, evidence, assumptions, onChange, snapshot
       <article className="report-page">
         <div className="report-brand"><strong>PikaSite<span> / {tr('summary', lang)}</span></strong><span className="mono">{jstDate(result.evaluatedAt, lang)} JST · 01 / 02</span></div>
         <p className="report-kicker">{tr('reportTitle', lang)}</p><h1>{site.name[lang]}</h1><p className="report-location">{site.location[lang]} · {coordinates(centroid(site.polygon).geometry.coordinates, lang)} · {(result.areaM2 / 10000).toFixed(2)} ha</p>
+        <p className="report-small">{FACILITY_LABELS[assumptions.facilityType][lang]} · {inquiryProgress(items, inquiries, lang)}{fit.moduleCount !== undefined && ` · ${fit.moduleCount} ${lang === 'ja' ? '台' : 'modules'}`}</p>
+        {(inquiries.utility?.capacityKva || inquiries.utility?.energizationDate || inquiries.utility?.contributionYen) && <p className="report-small">{lang === 'ja' ? '電力会社回答' : 'Utility reply'}: {inquiries.utility.capacityKva || '—'} kVA · {inquiries.utility.energizationDate || '—'} · {inquiries.utility.contributionYen || '—'} JPY</p>}
         {site.boundaryBasis && <p className="report-small">{site.boundaryBasis[lang]}</p>}
         <div className="report-summary"><div><span className={`badge ${result.verdict}`}>{VERDICTS[result.verdict][lang]}</span><strong className="report-score mono">{result.score}<small>/100</small></strong></div><div><span>{tr(result.knockouts.length ? 'blockedCapacity' : 'capacity', lang)}</span><strong className="mono">{fit.itMw.toFixed(1)} MW</strong></div><div><span>{tr('receiving', lang)}</span><strong className="mono">{fit.mva.toFixed(1)} MVA</strong></div><div><span>{tr('completeness', lang)}</span><strong className="mono">{result.completeness}%</strong></div></div>
         {result.knockouts.length > 0 && <div className="report-hero-blocker">{result.knockouts.map((reason, i) => <p key={i}>{(reason.summary ?? reason)[lang]}</p>)}<b>{tr('scoreOverridden', lang)}</b></div>}
@@ -54,7 +61,7 @@ export function Report({ site, result, evidence, assumptions, onChange, snapshot
         {snapshot ? <figure className="report-map" data-site-id={site.id}><img src={snapshot} alt={tr('reportMap', lang)} /><figcaption>{tr('gsiSource', lang)} · {tr('hazardSource', lang)} · © OpenStreetMap contributors</figcaption></figure> : <div className="notice warning">{tr('mapSnapshotError', lang)}</div>}
         <h2>{tr('results', lang)}</h2>
         <table className="report-table"><thead><tr><th>{tr('results', lang)}</th><th>{tr('score', lang)}</th><th>{tr('details', lang)}</th></tr></thead><tbody>{result.categories.map(category => <tr key={category.id}><th>{CATEGORY_LABELS[category.id][lang]}<a className="report-source-ref" href={category.metrics[0]?.sourceUrl}>{category.id === 'hazards' || category.id === 'site' ? 'GSI' : category.id === 'regulation' ? 'MLIT A29' : 'OSM'}</a></th><td className="mono">{category.score}/{category.weight}</td><td>{reportMetrics(category).map(m => <span key={m.id} className={`report-metric ${m.verdict}`} data-metric-id={m.id}><b>{m.label[lang]}</b>: {(m.reportValue ?? m.value)[lang]} · {METRIC_VERDICTS[m.verdict][lang]}{m.id === 'fiber' && <> · {m.formula[lang]}</>}{m.id === 'terrain' && <span> · {m.detail[lang]}</span>}<br /></span>)}</td></tr>)}</tbody></table>
-        <p className="report-small scoring-note">{tr('reportScoring', lang)} {tr('gridWarning', lang)}</p>
+        <p className="report-small scoring-note">{tr('reportScoring', lang)} {lang === 'ja' ? '公開空容量は発電側で、受電余力を証明しません。容量・受電時期・工事費負担金は電力会社回答で確認。' : 'Published spare capacity is generation-side, not proof of receiving capacity. Capacity, date and contribution charge require the utility reply.'}</p>
       </article>
       <article className="report-page">
         <div className="report-brand"><strong>PikaSite<span> / {tr('method', lang)}</span></strong><span className="mono">02 / 02</span></div>
@@ -72,12 +79,15 @@ export function Report({ site, result, evidence, assumptions, onChange, snapshot
         ].map(([label, value]) => <div key={label}><span>{label}</span><strong className="mono">{value}</strong></div>)}</div>
         {fit.reason && <p className="report-hero-blocker">{fit.reason[lang]}</p>}
         <p className={fit.platformWarning ? 'report-evidence-warning' : 'report-small'}>{fit.platformWarning?.[lang] ?? tr('terrainAssumption', lang)}</p>
-        <p className="report-small">{tr('reportFitMethod', lang)}</p>
+        <p className="report-small">{assumptions.facilityType === 'container' ? (() => {
+          const module = assumptions.modules.find(m => m.id === assumptions.moduleId)!
+          return lang === 'ja' ? `汎用モジュール${fit.moduleCount ?? 0}台 × ${module.itKw}kW = ${fit.itMw.toFixed(2)}MW（設備一式の収容で制限）。外形${module.lengthM}×${module.widthM}m、周囲離隔${module.clearanceM}m、${module.cooling === 'water' ? '水冷' : '空冷'}。1階・高さ3mの概念仮定。ラック/階数の標準値でモジュール容量は計算しません。` : `${fit.moduleCount ?? 0} generic modules × ${module.itKw}kW = ${fit.itMw.toFixed(2)}MW, limited by full-plant accommodation. Footprint ${module.lengthM}×${module.widthM}m, clearance ${module.clearanceM}m, ${module.cooling} cooling. One storey / 3m concept height assumed; rack / floor defaults do not size modules.`
+        })() : tr('reportFitMethod', lang)}</p>
         <p className="report-small">{tr('emergencyUnknown', lang)}</p>
         <p className="report-small">{tr('coolingUnknown', lang)}</p>
         <p className="report-small">{fit.accessWarning?.[lang] ?? tr('accessHint', lang)}</p>
         <h2>{tr('assumptions', lang)}</h2>
-        <div className="report-assumptions">{ASSUMPTION_FIELDS.map(field => <div key={field.key}><span>{field.label[lang]}</span><strong className="mono">{assumptions[field.key]} {field.unit}</strong></div>)}</div>
+        <div className="report-assumptions">{ASSUMPTION_FIELDS.map(field => <div key={field.key}><span>{field.label[lang]}</span><strong className="mono">{assumptions.facilityType === 'container' && field.key === 'floors' ? 1 : assumptions.facilityType === 'container' && field.key === 'floorHeightM' ? 3 : assumptions[field.key]} {field.unit}</strong></div>)}</div>
         <p className="report-small report-plan">{tr('supplyDate', lang)}: {assumptions.supplyDate || tr('unspecified', lang)} · {tr('phasing', lang)}: {plan.summary || tr('unspecified', lang)}</p>
         {plan.shortened && <p className="report-small report-plan-appendix">{tr('fullPlanInDraft', lang)}</p>}
         <h2>{tr('unknowns', lang)}</h2><p className="report-small">{unknownMetrics.map(m => m.label[lang]).join(' / ')}.</p>
@@ -85,6 +95,14 @@ export function Report({ site, result, evidence, assumptions, onChange, snapshot
         <p className="report-small">{tr('reportDataMethod', lang)}</p>
         <footer className="report-small">{tr('illustrative', lang)} {tr('disclaimer', lang)}</footer>
       </article>
+      <section className={`inquiry-appendix inquiry-report ${printInquiries ? 'print-inquiries' : 'no-print'}`}>
+        <label className="no-print"><input type="checkbox" checked={printInquiries} onChange={event => setPrintInquiries(event.target.checked)} />{lang === 'ja' ? '照会・法規制出典の別紙も印刷（ページ追加）' : 'Print inquiry / regulatory source appendix (adds pages)'}</label>
+        <h2>{INQUIRY_UI.title[lang]} · {inquiryProgress(items, inquiries, lang)}</h2><p>{INQUIRY_UI.mock[lang]}</p><p>{INQUIRY_UI.power[lang]}</p>
+        {!municipal && <p>{INQUIRY_UI.generic[lang]}</p>}
+        <p>{lang === 'ja' ? '離隔は仮定 — 消防協議で確認' : 'Separation assumptions — confirm with fire HQ'}: {lang === 'ja' ? '蓄電池' : 'Battery'} {assumptions.batteryBuildingM}/{assumptions.batteryBoundaryM}m · {lang === 'ja' ? '燃料' : 'Fuel'} {assumptions.fuelBuildingM}/{assumptions.fuelBoundaryM}m ({lang === 'ja' ? '建物/境界' : 'building/boundary'})</p>
+        {items.map(item => <section key={item.id}><h3>{item.topic[lang]} · {item.office[lang]}</h3>{item.official && <a href={item.official.url}>{item.official.url}</a>}<p>{item.why[lang]}</p><p>{STATUS_LABELS[inquiries[item.id]?.status ?? 'not-asked'][lang]} · {inquiries[item.id]?.date || '—'} · {inquiries[item.id]?.who || '—'}</p><p>{inquiries[item.id]?.answer || '—'}</p><p>{inquiries[item.id]?.gap || '—'}</p><SiteRuleChecks item={item} result={result} assumptions={assumptions} lang={lang} expanded={printInquiries} /></section>)}
+        <RegulatorySources data={municipal} lang={lang} expanded={printInquiries} />
+      </section>
     </div>
     {tab === 'draft' && <div className="draft-content no-print"><div className="notice info"><Icon name="info" /><p>{tr(addressState === 'ok' ? 'locationVerified' : 'draftHint', lang)}</p></div>
       <details className="draft-input-editor"><summary>{tr('draftInputs', lang)}</summary><div className="consultation-inputs"><label>{tr('supplyDate', lang)}<input type="date" value={assumptions.supplyDate} onChange={event => onChange({ ...assumptions, supplyDate: event.target.value })} /></label><label>{tr('phasing', lang)}<textarea rows={2} placeholder={tr('phasingPlaceholder', lang)} value={assumptions.phasing} onChange={event => onChange({ ...assumptions, phasing: event.target.value })} /></label></div></details>

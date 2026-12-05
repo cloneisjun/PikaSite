@@ -28,6 +28,22 @@
   <a href="#90-second-demo">90-second demo</a>
 </p>
 
+**Live demo:** https://yukeidaro.github.io/sitecheck/
+
+For field-side land sourcing and application staff at small and mid-size data-center developers, including container / modular operators. 日本の中小データセンター開発会社・コンテナ型事業者の、現場側の用地探索・申請担当者向けです。
+
+**Practitioner demo (JA / EN):** evaluate **Inzai upland** → **Inquiries / 照会** → inspect official Inzai offices, articles, site-specific threshold comparisons and Japanese email / phone drafts (English in EN mode) → record an answer and the published-data gap → reload and reopen the saved candidate → **Test-fit / 配置 → Facility type / 施設タイプ → Container / modular** to see repeated generic modules, integer module count and MW change. **Workspace answer log / 社内回答ログ** reuses recorded answers by municipality / utility and topic; previous replies are not approvals for a new site.
+
+Inquiries prepare and track only: **no email, calls or automatic attachments**. Status/date/role/answers and utility offered kVA, energization date and contribution charge persist with the candidate. Published grid-connection spare capacity is **generation-side**; demand-side maps also do not approve or reserve supply. Actual capacity and charges require a utility reply. 印西以外は「汎用チェックリスト — 自治体の規則は未収録」。未確認の法規・数量・連絡先は補完しません。
+
+Facility defaults are explicit screening assumptions: campus minimum **0.5ha**, small building **0.1ha** with a **5MW** ceiling, container **0.05ha**. Generic modules are editable examples, **not vendor specifications**. Packing retains conservative full-plant, roads, irregular-parcel and known-feature exclusions; a small minimum does not guarantee equipment fits. Module perimeter service lanes assume half the internal road width or the specified clearance, whichever is larger; fire-vehicle movement is unverified. Battery / fuel are separate reserved yards with editable building and boundary distances, labelled assumptions pending fire consultation.
+
+施設タイプ・汎用寸法・IT容量・離隔は編集できる設計仮定で、メーカー仕様や許認可の保証ではありません。消防協議で数量・敷地境界/建物との離隔を確認してください。公表空容量と実回答の差、受電容量・受電時期・工事費負担金を社内記録し、比較表と検討書に反映します。公式原文引用は日本語を保持し、説明・下書き・操作はJA/EN対応です。
+
+Official Inzai research is normalized by `node scripts/prepare-inzai.mjs` into `public/data/municipal/inzai.json`; source URLs/titles/sections/quotes/retrieval dates are retained. Downloaded PDFs are **not** bundled into the app. The main report keeps its screening pages and provides an inquiry/source appendix; printing the full appendix is a separate option.
+
+For GitHub Pages: `npm run build:pages` uses `/sitecheck/`; all runtime bundled-data URLs honor Vite's `BASE_URL`. Standard `npm run build` remains root-hosted.
+
 ## Run
 
 Node.js 22.12+ (tested with Node 26).
@@ -44,7 +60,7 @@ npm run build
 npm run preview
 ```
 
-Both modes serve bundled real datasets. **External public services are on by default.** The sidebar discloses the recipients and can disable them; the choice persists. Five regions' sample surroundings work offline: Ishikari/Hokkaido, Inzai–Shiroi/Chiba, Tama–Sagamihara, Osaka Ibaraki–Keihanna and Kitakyushu/Hibikinada. The Japan opening map and observed navigation tiles are bundled, but this is **not nationwide offline evaluation**. Elsewhere in Japan, address search/drawing uses live GSI elevation/hazards and Overpass power/existing features. Loading, timeout, fallback and retry are visible; provider failure means **unavailable/unknown**, not absence. Zoning outside bundled coverage remains unknown with its reason. Search and optional reverse lookup require explicit actions.
+ **External public services are on by default.** The sidebar discloses the recipients and can disable them; the choice persists. Five regions' sample surroundings work offline: Ishikari/Hokkaido, Inzai–Shiroi/Chiba, Tama–Sagamihara, Osaka Ibaraki–Keihanna and Kitakyushu/Hibikinada. The Japan opening map and observed navigation tiles are bundled, but this is **not nationwide offline evaluation**. Elsewhere in Japan, address search/drawing uses live GSI elevation/hazards and Overpass power/existing features. Loading, timeout, fallback and retry are visible; provider failure means **unavailable/unknown**, not absence. Zoning outside bundled coverage remains unknown with its reason. Search requires an explicit action; evaluation also resolves municipality with GSI reverse locality when external services are enabled. Failure leaves locality unverified, and offline samples retain their stated sample locality.
 
 ## Use
 

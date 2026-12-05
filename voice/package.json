@@ -1,0 +1,7 @@
+{
+  "name": "pikasite-voice-demo",
+  "private": true,
+  "dependencies": {
+    "livekit-client": "2.26.2"
+  }
+}
