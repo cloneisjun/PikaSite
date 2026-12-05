@@ -29,7 +29,7 @@ The check stops on the first failing stage. It records the request hash, commit,
 | Code generation | Clone edits the request's implementation | Agent is invoked in Clone; no background agent is claimed |
 | QA | `npm run factory:check`: unit suite, TypeScript/build budgets, browser acceptance | Scoped to the named current suite; older always-visible-sidebar tests need migration |
 | Review | Evidence manifest, screenshots and PR template | Team review and merge are manual |
-| GitHub CI | `.github/workflows/factory.yml` runs the same check on feature pushes/PRs | Configured only; verify an actual run after it is uploaded |
+| GitHub CI | `.github/workflows/factory.yml` runs the same check on feature pushes/PRs | Inspect each run and its uploaded evidence; passing checks are not human approval |
 | Deployment | Existing app hosting remains separate | No automatic deployment configured |
 
 ## Continue with an agent
