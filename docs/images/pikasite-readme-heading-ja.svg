@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="516" height="41" viewBox="0 50 516 41" role="img" aria-labelledby="title">
+  <title id="title">敷地を選んで、データセンターが建つかを確かめる。</title>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-weight: 600; }
+    .ink { fill: #1f2328; }
+    @media (prefers-color-scheme: dark) { .ink { fill: #f0f6fc; } }
+  </style>
+  <rect x="152.1" y="54" width="147.3" height="32" fill="#fff8c5"/>
+  <g font-size="24">
+    <text class="ink" x="12.199999999999989" y="79" textLength="140.9" lengthAdjust="spacingAndGlyphs" xml:space="preserve">敷地を選んで、</text>
+    <text fill="#1f2328" x="153.1" y="79" textLength="145.3" lengthAdjust="spacingAndGlyphs">データセンター</text>
+    <text class="ink" x="298.4" y="79" textLength="205.4" lengthAdjust="spacingAndGlyphs">が建つかを確かめる。</text>
+  </g>
+</svg>

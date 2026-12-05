@@ -1,6 +1,6 @@
-<h3 align="center">PikaSite</h3>
+<h1 align="center">PikaSite</h1>
 
-<h3 align="center">Pick a site. See if it fits a <mark>data center</mark>.</h3>
+<p align="center"><img src="docs/images/pikasite-readme-heading-en.svg" alt="Pick a site. See if it fits a data center." width="419" /></p>
 
 <p align="center"><strong>English</strong> &middot; <a href="README.ja.md">日本語</a></p>
 

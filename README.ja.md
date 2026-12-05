@@ -1,6 +1,6 @@
-<h3 align="center">PikaSite</h3>
+<h1 align="center">PikaSite</h1>
 
-<h3 align="center">敷地を選んで、<mark>データセンター</mark>が建つかを確かめる。</h3>
+<p align="center"><img src="docs/images/pikasite-readme-heading-ja.svg" alt="敷地を選んで、データセンターが建つかを確かめる。" width="516" /></p>
 
 <p align="center"><a href="README.md">English</a> &middot; <strong>日本語</strong></p>
 
