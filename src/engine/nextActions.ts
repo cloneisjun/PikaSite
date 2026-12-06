@@ -1,9 +1,9 @@
 import type { Evaluation } from '../types'
 
-type Action = 'lots' | 'blocker' | 'planning' | 'draft' | 'contact' | 'done' | 'report'
+type Action = 'parcel' | 'lots' | 'blocker' | 'planning' | 'draft' | 'contact' | 'done' | 'report'
 
 export function nextActions(result: Evaluation, pending: string[], needsLotCounts = pending.includes('lots')): Action[] {
-  const actions: Action[] = []
+  const actions: Action[] = result.ocean ? [] : ['parcel']
   const blocker = result.knockouts[0]
   const zoning = result.categories.flatMap(category => category.metrics).find(metric => metric.id === 'zoning')
   const planning = pending.includes('planning')

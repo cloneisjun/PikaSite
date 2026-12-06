@@ -5,7 +5,7 @@ import type { GeoJSONSource, Map as GLMap } from 'maplibre-gl'
 import { area, bbox, buffer, centroid, difference, featureCollection, pointOnFeature, polygon } from '@turf/turf'
 import type { FeatureCollection, Polygon, Position } from 'geojson'
 import type { Assumptions, Discipline, Evaluation, HazardKey, Lang, LayoutProperties, PowerData, RasterStats, Sample, Site, TerrainStats } from '../types'
-import { BASEMAP_MAX_ZOOM, DISPLAY_LAYERS, HAZARD_KEYS, TILE_LAYERS, fetchDisplayTile, REGIONS, retryTileManifest, samplePolygon, SAMPLES, type TileLayer } from '../data'
+import { GSI_POWER_LAYER, GSI_POWER_SOURCE, BASEMAP_MAX_ZOOM, DISPLAY_LAYERS, HAZARD_KEYS, TILE_LAYERS, fetchDisplayTile, REGIONS, retryTileManifest, samplePolygon, SAMPLES, type TileLayer } from '../data'
 import { isExistingDc, parseVoltage } from '../engine/evaluate'
 import { equipmentEnvelopes, separationBands } from '../engine/layout'
 import { SCREENING } from '../config'
@@ -16,7 +16,7 @@ import type { InquiryMapUpdate } from '../engine/inquiryMap'
 import { disciplineGeometry, disciplineFigures } from './discipline'
 
 export type DrawMode = 'none' | 'polygon' | 'rectangle' | 'edit' | 'block'
-export type Layers = { flood: boolean; surge: boolean; tsunami: boolean; landslide: boolean; lines: boolean; substations: boolean; dc: boolean }
+export type Layers = { flood: boolean; surge: boolean; tsunami: boolean; landslide: boolean; lines: boolean; gsiLines: boolean; substations: boolean; dc: boolean }
 export type MapHandle = { capture: () => Promise<string | null>; center: () => Position; focus: (site?: Site) => void; flyTo: (location: Position) => void; retryTiles: () => void; resetJapan: () => void }
 type Props = {
   inquiryUpdate: InquiryMapUpdate | null
@@ -307,6 +307,8 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
       map.addLayer({ id: 'sample-outline', type: 'line', source: 'samples', paint: { 'line-color': '#19584f', 'line-width': 2 } })
       map.addLayer({ id: 'substation-area', type: 'fill', source: 'assets', filter: ['all', ['==', ['get', 'power'], 'substation'], ['==', ['geometry-type'], 'Polygon']], paint: { 'fill-color': '#c08e3c', 'fill-opacity': .23 } })
       map.addLayer({ id: 'power-lines', type: 'line', source: 'assets', filter: ['all', ['in', ['get', 'power'], ['literal', ['line', 'minor_line']]], ['==', ['geometry-type'], 'LineString']], paint: { 'line-color': ['case', ['>=', ['get', '_voltage'], 154000], '#9b5b98', ['>=', ['get', '_voltage'], 66000], '#ac7121', ['>', ['get', '_voltage'], 0], '#718a8d', '#9ca5ac'], 'line-width': 2.2, 'line-opacity': .85 } })
+      map.addSource('gsiLines', GSI_POWER_SOURCE)
+      map.addLayer(GSI_POWER_LAYER)
       map.addLayer({ id: 'substation-points', type: 'circle', source: 'asset-points', filter: ['==', ['get', 'kind'], 'substation'], paint: { 'circle-radius': 5, 'circle-color': '#a9742f', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } })
       map.addLayer({ id: 'dc-points', type: 'circle', source: 'asset-points', filter: ['in', ['get', 'kind'], ['literal', ['dc', 'dc-uncommissioned']]], paint: { 'circle-radius': 5, 'circle-color': ['case', ['==', ['get', 'kind'], 'dc'], '#346e9c', '#858d96'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } })
       map.addLayer({ id: 'site-fill', type: 'fill', source: 'site', paint: { 'fill-color': '#35877e', 'fill-opacity': .1 } })
@@ -401,9 +403,9 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     }
     map.getCanvas().setAttribute('aria-label', tr('mapLabel', props.lang))
     if (attribution.current) map.removeControl(attribution.current)
-    attribution.current = new maplibregl.AttributionControl({ compact: false, customAttribution: `<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noreferrer">${tr('gsiAttribution', props.lang)}</a> · <a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noreferrer">${tr('hazardAttribution', props.lang)}</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>` })
+    attribution.current = new maplibregl.AttributionControl({ compact: false, customAttribution: `<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noreferrer">${tr('gsiAttribution', props.lang)}</a> · <a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noreferrer">${tr('hazardAttribution', props.lang)}</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>${props.layers.gsiLines && props.external ? ` · ${tr('gsiVectorCredit', props.lang)}` : ''}` })
     map.addControl(attribution.current, 'bottom-right')
-  }, [ready, props.lang, props.basemap])
+  }, [ready, props.lang, props.basemap, props.layers.gsiLines, props.external])
   useEffect(() => {
     const map = mapRef.current
     if (!ready || !map || props.basemap === 'seamlessphoto') return
@@ -416,10 +418,11 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     const map = mapRef.current
     if (!ready || !map) return
     for (const id of ['pale', 'std', 'seamlessphoto']) map.setLayoutProperty(id, 'visibility', props.basemap === id ? 'visible' : 'none')
+    map.setLayoutProperty('gsiLines', 'visibility', props.layers.gsiLines && props.external ? 'visible' : 'none')
     for (const key of ['flood', 'surge', 'tsunami'] as const) map.setLayoutProperty(key, 'visibility', props.layers[key] ? 'visible' : 'none')
     for (const id of HAZARD_KEYS.filter(key => !['flood', 'surge', 'tsunami'].includes(key))) map.setLayoutProperty(id, 'visibility', props.layers.landslide ? 'visible' : 'none')
     for (const [layer, visible] of [['power-lines', props.layers.lines], ['substation-points', props.layers.substations], ['substation-area', props.layers.substations], ['dc-points', props.layers.dc]] as const) map.setLayoutProperty(layer, 'visibility', visible && props.view !== 'japan' ? 'visible' : 'none')
-  }, [ready, props.basemap, props.layers, props.view])
+  }, [ready, props.basemap, props.layers, props.view, props.external])
   useEffect(() => {
     const map = mapRef.current
     if (!ready || !map) return

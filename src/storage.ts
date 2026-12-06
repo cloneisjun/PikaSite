@@ -1,3 +1,4 @@
+import { UTILITIES } from './data/utilitySources'
 import type { Lang, SavedSite } from './types'
 import { ASSUMPTION_FIELDS, DEFAULTS, WEIGHTS } from './config'
 import { polygonFromVertices } from './engine/geometry'
@@ -83,7 +84,7 @@ export function isSaved(value: unknown): value is SavedSite {
     && (site.municipality === undefined || isText(site.municipality)) && (site.municipalityCode === undefined || typeof site.municipalityCode === 'string')
     && (site.localityVerified === undefined || typeof site.localityVerified === 'boolean')
     && (site.reverseLocality === undefined || typeof site.reverseLocality === 'string')
-    && (site.utilityArea === undefined || ['kanto', 'kansai', 'chubu', 'hokkaido', 'kyushu'].includes(String(site.utilityArea)))
+    && (site.utilityArea === undefined || Object.hasOwn(UTILITIES, String(site.utilityArea)))
     && ['score', 'completeness', 'hazardCompleteness', 'areaM2'].every(key => finite(evaluation[key]) && evaluation[key] >= 0)
     && isVerdict(evaluation.verdict) && isDate(evaluation.evaluatedAt) && isDate(value.savedAt)
     && Array.isArray(evaluation.knockouts) && evaluation.knockouts.every(value => isText(value) && isRecord(value) && (value.summary === undefined || isText(value.summary)))

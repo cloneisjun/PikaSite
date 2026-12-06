@@ -1,14 +1,11 @@
-import type { Assumptions, Evaluation, InquiryRecords, Lang, Site, Text } from '../types'
+import { UTILITIES } from '../data/utilitySources'
+import type { Assumptions, Evaluation, InquiryRecords, Lang, Site, Text, UtilityArea } from '../types'
 import { text } from '../types'
 import { hasRecordedAnswer } from './inquiryAnswers'
 
-const UTILITIES: Record<string, Text> = {
-  inzai: text('東京電力パワーグリッド株式会社', 'TEPCO Power Grid'),
-  tama: text('東京電力パワーグリッド株式会社', 'TEPCO Power Grid'),
-  osaka: text('関西電力送配電株式会社', 'Kansai Transmission and Distribution'),
-  ishikari: text('北海道電力ネットワーク株式会社', 'Hokkaido Electric Power Network'),
-  kitakyushu: text('九州電力送配電株式会社', 'Kyushu Electric Power Transmission and Distribution'),
-  chubu: text('中部電力パワーグリッド株式会社', 'Chubu Electric Power Grid'),
+const SAMPLE_AREAS: Partial<Record<string, UtilityArea>> = {
+  shiroi: 'kanto', sagamihara: 'kanto', tama: 'kanto', inzai: 'kanto', keihanna: 'kansai',
+  osaka: 'kansai', ishikari: 'hokkaido', kitakyushu: 'kyushu', chubu: 'chubu',
 }
 export function municipality(site: Site): Text {
   if (site.municipality) return site.municipality
@@ -17,10 +14,25 @@ export function municipality(site: Site): Text {
   const ja = site.location.ja.match(/([^県都府道\s・]+[市町村])/)?.[1]
   return ja ? text(ja, site.location.en) : text('自治体未確認', 'Municipality unconfirmed')
 }
+export function utilityRegion(site: Site): UtilityArea | undefined {
+  if (site.utilityArea) return site.utilityArea
+  if (site.id.startsWith('inzai-')) return 'kanto'
+  const sample = SAMPLE_AREAS[site.id]
+  if (sample) return sample
+  // Leave prefectures with split service areas unresolved.
+  const prefecture = site.municipalityCode?.slice(0, 2)
+  const groups: [UtilityArea, string[]][] = [
+    ['hokkaido', ['01']], ['tohoku', ['02','03','04','05','06','07','15']],
+    ['kanto', ['08','09','10','11','12','13','14','19']], ['chubu', ['23']],
+    ['hokuriku', ['16','17']], ['kansai', ['26','27','29','30']],
+    ['chugoku', ['31','32','33','34','35']], ['shikoku', ['36','37','38','39']],
+    ['kyushu', ['40','41','42','43','44','45','46']], ['okinawa', ['47']],
+  ]
+  return groups.find(([, codes]) => prefecture && codes.includes(prefecture))?.[0]
+}
 export function utility(site: Site): Text {
-  if (site.utilityArea) return UTILITIES[{ kanto: 'inzai', kansai: 'osaka', chubu: 'chubu', hokkaido: 'ishikari', kyushu: 'kitakyushu' }[site.utilityArea]]
-  const region = site.id.startsWith('inzai-') || site.id === 'shiroi' ? 'inzai' : site.id === 'sagamihara' ? 'tama' : site.id === 'keihanna' ? 'osaka' : site.id
-  return UTILITIES[region] ?? (site.municipalityCode?.startsWith('12') || site.municipalityCode?.startsWith('13') || site.municipalityCode?.startsWith('14') ? UTILITIES.inzai : text('地域の一般送配電事業者（供給区域を確認）', 'General transmission / distribution utility — confirm service area'))
+  const region = utilityRegion(site)
+  return region ? UTILITIES[region] : text('地域の一般送配電事業者（供給区域を確認）', 'General transmission / distribution utility — confirm service area')
 }
 export const isInzai = (site: Site) => municipality(site).ja === '印西市'
 export function inquiryFlags(result: Evaluation, a: Assumptions) {
@@ -28,12 +40,11 @@ export function inquiryFlags(result: Evaluation, a: Assumptions) {
     fire: result.fit.features.features.some(f => ['battery', 'generator', 'fuel'].includes(f.properties.role)),
     water: (a.facilityType === 'container' ? a.modules.find(m => m.id === a.moduleId)?.cooling : a.coolingType) === 'water',
     earthwork: !!(result.earthworkLikely || result.fit.platformWarning || a.cutHeightM !== undefined || a.fillHeightM !== undefined),
-    farmland: result.farmland?.state !== 'detected' || result.farmland.areaM2 > 0,
   }
 }
 export function inquiryIds(result: Evaluation, a: Assumptions) {
   const flags = inquiryFlags(result, a)
-  return [...(flags.fire ? ['fire', 'fuel'] : []), ...(flags.water ? ['water'] : []), 'planning', 'building', 'development', ...(flags.earthwork ? ['earthwork'] : []), ...(flags.farmland ? ['farmland'] : []), 'utility', ...(!result.ocean ? ['lots'] : [])]
+  return [...(flags.fire ? ['fire', 'fuel'] : []), ...(flags.water ? ['water'] : []), 'planning', 'building', 'development', ...(flags.earthwork ? ['earthwork'] : []), 'ordinance', 'forest', 'farmland', 'utility', ...(!result.ocean ? ['lots'] : [])]
 }
 export function inquiryProgress(items: { id: string }[], records: InquiryRecords = {}, lang: Lang) {
   const done = items.filter(i => records[i.id]?.status === 'answered' && hasRecordedAnswer(records[i.id])).length

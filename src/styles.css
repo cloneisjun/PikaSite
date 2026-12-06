@@ -108,6 +108,7 @@ h1, h2, h3, p { margin: 0 }
 .layer-swatch.surge { background: #afbddc; border-color: #929ec4 }
 .layer-swatch.tsunami { background: #92bfd0; border-color: #6ca7bd }
 .layer-swatch.landslide { background: #ebcf78; border-color: #c5a855 }
+.layer-swatch.gsiLines { height: 2px; border: 0; background: #d81b60 }
 .layer-swatch.lines { height: 2px; border: 0; background: #9b5b98 }
 .layer-swatch.substations { border-radius: 50%; background: #b88235; border: 0 }
 .layer-swatch.dc { border-radius: 50%; background: #427da9; border: 0 }

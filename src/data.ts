@@ -1,3 +1,4 @@
+import type { LineLayerSpecification } from 'maplibre-gl'
 import { bbox, booleanPointInPolygon, centroid, polygon } from '@turf/turf'
 import type { Feature, Polygon, Position } from 'geojson'
 import sampleData from '../public/data/samples.json'
@@ -20,6 +21,17 @@ export const REGIONS = [
 export const samplePolygon = (sample: Sample): Feature<Polygon> => {
   if (!sample.coordinates) throw new Error(`Missing illustrative boundary: ${sample.id}`)
   return polygon(sample.rings ?? [sample.coordinates])
+}
+export const GSI_POWER_SOURCE = {
+  type: 'vector' as const,
+  tiles: ['https://cyberjapandata.gsi.go.jp/xyz/experimental_bvmap/{z}/{x}/{y}.pbf'],
+  minzoom: 14, maxzoom: 16,
+}
+export const GSI_POWER_LAYER: LineLayerSpecification = {
+  id: 'gsiLines', type: 'line', source: 'gsiLines', 'source-layer': 'structurel', minzoom: 14,
+  filter: ['==', ['get', 'ftCode'], 8202],
+  layout: { visibility: 'none' },
+  paint: { 'line-color': '#d81b60', 'line-width': 2.5 },
 }
 export const TILE_LAYERS = { ...tileLayers.basemaps, ...tileLayers.hazards, ...tileLayers.terrain }
 export type TileLayer = keyof typeof TILE_LAYERS

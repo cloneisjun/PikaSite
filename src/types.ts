@@ -55,7 +55,7 @@ export type Assumptions = {
 }
 export type AssetProperties = Record<string, unknown> & { power?: string; voltage?: string; name?: string; operator?: string; highway?: string }
 export type Assets = FeatureCollection<Geometry, AssetProperties>
-export type UtilityArea = 'kanto' | 'kansai' | 'chubu' | 'hokkaido' | 'kyushu'
+export type UtilityArea = 'hokkaido' | 'tohoku' | 'kanto' | 'chubu' | 'hokuriku' | 'kansai' | 'chugoku' | 'shikoku' | 'kyushu' | 'okinawa'
 export type Region = { id: string; utilityArea?: UtilityArea; bbox: number[]; file: string; roadFiles?: { file: string; bbox: number[] }[]; featureFiles?: { file: string; bbox: number[]; retrievedAt: string }[]; retrievedAt: string; osmBase: string; counts: Record<string, number>; endpoint: string }
 export type PowerData = { assets: Assets; region?: Region; retrievedAt: string; state: 'bundled' | 'live' | 'unavailable'; reason?: Text; roadsUnknown?: boolean; roadsPending?: boolean; roadReason?: Text; featuresUnknown?: boolean; featureReason?: Text }
 export type TileRecord = { url: string; status: number; retrievedAt: string; path?: string; error?: string }

@@ -1,3 +1,4 @@
+import { text } from '../types'
 import { useState } from 'react'
 import type { Assumptions, Evaluation, Lang, Metric, Site, Verdict } from '../types'
 import { CATEGORY_LABELS, CONFIDENCE, METRIC_VERDICTS, tr, VERDICTS } from '../i18n'
@@ -121,6 +122,13 @@ export function EvaluationPanel({ pending, needsLotCounts, inquiries, inquiryPro
         <section className="next-actions">
           <h2>{tr('nextActions', lang)}</h2>
           <ol>{nextActions(result, pending, needsLotCounts).map((action, index) => {
+            if (action === 'parcel') return <li key={action}>
+              <span className="action-number">{index + 1}</span><div>
+                <strong>{text('地番から場所を特定する', 'Locate the parcel from its lot number')[lang]}</strong>
+                <p>{text('地籍調査（土地の境界を確かめる調査）が終わっていない地域では、公図（登記所の地図）と現地がずれることがあります。まず対象の土地を確認します。', 'Where the survey of land boundaries is unfinished, the registry map and the actual location can differ. Confirm which land the lot number refers to first.')[lang]}</p>
+                <a href="https://www.moj.go.jp/MINJI/minji05_00494.html" target="_blank" rel="noopener noreferrer">{text('登記所備付地図データ', 'Registry map data')[lang]}</a> · <a href="https://www1.touki.or.jp/service/" target="_blank" rel="noopener noreferrer">{text('登記情報提供サービス（有料）', 'View registry maps (paid service)')[lang]}</a> · <a href="https://www.chiseki.go.jp/map/" target="_blank" rel="noopener noreferrer">{text('地籍調査の進み具合', 'Land survey progress')[lang]}</a>
+              </div>
+            </li>
             const [label, button, icon, click] = cards[action]
             return <li key={action}>
               <span className="action-number">{index + 1}</span>

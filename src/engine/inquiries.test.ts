@@ -1,3 +1,5 @@
+import { inquiryIds, utilityRegion } from './inquiryState'
+import { regionalSources, utilitySources } from '../data/utilitySources'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { area, booleanWithin, polygon } from '@turf/turf'
@@ -29,20 +31,20 @@ describe('site-specific inquiry work list', () => {
   it('orders next actions by knockout, utility need, zoning coverage and remaining inquiries', () => {
     const evaluation = result()
     const pending = ['fire', 'planning', 'utility']
-    expect(nextActions(evaluation, pending)).toEqual(['draft', 'planning', 'contact', 'report'])
+    expect(nextActions(evaluation, pending)).toEqual(['parcel', 'draft', 'planning', 'contact', 'report'])
     evaluation.categories[0].metrics[0].knownFraction = 0.7
-    expect(nextActions(evaluation, pending)).toEqual(['draft', 'contact', 'report'])
+    expect(nextActions(evaluation, pending)).toEqual(['parcel', 'draft', 'contact', 'report'])
     evaluation.knockouts = [{ ...text('住居専用', 'Residential'), code: 'residential' }]
-    expect(nextActions(evaluation, pending)).toEqual(['planning', 'draft', 'contact', 'report'])
+    expect(nextActions(evaluation, pending)).toEqual(['parcel', 'planning', 'draft', 'contact', 'report'])
     evaluation.knockouts[0].code = 'flood'
-    expect(nextActions(evaluation, pending)).toEqual(['blocker', 'draft', 'contact'])
+    expect(nextActions(evaluation, pending)).toEqual(['parcel', 'blocker', 'draft', 'contact'])
     evaluation.categories[0].metrics[0].knownFraction = 0.2
-    expect(nextActions(evaluation, pending)).toEqual(['blocker', 'draft', 'planning', 'contact'])
+    expect(nextActions(evaluation, pending)).toEqual(['parcel', 'blocker', 'draft', 'planning', 'contact'])
     evaluation.knockouts = []
     evaluation.categories[0].metrics[0].knownFraction = 0.7
     evaluation.fit.itMw = 0
-    expect(nextActions(evaluation, pending)).toEqual(['contact', 'report'])
-    expect(nextActions(evaluation, [])).toEqual(['report', 'done'])
+    expect(nextActions(evaluation, pending)).toEqual(['parcel', 'contact', 'report'])
+    expect(nextActions(evaluation, [])).toEqual(['parcel', 'report', 'done'])
   })
   it('uses exact researched Inzai offices, articles and genuine site values without invented contacts', () => {
     const evaluation = result(), items = generateInquiries(site, evaluation, DEFAULTS, municipal)
@@ -66,11 +68,49 @@ describe('site-specific inquiry work list', () => {
     expect(generic.every(i => !i.official && i.rules.length === 0)).toBe(true)
     expect(inquiryProgress(items, { fire: { ...emptyRecord(), status: 'answered', answer: 'Demo answer.', comparison: 'new_info' }, fuel: { ...emptyRecord(), status: 'asked' } }, 'en')).toBe(`1 of ${items.length} answered`)
   })
+  it('addresses both local offices and checks land designations for every site', () => {
+    const evaluation = result()
+    evaluation.farmland = { state: 'detected', areaM2: 0 }
+    for (const data of [municipal, null]) {
+      const items = generateInquiries(site, evaluation, DEFAULTS, data)
+      expect(items.map(item => item.id)).toEqual(inquiryIds(evaluation, DEFAULTS))
+      for (const [id, roles] of [
+        ['ordinance', ['city planning', 'natural environment']],
+        ['farmland', ['agricultural committee', 'agricultural promotion']],
+        ['forest', ['forestry']],
+      ] as const) {
+        const item = items.find(item => item.id === id)!
+        for (const role of roles) expect(item.office.en.toLowerCase()).toContain(role)
+        for (const value of [item.topic, item.office, item.why, ...item.questions]) {
+          expect(value.ja).toMatch(/[ぁ-龯]/)
+          expect(value.en).toMatch(/[a-z]/i)
+        }
+      }
+      if (data) {
+        expect(items.find(i => i.id === 'ordinance')?.relatedOffices?.[0].id).toBe('development-O15')
+        expect(items.find(i => i.id === 'farmland')?.relatedOffices?.[0].id).toBe('development-O12')
+      }
+    }
+  })
+  it('offers regional sources for all ten utilities and national lists for unknown sites', () => {
+    const regions = Object.keys(regionalSources) as (keyof typeof regionalSources)[]
+    expect(regions).toHaveLength(10)
+    for (const utilityArea of regions) {
+      const sources = utilitySources(utilityRegion({ ...site, utilityArea }))
+      expect(sources.regional).toEqual(regionalSources[utilityArea])
+      expect(sources.regional?.demand).toMatch(/^https:/)
+      expect(sources.regional?.generation).toMatch(/^https:/)
+    }
+    expect(utilityRegion(site)).toBe('kanto')
+    const unknown = utilitySources(utilityRegion({ ...site, id: 'parcel-new' }))
+    expect(unknown.regional).toBeUndefined()
+    expect(Object.values(unknown.nationwide)).toHaveLength(2)
+  })
   it('keeps each office call short and uses the same spoken questions for the agent', () => {
     const evaluation = { ...result(), earthworkLikely: true }
     const located = { ...site, reverseLocality: '鹿黒南 (12231)' }
     const items = generateInquiries(located, evaluation, DEFAULTS, municipal)
-    expect(items).toHaveLength(10)
+    expect(items).toHaveLength(12)
     for (const item of items) {
       for (const lang of ['ja', 'en'] as const) {
         const phone = inquiryDraft(item, located, evaluation, DEFAULTS, lang, true)

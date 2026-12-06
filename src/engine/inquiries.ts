@@ -31,9 +31,15 @@ export function generateInquiries(site: Site, result: Evaluation, a: Assumptions
   const items: Inquiry[] = []
   const flags = inquiryFlags(result, a)
   const grossFloor = conceptGrossFloorArea(result)
-  const add = (id: PhoneOffice, topic: Text, division: Text, why: Text, questions: Text[], law: Text, officeId: string | null, ruleIds: string[]) => {
+  const add = (id: PhoneOffice, topic: Text, division: Text, why: Text, questions: Text[], law: Text, officeId: string | null, ruleIds: string[], second?: { id: string; division: Text }) => {
     const official = local?.offices.find(o => o.id === officeId)
-    items.push({ id, topic, office: official ? text(`${official.name} ${official.division}`, `${official.name} ${official.division}`) : id === 'utility' ? utility(site) : text(`${city.ja} ${division.ja}`, `${city.en} ${division.en}`), official, why, questions, law, documents: [sheet, drawing], rules: local?.rules.filter(r => ruleIds.includes(r.id)) ?? [] })
+    const other = local?.offices.find(o => o.id === second?.id)
+    const office = official ? text(`${official.name} ${official.division}`, `${official.name} ${official.division}`) : id === 'utility' ? utility(site) : text(`${city.ja} ${division.ja}`, `${city.en} ${division.en}`)
+    const addressees = second ? text(
+      `${office.ja}・${other ? other.name + ' ' + other.division : city.ja + ' ' + second.division.ja}`,
+      `${city.en} — ${division.en} and ${second.division.en}`,
+    ) : office
+    items.push({ id, topic, office: addressees, relatedOffices: other ? [other] : [], official, why, questions, law, documents: [sheet, drawing], rules: local?.rules.filter(r => ruleIds.includes(r.id)) ?? [] })
   }
   if (flags.fire) {
     add('fire', text('消防一次確認・設備配置', 'Fire preliminary check / equipment siting'), text('消防本部 予防課', 'Fire HQ / prevention division'),
@@ -66,17 +72,26 @@ export function generateInquiries(site: Site, result: Evaluation, a: Assumptions
     text(`造成の一次確認（傾斜>${SCREENING.terrainCautionSlope}°・高低差>${SCREENING.terrainCautionReliefM}mは法定値ではない）。切土${a.cutHeightM ?? '未入力'}m / 盛土${a.fillHeightM ?? '未入力'}m。DEM高低差は造成高さではありません。`, `Preliminary earthwork screen (slope >${SCREENING.terrainCautionSlope}° / relief >${SCREENING.terrainCautionReliefM}m are not statutory thresholds). Cut ${a.cutHeightM ?? 'not entered'}m / fill ${a.fillHeightM ?? 'not entered'}m. DEM relief is not cut / fill height.`),
     [text('規制区域、造成断面・崖の高さ・工事区域面積での許可要否、開発許可のみなし許可と相談先を確認したい。', 'Confirm regulated area, permits by section / cliff height / works area, deemed permit under development approval and responsible office.')],
     text('宅地造成及び特定盛土等規制法', 'Act on Regulation of Residential Land Development and Specific Embankments'), null, ['development-R21', 'development-R22', 'development-R23', 'development-R24'])
-  if (flags.farmland) add('farmland', text('農地転用', 'Farmland conversion'), text('農業委員会', 'Agricultural committee'),
+  add('ordinance', text('独自条例の確認', 'Local ordinance check'), text('都市計画担当', 'city planning section'),
+    text('自治体ごとに決まりが異なり、防災に関する新しい決まりもできるため、毎回確認します。', 'Ask each time. Local rules vary, and towns can introduce new rules for disaster safety.'),
+    [text('この場所でこの規模の施設を計画しています。貴自治体が独自に制限している条例・要綱・ガイドラインはありますか。あれば名称と担当課を教えてください。', 'We are planning a facility of this size at this site. Are there local ordinances, rules or guidelines that limit what we can build? If so, please give their names and the offices in charge.')],
+    text('自治体独自の決まり', 'Local rules'), 'development-O02', [], { id: 'development-O15', division: text('自然環境担当', 'natural environment section') })
+  add('forest', text('森林の確認', 'Forest check'), text('森林担当（都道府県または市町村）', 'forestry section at the prefecture or municipality'),
+    text('区域の確認だけでも申請書が必要な県があります。', 'Some prefectures ask for a form even to check the boundary.'),
+    [text('この土地は地域森林計画対象民有林（地域の森林計画に入る民有林）または保安林（保護のため指定された森林）ですか。確認に必要な書類を教えてください。', 'Is this land private woodland covered by the regional forest plan, or designated as protected forest? What papers do you need to check?')],
+    text('森林の指定区域', 'Forest designations'), null, [])
+  add('farmland', text('農地の確認', 'Farmland check'), text('農業委員会', 'Agricultural committee'),
     result.farmland?.state === 'detected' ? text(`OSM農地重複${result.farmland.areaM2.toFixed(0)}m²。法的な農地判定ではありません。`, `OSM farmland overlap ${result.farmland.areaM2.toFixed(0)}m²; not a legal farmland determination.`) : text('敷地内農地は不明（OSMは農地台帳ではない）。', 'Farmland inside parcel unknown; OSM is not a farmland register.'),
-    [text('現況・登記・農用地区域、農地法4条/5条の許可か届出か、農振除外と受付先は？', 'Confirm current / registered farmland and agricultural-use area, Article 4 / 5 permit or notification, agricultural exclusion and submission office.')],
-    text('農地法', 'Agricultural Land Act'), 'development-O09', ['development-R33', 'development-R34', 'development-R35'])
+    [text('農業委員会へ：この土地を農業以外に使う場合、農地転用の手続きが必要ですか。', 'For the agricultural committee: would using this land for another purpose require a farmland conversion procedure?'),
+      text('農業振興担当へ：ここは農用地区域（農業に使うため定めた区域）ですか。', 'For the agricultural promotion section: is this land in an area set aside for farming?')],
+    text('農地法', 'Agricultural Land Act'), 'development-O09', ['development-R33', 'development-R34', 'development-R35'], { id: 'development-O12', division: text('農業振興担当', 'agricultural promotion section') })
   add('utility', text('電力の供給側接続事前検討', 'Utility demand-side pre-consultation'), text('', ''), INQUIRY_UI.power,
     [text(`希望受電${Math.round(result.fit.mva * 1000)}kVA・${Math.round(result.fit.supplyKw)}kW・${result.fit.voltage}：受電可能容量、送電開始日、工事費負担金の概算/内訳/算定根拠を回答してください。`, `For ${Math.round(result.fit.mva * 1000)}kVA / ${Math.round(result.fit.supplyKw)}kW / ${result.fit.voltage}, please reply with offered capacity, energization date and contribution charge estimate / breakdown / basis.`),
       text('正式申込の経路、供給ルート・本線/予備線、段階増設、非常用発電機の非並列/並列に必要な追加検討は？', 'Confirm formal application route, supply / reserve circuits, phased growth and additional studies for non-parallel / parallel standby generation.')],
     text('電気事業法', 'Electricity Business Act'), 'utilities-O11', ['utilities-E03', 'utilities-M01', 'utilities-M02'])
   if (local) {
     const related: Record<string, string[]> = { building: ['development-O04', 'development-O05'], earthwork: ['development-O01', 'development-O06', 'development-O07'], water: ['utilities-O03', 'utilities-O08'] }
-    for (const item of items) item.relatedOffices = local.offices.filter(o => related[item.id]?.includes(o.id) && o.id !== item.official?.id)
+    for (const item of items) if (related[item.id]) item.relatedOffices = local.offices.filter(o => related[item.id]?.includes(o.id) && o.id !== item.official?.id)
   }
   if (!result.ocean) items.push({ id: 'lots', topic: lotsLabel, office: text('管轄の法務局', 'Competent Legal Affairs Bureau'),
     why: text('筆数・地権者数は用地取得の交渉先の数を左右します。地籍データ未収録のため不明。', 'Lot and owner counts determine how many parties must agree to land assembly. Cadastral data is unavailable.'),

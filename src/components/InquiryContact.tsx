@@ -71,6 +71,7 @@ export function InquiryContact({ item, record, voiceService, request, script, pa
       : action === 'email' ? text(`${address}宛てのメールを作成しますか？`, `Send this email to ${address}?`)[lang]
         : text(`${office}（${phone}）に電話しますか？`, `Call ${office} at ${phone}?`)[lang]
   return <>
+    {item.id !== 'utility' && item.id !== 'lots' && <p className="small">{text('メール推奨 — 回答が記録に残ります', 'Email recommended — the reply stays on record')[lang]}</p>}
     <div className="inquiry-action-row">
       <button className="button primary action-pill" disabled={!voiceService && !phone} onClick={() => setAction(voiceService ? 'demo' : 'phone')}><Icon name="phone" />{tr('callOffice', lang)}</button>
       <button className="button primary action-pill" disabled={!address} onClick={() => setAction('email')}><Icon name="email" />{tr('emailOffice', lang)}</button>

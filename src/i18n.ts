@@ -154,6 +154,8 @@ export const UI = {
   landslip: text('地すべり', 'Land slip'),
   overlayCoverageShort: text('確認済みタイルのみ表示', 'Verified hazard tiles only'),
   overlayCoverage: text('災害の地図表示は取得確認済みタイルのみ。表示外の根拠は敷地評価で照会し、未取得は不明とします。', 'Hazard overlays show verified tiles only. Evaluate a parcel to query evidence beyond this display; unrequested data remains unknown.'),
+  gsiVectorCredit: text('国土地理院 地理院地図Vector（提供実験）', 'Geospatial Information Authority of Japan — GSI Vector (experimental)'),
+  gsiLines: text('送電線（地理院地図）', 'Power lines (GSI)'),
   lines: text('送電線', 'Power lines'),
   substations: text('変電所', 'Substations'),
   dc: text('既存データセンター', 'Data centers'),

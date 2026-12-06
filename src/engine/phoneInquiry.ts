@@ -49,6 +49,20 @@ const offices = {
       text('開発の許可があればこの工事もできますか。', 'Would a development permit cover this work?'),
     ],
   },
+  ordinance: {
+    topic: text('自治体独自の決まり', 'local rules'),
+    questions: [
+      text('この計画に関係する市町村独自の決まりはありますか。', 'Are there local rules for a project of this size here?'),
+      text('決まりの名前と担当課を教えていただけますか。', 'What are they called, and which office handles them?'),
+    ],
+  },
+  forest: {
+    topic: text('森林の区域', 'forest boundaries'),
+    questions: [
+      text('この土地は地域の森林計画に入る民有林ですか。', 'Is this private woodland covered by the regional forest plan?'),
+      text('保護のために指定された森林ですか。', 'Is it designated as protected forest?'),
+    ],
+  },
   farmland: {
     topic: text('農地としての扱い', 'whether farmland rules apply'),
     questions: [
@@ -97,6 +111,6 @@ export function phoneInquiry(id: PhoneOffice, site: Site, lang: Lang, ai = false
     : text('こんにちは、データセンター開発会社で用地の企画を担当しています。', 'Hello, I work on the site planning team for a data center developer.')[lang]
   const purpose = text(`${place || 'そちらの地域'}でデータセンターを検討しており、先に${topic}について伺いたいです。`, `We’re considering a data center ${where} and want to check ${topic} before we go further.`)[lang]
   const questions = office.questions.map(question => question[lang])
-  const closing = text('資料はどなたにお送りすればよいでしょうか。', 'Who should we send our documents to?')[lang]
+  const closing = text('お時間をいただき、ありがとうございます。', 'Thank you for your time.')[lang]
   return { greeting, purpose, questions, closing, topic, script: [greeting, purpose, ...questions, closing].join('\n') }
 }

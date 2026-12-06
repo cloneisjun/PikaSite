@@ -1,3 +1,4 @@
+import { UTILITIES } from '../data/utilitySources'
 import { useEffect, useRef, useState } from 'react'
 import { area } from '@turf/turf'
 import { DEFAULTS, FACILITY_MIN_HA } from '../config'
@@ -11,7 +12,7 @@ import { agentApiStatus, interpretWithAgentApi, researchAnswer, researchItem, re
 import { validateAnswer, validateItem, validatePlan } from '../../shared/agent-research'
 import type { Check, Inquiry, ItemFinding, ResearchAnswer, ResearchItem, ResearchPlan } from '../../shared/agent-research'
 import recordedExamples from '../data/agent-examples.json'
-import type { Assumptions, Evaluation, Evidence, Lang, Nearest, Sample, Text, UtilityArea, Verdict } from '../types'
+import type { Assumptions, Evaluation, Evidence, Lang, Nearest, Sample, Text, Verdict } from '../types'
 import { text } from '../types'
 import { PikaAvatar } from './PikaAvatar'
 import { SiteBackdrop } from './SiteBackdrop'
@@ -514,13 +515,7 @@ function baseAnswer(outcome: Outcome, request: Request, lang: Lang): string {
 
 type Outreach = { key: string; who: Text; purpose: Text; questions: Text[]; channel: 'email' | 'call'; state: 'drafted' | 'scheduled' | 'waiting' }
 const STATE: Record<Outreach['state'], Text> = { drafted: text('下書き済み', 'Drafted'), scheduled: text('架電予定', 'Call scheduled'), waiting: text('回答待ち · 3営業日', 'Awaiting reply · 3 business days') }
-const UTILITY: Record<UtilityArea, Text> = {
-  hokkaido: text('北海道電力ネットワーク', 'Hokkaido Electric Power Network'),
-  kanto: text('東京電力パワーグリッド', 'TEPCO Power Grid'),
-  kansai: text('関西電力送配電', 'Kansai Transmission and Distribution'),
-  chubu: text('中部電力パワーグリッド', 'Chubu Electric Power Grid'),
-  kyushu: text('九州電力送配電', 'Kyushu Electric Power Transmission and Distribution'),
-}
+
 /** Offices for the sea-area sample when no AI inquiries are available. */
 export function oceanOutreach(): Outreach[] {
   return [
@@ -537,7 +532,7 @@ export function oceanOutreach(): Outreach[] {
       purpose: text('航路や錨泊地との位置関係、工事中の安全対策は、海上保安部への確認が必要です。', 'Shipping lanes, anchorages and safety during works must be confirmed with the coast guard.'),
       questions: [text('この海域で航路や錨泊地と重なる場所はありますか。', 'Does this area overlap shipping lanes or anchorages?'), text('海底工事に必要な届出や安全対策を教えてください。', 'What filings and safety measures do seabed works need?')] },
     { key: 'power', channel: 'email', state: 'drafted',
-      who: text(`${UTILITY.kyushu.ja}（系統連系の事前相談窓口）`, `${UTILITY.kyushu.en} (grid connection pre-consultation desk)`),
+      who: text(`${UTILITIES.kyushu.ja}（系統連系の事前相談窓口）`, `${UTILITIES.kyushu.en} (grid connection pre-consultation desk)`),
       purpose: text('海底ケーブルを陸揚げしてつなげる変電所の空き容量と時期は、公開の系統図では分かりません。', 'Spare capacity and timing at the substation the subsea cable would reach are not in public grid maps.'),
       questions: [text('陸揚げ候補の近くの変電所で受電できる空き容量はありますか。', 'Is there spare capacity at substations near the landing candidate?'), text('受電できる最短の時期と、接続検討の申込方法を教えてください。', 'What is the earliest energization date, and how do we apply for a connection study?')] },
   ]
@@ -545,7 +540,7 @@ export function oceanOutreach(): Outreach[] {
 export function outreach(evaluation: Evaluation, evidence: Evidence, assumptions: Assumptions): Outreach[] {
   const supply = supplyOf(evaluation)
   const area = evidence.power.region?.utilityArea
-  const utility = area ? UTILITY[area] : text('一般送配電事業者', 'the transmission and distribution utility')
+  const utility = area ? UTILITIES[area] : text('一般送配電事業者', 'the transmission and distribution utility')
   const mva = (assumptions.targetMw * assumptions.pue / assumptions.powerFactor).toFixed(1)
   const supplyJa = supply ? `地図上で最寄りの受電候補「${supply.name || '名称不明の設備'}」（${kv(supply) || '電圧不明'}、約${km(supply)}）またはその周辺の変電所` : '最寄りの変電所'
   const supplyEn = supply ? `the nearest supply candidate on the map, "${supply.name || 'unnamed asset'}" (${kv(supply) || 'voltage unknown'}, about ${km(supply)} away), or substations near it` : 'the nearest substation'
