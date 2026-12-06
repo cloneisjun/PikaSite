@@ -116,8 +116,9 @@ export default function App() {
   const municipal = useMunicipalData(site)
   const voice = useVoiceAvailability()
   const inquiryRecords = saved.find(s => s.site.id === site?.id)?.inquiries ?? {}
+  const inquiryItems = site && result ? generateInquiries(site, result, assumptions, municipal.data) : []
   const mapUpdate = liveMapUpdate?.siteId === site?.id ? liveMapUpdate : site && result
-    ? latestMapCall(site.id, inquiryRecords, generateInquiries(site, result, assumptions, municipal.data)) : null
+    ? latestMapCall(site.id, inquiryRecords, inquiryItems) : null
   const ids = result ? inquiryIds(result, assumptions) : []
   const pending = ids.filter(id => inquiryRecords[id]?.status !== 'answered' || !hasRecordedAnswer(inquiryRecords[id]))
   const progress = site && result ? inquiryProgress(ids.map(id => ({ id })), inquiryRecords, lang) : ''
@@ -317,6 +318,35 @@ export default function App() {
       }).finally(() => setBlockLoading(false))
     }
   }
+  const importLabel = text('ファイルから区画を読み込む', 'Import site from file')[lang]
+  const exportLabel = text('KMLで書き出す', 'Export KML')[lang]
+  const fileInput = useRef<HTMLInputElement>(null)
+  const importSequence = useRef(0)
+  const importFile = async (file: File) => {
+    const sequence = ++importSequence.current
+    const current = request.current
+    const { readSite, siteFileMessage } = await import('./engine/siteFile')
+    try {
+      const shape = await readSite(file)
+      if (request.current !== current || sequence !== importSequence.current) return
+      const next = makeCustom(shape)
+      setBoundaryEdited(false); setBlockMessage(null); setPower(null); setParcelToolsOpen(false)
+      setEditingLayout(false)
+      invalidate(next)
+      map.current?.focus(next)
+      void runEvaluation(next)
+    } catch (error) {
+      if (request.current === current && sequence === importSequence.current) { setMode('none'); setBlockMessage(siteFileMessage(error)) }
+    }
+  }
+  const downloadKml = async () => {
+    if (!site) return
+    const { exportKml } = await import('./engine/siteFile')
+    const url = URL.createObjectURL(new Blob([exportKml(site, result, lang)], { type: 'application/vnd.google-earth.kml+xml' }))
+    const link = document.createElement('a')
+    link.href = url; link.download = site.name[lang] + '.kml'; link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   const finishDrawing = () => {
     const polygon = polygonFromVertices(vertices)
     if (!polygon) { setNotice('invalidPolygon'); return }
@@ -326,7 +356,7 @@ export default function App() {
     if (!site) return
     const points = site.polygon.geometry.coordinates[0].slice(0, -1)
     const next = points.flatMap((p, i) => i === index ? position ? [position] : [] : [p])
-    const polygon = polygonFromVertices(next)
+    const polygon = polygonFromVertices(next, site.polygon.geometry.coordinates.slice(1))
     if (!polygon) { setNotice('invalidPolygon'); return }
     invalidate(makeCustom(polygon)); setBoundaryEdited(true); setNotice(null)
   }
@@ -446,6 +476,13 @@ export default function App() {
         <div className="parcel-tools" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setParcelToolsOpen(false) }}>
           <span className="hover-tip japan-tip"><button className="map-tool" aria-label={tr('japanView', lang)} aria-describedby="national-coverage" onClick={japan}><Icon name="globe" size={16} />{tr('japanShort', lang)}</button><span id="national-coverage" role="tooltip" className="tip-bubble national-coverage">{tr('nationwideCoverage', lang)}</span></span>
           <button ref={parcelToolsToggle} className={`map-tool parcel-tools-toggle ${mode !== 'none' ? 'active' : ''}`} aria-expanded={parcelToolsOpen} aria-controls="parcel-tools-options" onClick={() => setParcelToolsOpen(open => !open)}><Icon name="draw" size={17} />{tr(mode === 'block' ? 'pickBlock' : mode === 'polygon' ? 'draw' : mode === 'rectangle' ? 'rectangle' : mode === 'edit' ? 'edit' : 'parcelTools', lang)}<Icon name="chevron" size={14} /></button>
+          <input hidden type="file" ref={fileInput} accept=".kml,.kmz,.geojson,.json" onChange={event => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (file) void importFile(file)
+          }} />
+          <button className="map-tool file-tool" aria-label={importLabel} title={importLabel} onClick={() => fileInput.current?.click()}><Icon name="import" /><span>{importLabel}</span></button>
+          {site && <button className="map-tool file-tool" aria-label={exportLabel} title={exportLabel} onClick={downloadKml}><Icon name="export" /><span>{exportLabel}</span></button>}
           {parcelToolsOpen && <div className="drawing-toolbar" id="parcel-tools-options" role="group" aria-label={tr('parcelTools', lang)}>
           <button className={`map-tool ${mode === 'block' ? 'active' : ''}`} aria-pressed={mode === 'block'} onClick={() => chooseDrawMode('block')}><Icon name="pin" size={17} />{tr('pickBlock', lang)}</button>
           <button className={`map-tool ${mode === 'polygon' ? 'active' : ''}`} aria-pressed={mode === 'polygon'} onClick={() => chooseDrawMode('polygon')}><Icon name="draw" size={17} />{tr('draw', lang)}</button>
@@ -475,7 +512,7 @@ export default function App() {
         {capturing && <div className="capture-status" role="status">{tr('snapshotLoading', lang)}</div>}
         </div>
       </div>
-{site && <EvaluationPanel external={external} needsLotCounts={ids.includes('lots') && !inquiryRecords.lots?.lots} pending={pending} inquiryProgress={progress} inquiries={target => site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries onMapUpdate={setLiveMapUpdate} target={target} key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceService={voice.service} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={site?.ocean ? undefined : <><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setDrawerOpen(true); setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />}
+{site && <EvaluationPanel records={inquiryRecords} items={inquiryItems} external={external} needsLotCounts={ids.includes('lots') && !inquiryRecords.lots?.lots} pending={pending} inquiryProgress={progress} inquiries={target => site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries onMapUpdate={setLiveMapUpdate} target={target} key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceService={voice.service} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={site?.ocean ? undefined : <><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setDrawerOpen(true); setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />}
     </div>
     <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
     {modal === 'assumptions' && <AssumptionsEditor values={assumptions} result={result} onChange={setAssumptions} onClose={() => setModal(null)} lang={lang} />}

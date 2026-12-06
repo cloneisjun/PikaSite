@@ -1,3 +1,5 @@
+import { fiveQuestions } from './diligence'
+import { utilitySheet } from './utilitySheet'
 import { inquiryIds, utilityRegion } from './inquiryState'
 import { regionalSources, utilitySources } from '../data/utilitySources'
 import { describe, expect, it } from 'vitest'
@@ -28,6 +30,38 @@ function result(a: Assumptions = DEFAULTS): Evaluation {
   }
 }
 describe('site-specific inquiry work list', () => {
+  it('derives the five statuses from screening and site replies', () => {
+    const evaluation = result()
+    const items = generateInquiries(site, evaluation, DEFAULTS)
+    const questions = (records = {}) => fiveQuestions(evaluation, items, records, 'en')
+    expect(questions().map(q => q.status)).toEqual(['unknown', 'unknown', 'partial', 'unknown', 'unknown'])
+    const reply = { ...emptyRecord(), status: 'answered', answer: 'Site reply' }
+    expect(questions({ development: reply })[3].detail).toContain(reply.answer)
+    const rows = questions({ utility: { ...reply, capacityKva: '0' }, planning: reply, fiber: reply })
+    expect(rows.map(q => q.status)).toEqual(['known', 'partial', 'partial', 'partial', 'known'])
+    expect(rows[0].detail).toContain('0 kVA')
+    expect(rows[3].open.map(i => i.id)).not.toContain('planning')
+    expect(rows[3].open.map(i => i.id)).toContain('building')
+    expect(rows[4].detail).toContain(reply.answer)
+    expect(questions({ fiber: { ...emptyRecord(), status: 'answered' } })[4].status).toBe('unknown')
+    expect(questions({ utility: { ...reply, contributionYen: '0' } })[0].status).toBe('partial')
+  })
+  it('produces a site-specific draft and a carrier inquiry', () => {
+    const evaluation = result()
+    const located = { ...site, reverseLocality: 'Site address' }
+    for (const lang of ['ja', 'en'] as const) {
+      const sheet = utilitySheet(located, evaluation, { ...DEFAULTS, supplyDate: '2028-04-01' }, lang)
+      for (const value of ['Site address', '35.80000, 140.12000', '2028-04-01', evaluation.fit.voltage,
+        Math.round(evaluation.fit.supplyKw) + ' kW', evaluation.fit.transformers + ' × ' + DEFAULTS.transformerMva + ' MVA',
+        evaluation.fit.generators + ' × ' + DEFAULTS.generatorMw + ' MW', lang === 'ja' ? '位置図' : 'location map']) expect(sheet).toContain(value)
+    }
+    expect(utilitySheet(site, evaluation, DEFAULTS, 'en')).toContain('Desired start date\n\n')
+    const fiber = generateInquiries(site, evaluation, DEFAULTS, municipal).find(i => i.id === 'fiber')
+    expect(fiber?.office).toEqual(text('通信事業者', 'Carrier'))
+    expect(fiber?.official).toBeUndefined()
+    expect(fiber?.questions).toHaveLength(3)
+    expect(utilitySources('kansai').regional?.guide).toBe('https://www.kansai-td.co.jp/application/consignment/low-pressure-supply-side.html')
+  })
   it('orders next actions by knockout, utility need, zoning coverage and remaining inquiries', () => {
     const evaluation = result()
     const pending = ['fire', 'planning', 'utility']
@@ -98,6 +132,7 @@ describe('site-specific inquiry work list', () => {
     for (const utilityArea of regions) {
       const sources = utilitySources(utilityRegion({ ...site, utilityArea }))
       expect(sources.regional).toEqual(regionalSources[utilityArea])
+      expect(sources.regional?.guide).toMatch(/^https:/)
       expect(sources.regional?.demand).toMatch(/^https:/)
       expect(sources.regional?.generation).toMatch(/^https:/)
     }
@@ -110,7 +145,7 @@ describe('site-specific inquiry work list', () => {
     const evaluation = { ...result(), earthworkLikely: true }
     const located = { ...site, reverseLocality: '鹿黒南 (12231)' }
     const items = generateInquiries(located, evaluation, DEFAULTS, municipal)
-    expect(items).toHaveLength(12)
+    expect(items).toHaveLength(13)
     for (const item of items) {
       for (const lang of ['ja', 'en'] as const) {
         const phone = inquiryDraft(item, located, evaluation, DEFAULTS, lang, true)

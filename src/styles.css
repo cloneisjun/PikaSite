@@ -979,3 +979,20 @@ select { padding: 9px 28px 9px 9px; border: 1px solid #d1ddd6; border-radius: 4p
 .lot-summary { padding: 8px 0; font-size: .85rem }
 .lot-summary p { margin: .3rem 0; line-height: 1.5 }
 .layer-swatch.lots { background: #e6a63826; border: 1px solid #916015 }
+
+.parcel-tools { max-width: calc(100% - 32px); flex-wrap: wrap }
+.parcel-tools .drawing-toolbar { top: calc(100% + 6px) }
+.five-questions { padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper) }
+.five-questions ol { margin: 0; padding-inline-start: 1.5em }
+.five-questions li { padding-block: 5px; break-inside: avoid }
+.five-questions p { margin: 3px 0; overflow-wrap: anywhere }
+.five-questions small, .fiber-reply { display: block }
+.diligence-chip { display: inline-block; padding: 1px 6px; border: 1px solid var(--line); border-radius: 12px; font-size: .8em }
+@container map (max-width: 600px) {
+  .file-tool span { display: none }
+  .file-tool { justify-content: center; width: 44px }
+}
+@container map (min-width: 1201px) and (max-width: 1700px) {
+  .file-tool span { display: none }
+  .file-tool { justify-content: center; width: 44px }
+}

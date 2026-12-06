@@ -1,4 +1,4 @@
-import { area, booleanValid, centroid, kinks, polygon } from '@turf/turf'
+import { area, booleanDisjoint, booleanValid, booleanWithin, centroid, kinks, polygon } from '@turf/turf'
 import type { Feature, Polygon, Position } from 'geojson'
 
 export function rectangle(center: number[], widthM: number, heightM: number): Feature<Polygon> {
@@ -8,12 +8,20 @@ export function rectangle(center: number[], widthM: number, heightM: number): Fe
   return polygon([[[lon - dx, lat - dy], [lon + dx, lat - dy], [lon + dx, lat + dy], [lon - dx, lat + dy], [lon - dx, lat - dy]]])
 }
 
-export function polygonFromVertices(vertices: Position[]): Feature<Polygon> | null {
+export function validParcel(candidate: Feature<Polygon>) {
+  if (!booleanValid(candidate) || kinks(candidate).features.length || area(candidate) < 1) return false
+  const [outer, ...inner] = candidate.geometry.coordinates
+  if (!inner.length) return true
+  const shell = polygon([outer])
+  const holes = inner.map(ring => polygon([ring]))
+  return holes.every((hole, i) => booleanWithin(hole, shell) && holes.slice(i + 1).every(other => booleanDisjoint(hole, other)))
+}
+
+export function polygonFromVertices(vertices: Position[], holes: Position[][] = []): Feature<Polygon> | null {
   if (vertices.length < 3) return null
   if (vertices.some(position => position.length !== 2 || !position.every(Number.isFinite) || Math.abs(position[0]) > 180 || Math.abs(position[1]) > 85)) return null
-  const candidate = polygon([[...vertices, vertices[0]]])
-  if (!booleanValid(candidate) || kinks(candidate).features.length > 0 || area(candidate) < 1) return null
-  return candidate
+  const candidate = polygon([[...vertices, vertices[0]], ...holes])
+  return validParcel(candidate) ? candidate : null
 }
 
 export function localProjection(origin: Position) {

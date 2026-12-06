@@ -1,5 +1,5 @@
 import { lotNote } from './lots'
-import { phoneInquiry, type PhoneOffice } from './phoneInquiry'
+import { fiberQuestions, phoneInquiry, type PhoneOffice } from './phoneInquiry'
 import { lotsLabel, registryCheck } from './checklist'
 import type { Assumptions, Evaluation, InquiryRecord, Lang, MunicipalData, MunicipalOffice, MunicipalRule, SavedSite, Site, Text } from '../types'
 import { text } from '../types'
@@ -58,7 +58,7 @@ export function generateInquiries(site: Site, result: Evaluation, a: Assumptions
     [text('地番に対応する水道事業者、本管位置・口径・引込可否、ピーク水量・圧力、冷却塔の協議と費用を確認したい。', 'Confirm the provider for this lot, main location / diameter / tap feasibility, peak volume / pressure, cooling tower consultation and charges.')],
     text('水道法', 'Waterworks Act'), 'utilities-O01', ['utilities-W02', 'utilities-W05', 'utilities-W08', 'utilities-W11'])
   add('planning', text('都市計画・用途', 'City planning / use'), text('都市計画担当', 'City planning division'),
-    result.categories.find(c => c.id === 'regulation')!.metrics.find(m => m.id === 'zoning')!.value,
+    result.categories.find(c => c.id === 'regulation')?.metrics.find(m => m.id === 'zoning')?.value ?? text('用途未確認', 'Use unconfirmed'),
     [text('現行の区域区分・用途地域・地区計画、DCの用途分類、建蔽率/容積率、調整区域の立地可否は？', 'What current area classification, zoning / district plan, DC use class, coverage / FAR and controlled-area siting rules apply?')],
     text('都市計画法', 'City Planning Act'), 'development-O02', ['development-R10'])
   add('building', text('建築確認', 'Building confirmation'), text('建築担当', 'Building division'),
@@ -67,7 +67,8 @@ export function generateInquiries(site: Site, result: Evaluation, a: Assumptions
     text('建築基準法', 'Building Standards Act'), 'development-O03', ['development-R17', 'development-R18'])
   add('development', text('開発許可・事前協議', 'Development permit / prior consultation'), text('開発許可担当', 'Development permit division'),
     text(`敷地${result.areaM2.toFixed(0)}m²。開発区域・区画形質変更・適用除外は未確認。`, `Parcel ${result.areaM2.toFixed(0)}m². Development area, land alteration and exemptions unconfirmed.`),
-    [text('開発区域の範囲、区域区分、開発許可・市要綱の協議、提出図書と手順は？', 'Confirm development-area extent, area classification, permit / municipal-guidance consultation, documents and procedure.')],
+    [text('開発区域の範囲、区域区分、開発許可・市要綱の協議、提出図書と手順は？', 'Confirm development-area extent, area classification, permit / municipal-guidance consultation, documents and procedure.'),
+      text('相談から許可までの順序と時期を教えてください。', 'What steps and timing should we plan for?')],
     text('都市計画法', 'City Planning Act'), 'development-O01', ['development-R02', 'development-R03', 'development-R07'])
   if (flags.earthwork) add('earthwork', text('造成・盛土/切土', 'Earthwork / cut and fill'), text('盛土・造成許可担当', 'Earthwork permit office'),
     text(`造成の一次確認（傾斜>${SCREENING.terrainCautionSlope}°・高低差>${SCREENING.terrainCautionReliefM}mは法定値ではない）。切土${a.cutHeightM ?? '未入力'}m / 盛土${a.fillHeightM ?? '未入力'}m。DEM高低差は造成高さではありません。`, `Preliminary earthwork screen (slope >${SCREENING.terrainCautionSlope}° / relief >${SCREENING.terrainCautionReliefM}m are not statutory thresholds). Cut ${a.cutHeightM ?? 'not entered'}m / fill ${a.fillHeightM ?? 'not entered'}m. DEM relief is not cut / fill height.`),
@@ -90,6 +91,9 @@ export function generateInquiries(site: Site, result: Evaluation, a: Assumptions
     [text(`希望受電${Math.round(result.fit.mva * 1000)}kVA・${Math.round(result.fit.supplyKw)}kW・${result.fit.voltage}：受電可能容量、送電開始日、工事費負担金の概算/内訳/算定根拠を回答してください。`, `For ${Math.round(result.fit.mva * 1000)}kVA / ${Math.round(result.fit.supplyKw)}kW / ${result.fit.voltage}, please reply with offered capacity, energization date and contribution charge estimate / breakdown / basis.`),
       text('正式申込の経路、供給ルート・本線/予備線、段階増設、非常用発電機の非並列/並列に必要な追加検討は？', 'Confirm formal application route, supply / reserve circuits, phased growth and additional studies for non-parallel / parallel standby generation.')],
     text('電気事業法', 'Electricity Business Act'), 'utilities-O11', ['utilities-E03', 'utilities-M01', 'utilities-M02'])
+  items.push({ id: 'fiber', topic: text('通信回線の確認', 'Fiber check'), office: text('通信事業者', 'Carrier'),
+    why: text('必要な容量と別経路を確認します。', 'Check capacity and separate routes.'),
+    questions: fiberQuestions, documents: [drawing], rules: [], law: text('回線の引き込み', 'Fiber installation') })
   if (local) {
     const related: Record<string, string[]> = { building: ['development-O04', 'development-O05'], earthwork: ['development-O01', 'development-O06', 'development-O07'], water: ['utilities-O03', 'utilities-O08'] }
     for (const item of items) if (related[item.id]) item.relatedOffices = local.offices.filter(o => related[item.id]?.includes(o.id) && o.id !== item.official?.id)

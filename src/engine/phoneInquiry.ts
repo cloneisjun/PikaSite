@@ -1,5 +1,10 @@
 import { text, type Lang, type Site, type Text } from '../types'
 
+export const fiberQuestions = [
+  text('ここで10Gか100Gの光回線を使えますか。', 'Can this site get 10G or 100G fiber?'),
+  text('別々の経路を2本引けますか。', 'Can you provide two separate routes?'),
+  text('引き込みにかかる期間と費用の目安はどれくらいですか。', 'How long would installation take and roughly what would it cost?'),
+]
 const offices = {
   fire: {
     topic: text('設備の火災対策', 'fire safety'),
@@ -87,6 +92,7 @@ const offices = {
       text('接続工事でこちらが負担する費用はいくらですか。', 'What might we pay for the connection?'),
     ],
   },
+  fiber: { topic: text('光回線', 'fiber service'), questions: fiberQuestions },
   lots: {
     topic: text('土地の境界と所有者', 'land boundaries and ownership'),
     questions: [

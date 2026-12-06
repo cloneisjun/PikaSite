@@ -5,6 +5,8 @@ import { tr } from '../i18n'
 
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
   const paths: Record<string, ReactNode> = {
+    import: <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />,
+    export: <path d="M12 15V3m-5 5 5-5 5 5M4 16v5h16v-5" />,
     plus: <path d="M12 5v14M5 12h14" />,
     map: <><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Z" /><path d="M9 3v16M15 5v16" /></>,
     phone: <path d="M5 3h4l2 5-3 2a14 14 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2Z" />,

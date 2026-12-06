@@ -15,46 +15,56 @@ export const UTILITIES = {
 
 export const regionalSources = {
   hokkaido: {
+    guide: 'https://www.hepco.co.jp/network/con_service/application/supply_inquiry_app.html',
     demand: 'https://hello.hepco.co.jp/map/?v=es',
     generation: 'https://www.hepco.co.jp/network/con_service/public_document/bid_info.html',
   },
   tohoku: {
+    guide: 'https://nw.tohoku-epco.co.jp/consignment/system/rule/pdf/rule003.pdf',
     demand: 'https://nw.tohoku-epco.co.jp/danchi/',
     generation: 'https://nw.tohoku-epco.co.jp/consignment/system/announcement/index.html',
   },
   kanto: {
+    guide: 'https://www.tepco.co.jp/pg/consignment/workshop/application/consult/index-j.html',
     demand: 'https://www.tepco.co.jp/pg/consignment/zonemap/',
     generation: 'https://www.tepco.co.jp/pg/consignment/system/',
   },
   chubu: {
+    guide: 'https://powergrid.chuden.co.jp/goannai/hatsuden_kouri/takuso_kyokyu/takuso_etc/etc_setsuzoku/',
     demand: 'https://powergrid.chuden.co.jp/youchi/',
     generation: 'https://powergrid.chuden.co.jp/goannai/hatsuden_kouri/takuso_kyokyu/rule/map/',
   },
   hokuriku: {
+    guide: 'https://www.rikuden.co.jp/nw_soden_overview/setsuzokukaisinagare.html',
     demand: 'https://www.rikuden.co.jp/nw_youchi/',
     generation: 'https://www.rikuden.co.jp/nw_notification/U_154seiyaku.html',
   },
   kansai: {
+    guide: 'https://www.kansai-td.co.jp/application/consignment/low-pressure-supply-side.html',
     demand: 'https://www.kansai-td.co.jp/consignment/welcome-zone-map/index.html',
     generation: 'https://www.kansai-td.co.jp/consignment/disclosure/distribution-equipment/index.html',
   },
   chugoku: {
+    guide: 'https://www.energia.co.jp/nw/service/supply/service/',
     demand: 'https://www.energia.co.jp/nw/service/supply/zonemap/',
     generation: 'https://www.energia.co.jp/nw/service/retailer/keitou/access/',
   },
   shikoku: {
+    guide: 'https://www.yonden.co.jp/nw/consignment_service/flow/',
     demand: 'https://www.yonden.co.jp/nw/industrial_area/',
     generation: 'https://www.yonden.co.jp/nw/line_access/data.html',
   },
   kyushu: {
+    guide: 'https://www.kyuden.co.jp/td/application/retail/application.html',
     demand: 'https://www.kyuden.co.jp/td/application/firm-location.html',
     generation: 'https://www.kyuden.co.jp/td/service/wheeling/disclosure.html',
   },
   okinawa: {
+    guide: 'https://www.okiden.co.jp/business-support/service/consignment/connection-flow/index.html',
     demand: 'https://www.okiden.co.jp/business-support/service/welcome_zonemap/index.html',
     generation: 'https://www.okiden.co.jp/business-support/service/rule/plan/index.html',
   },
-} satisfies Record<UtilityArea, { demand: string; generation: string }>
+} satisfies Record<UtilityArea, { guide: string; demand: string; generation: string }>
 
 const nationwide = {
   demand: 'https://www.tdgc.jp/areainfo/zonemap/',

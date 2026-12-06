@@ -1,6 +1,10 @@
 import { lotText, lotNote } from '../engine/lots'
 import { isInzai } from '../engine/inquiryState'
 import { RouteCandidates } from './RouteCandidates'
+import { FiveQuestions } from './FiveQuestions'
+import { FiberReply } from './FiberReply'
+import type { Inquiry } from '../engine/inquiries'
+import type { InquiryRecords } from '../types'
 import { text } from '../types'
 import { useState } from 'react'
 import type { Assumptions, Evaluation, Lang, Metric, Site, Verdict } from '../types'
@@ -11,9 +15,9 @@ import type { UiKey } from '../i18n'
 import { Icon, Tip } from './ui'
 import { jstDate } from '../format'
 
-export function MetricRow({ metric, lang }: { metric: Metric; lang: Lang }) {
+export function MetricRow({ metric, lang, children }: { metric: Metric; lang: Lang; children?: React.ReactNode }) {
   return <details className="metric-row" data-testid={`metric-${metric.id}`}>
-    <summary><span className={`status-dot ${metric.verdict}`} /><span className="metric-main"><span className="metric-label">{metric.label[lang]}</span><strong>{metric.value[lang]}</strong></span><Icon name="chevron" size={14} /></summary>
+    <summary><span className={`status-dot ${metric.verdict}`} /><span className="metric-main"><span className="metric-label">{metric.label[lang]}</span><strong>{metric.value[lang]}</strong>{children}</span><Icon name="chevron" size={14} /></summary>
     <div className="metric-detail">
       <span className={`badge ${metric.verdict}`}>{METRIC_VERDICTS[metric.verdict][lang]}</span>
       <p>{metric.detail[lang]}</p>
@@ -64,7 +68,7 @@ export function FitDetails({ result, assumptions, lang }: { result: Evaluation; 
   </div>
 }
 
-type Props = { external: boolean;
+type Props = { records: InquiryRecords; items: Inquiry[]; external: boolean;
   inquiries: (target: { id: string } | null) => React.ReactNode
   needsLotCounts: boolean
   pending: string[]
@@ -75,7 +79,7 @@ type Props = { external: boolean;
   onRename: (name: string) => void
   onEvaluate: () => void; onSample: () => void; onSave: () => void; onReport: () => void; onDraft: () => void; onFlood: () => void; onAssumptions: () => void
 }
-export function EvaluationPanel({ external, pending, needsLotCounts, inquiries, inquiryProgress, layoutTools, site, result, assumptions, lang, loading, stages, boundaryEdited, capturing, drawing, onRename, onEvaluate, onSample, onSave, onReport, onDraft, onFlood, onAssumptions }: Props) {
+export function EvaluationPanel({ records, items, external, pending, needsLotCounts, inquiries, inquiryProgress, layoutTools, site, result, assumptions, lang, loading, stages, boundaryEdited, capturing, drawing, onRename, onEvaluate, onSample, onSave, onReport, onDraft, onFlood, onAssumptions }: Props) {
   const [tab, setTab] = useState<'evidence' | 'fit' | 'inquiries'>('evidence')
   const [target, setTarget] = useState<{ id: string } | null>(null)
   const openInquiry = (id?: string) => {
@@ -154,11 +158,12 @@ export function EvaluationPanel({ external, pending, needsLotCounts, inquiries, 
             <div className="hazard-completeness"><span>{tr('hazardCompleteness', lang)}</span><strong className="mono" data-testid="hazard-coverage">{result.hazardCompleteness}%</strong></div>
             {result.knockouts.length > 0 && <details className="method-details"><summary>{tr('critical', lang)}<Icon name="chevron" size={14} /></summary>{result.knockouts.map((reason, i) => <p className="blocker-detail" key={i}>{reason[lang]}</p>)}</details>}
           </section>
+          <FiveQuestions result={result} items={items} records={records} lang={lang} compact />
           {result.categories.map(category => <section className="category-card" key={category.id}>
             <div className="category-heading"><Icon name={category.id} size={17} /><h2>{(category.label ?? CATEGORY_LABELS[category.id])[lang]}</h2><span className="category-score mono">{category.score}<small>/{category.weight}</small></span></div>
             {result.evidenceWarnings.filter(warning => category.id === warning.category).map((warning, i) => <p className="evidence-warning" key={i}>{warning[lang]}</p>)}
             {category.id === 'hazards' && floodBlocker && <button className="text-button flood-evidence-link" onClick={onFlood}>{tr('showFlood', lang)} →</button>}
-            {category.metrics.map(metric => metric.id === 'lots' ? <div key={metric.id} className="lot-summary" data-testid="metric-lots"><strong>{metric.label[lang]}</strong><p>{lotText(result.siteLots)[lang]}</p><p>{lotNote[lang]}</p></div> : <MetricRow key={metric.id} metric={metric} lang={lang} />)}
+            {category.metrics.map(metric => metric.id === 'lots' ? <div key={metric.id} className="lot-summary" data-testid="metric-lots"><strong>{metric.label[lang]}</strong><p>{lotText(result.siteLots)[lang]}</p><p>{lotNote[lang]}</p></div> : <MetricRow key={metric.id} metric={metric} lang={lang}>{metric.id === 'fiber' && <FiberReply record={records.fiber} lang={lang} />}</MetricRow>)}
             {category.id === 'power' && !result.ocean && <RouteCandidates result={result} lang={lang} external={external} />}
             {category.id === 'power' && <button className="text-button" onClick={onAssumptions}>{tr('supplyDate', lang)} / {tr('phasing', lang)} →</button>}
           </section>)}

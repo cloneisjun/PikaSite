@@ -44,7 +44,7 @@ export function inquiryFlags(result: Evaluation, a: Assumptions) {
 }
 export function inquiryIds(result: Evaluation, a: Assumptions) {
   const flags = inquiryFlags(result, a)
-  return [...(flags.fire ? ['fire', 'fuel'] : []), ...(flags.water ? ['water'] : []), 'planning', 'building', 'development', ...(flags.earthwork ? ['earthwork'] : []), 'ordinance', 'forest', 'farmland', 'utility', ...(!result.ocean ? ['lots'] : [])]
+  return [...(flags.fire ? ['fire', 'fuel'] : []), ...(flags.water ? ['water'] : []), 'planning', 'building', 'development', ...(flags.earthwork ? ['earthwork'] : []), 'ordinance', 'forest', 'farmland', 'utility', 'fiber', ...(!result.ocean ? ['lots'] : [])]
 }
 export function inquiryProgress(items: { id: string }[], records: InquiryRecords = {}, lang: Lang) {
   const done = items.filter(i => records[i.id]?.status === 'answered' && hasRecordedAnswer(records[i.id])).length

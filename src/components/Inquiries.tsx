@@ -50,7 +50,7 @@ export function Inquiries({ target, site, result, assumptions, records, saved, l
       return <details className="inquiry-card" key={item.id} id={`inquiry-${item.id}`} data-testid={`inquiry-${item.id}`} open={item.id === 'fire'}>
         <summary><strong>{item.topic[lang]}</strong><span>{STATUS_LABELS[record.status][lang]}</span></summary>
         <p className="office-name">{item.office[lang]}</p>
-        {item.id === 'utility' && <UtilityGuidance site={site} lang={lang} />}
+        {item.id === 'utility' && <UtilityGuidance site={site} result={result} assumptions={assumptions} lang={lang} copy={copy} />}
         <InquiryContact onMapUpdate={onMapUpdate} item={item} record={record} voiceService={voiceService} request={inquiryCallRequest(item, site, result, lang)} script={script} packet={stakeholderPacket(item, site, result, assumptions, lang)} site={site} result={result} requestedDate={assumptions.supplyDate} onRequestedDate={item.id === 'utility' ? onSupplyDate : undefined} lang={lang} onChange={next => onChange(item.id, next)} />
         <details open><summary>{text('電話台本', 'Phone script')[lang]}</summary><button className="button secondary small-button" onClick={() => copy(script)}>{text('コピー', 'Copy')[lang]}</button><pre className="inquiry-readable-text">{script}</pre></details>
         {item.official && <OfficeContact office={item.official} lang={lang} />}

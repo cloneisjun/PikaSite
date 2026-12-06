@@ -1,3 +1,5 @@
+import { FiveQuestions } from './FiveQuestions'
+import { FiberReply } from './FiberReply'
 import { LotSource } from './LotSource'
 import { routeScoring } from '../engine/evaluate'
 import { RouteCandidates } from './RouteCandidates'
@@ -58,6 +60,7 @@ export function Report({ inquiries, municipal, site, result, evidence, assumptio
       <article className="report-page">
         <div className="report-brand"><strong>PikaSite<span> / {tr('summary', lang)}</span></strong><span className="mono">{jstDate(result.evaluatedAt, lang)} JST · 01 / 02</span></div>
         <p className="report-kicker">{tr('reportTitle', lang)}</p><h1>{site.name[lang]}</h1><p className="report-location">{site.location[lang]} · {coordinates(centroid(site.polygon).geometry.coordinates, lang)} · {(result.areaM2 / 10000).toFixed(2)} ha</p>
+        <FiveQuestions result={result} items={items} records={inquiries} lang={lang} />
         <p className="report-small">{FACILITY_LABELS[assumptions.facilityType][lang]} · {inquiryProgress(items, inquiries, lang)}{fit.moduleCount !== undefined && ` · ${fit.moduleCount} ${lang === 'ja' ? '台' : 'modules'}`}</p>
         {hasRecordedUtilityValues(inquiries.utility) && <p className="report-small">{lang === 'ja' ? '電力会社回答' : 'Utility reply'}: {inquiries.utility.capacityKva || '—'} kVA · {inquiries.utility.energizationDate || '—'} · {inquiries.utility.contributionYen || '—'} JPY</p>}
         {site.boundaryBasis && <p className="report-small">{site.boundaryBasis[lang]}</p>}
@@ -68,7 +71,7 @@ export function Report({ inquiries, municipal, site, result, evidence, assumptio
         <div className="report-warning-summary">{result.evidenceWarnings.map((reason, i) => <p className="report-evidence-warning" key={i}>{(reason.summary ?? reason)[lang]}</p>)}</div>
         {snapshot ? <figure className="report-map" data-site-id={site.id}><img src={snapshot} alt={tr('reportMap', lang)} /><figcaption>{tr('gsiSource', lang)} · {tr('hazardSource', lang)} · © OpenStreetMap contributors</figcaption></figure> : <div className="notice warning">{tr('mapSnapshotError', lang)}</div>}
         <h2>{tr('results', lang)}</h2>
-        <table className="report-table"><thead><tr><th>{tr('results', lang)}</th><th>{tr('score', lang)}</th><th>{tr('details', lang)}</th></tr></thead><tbody>{result.categories.map(category => <tr key={category.id}><th>{(category.label ?? CATEGORY_LABELS[category.id])[lang]}<a className="report-source-ref" href={category.metrics[0]?.sourceUrl}>{category.id === 'hazards' || category.id === 'site' ? 'GSI' : category.id === 'regulation' ? 'MLIT A29' : 'OSM'}</a></th><td className="mono">{category.score}/{category.weight}</td><td>{reportMetrics(category).map(m => <span key={m.id} className={`report-metric ${m.verdict}`} data-metric-id={m.id}><b>{m.label[lang]}</b>: {(m.reportValue ?? m.value)[lang]}{m.id !== 'lots' && <> · {METRIC_VERDICTS[m.verdict][lang]}</>}{m.id === 'fiber' && <> · {m.formula[lang]}</>}{m.id === 'terrain' && <span> · {m.detail[lang]}</span>}<br /></span>)}</td></tr>)}</tbody></table>
+        <table className="report-table"><thead><tr><th>{tr('results', lang)}</th><th>{tr('score', lang)}</th><th>{tr('details', lang)}</th></tr></thead><tbody>{result.categories.map(category => <tr key={category.id}><th>{(category.label ?? CATEGORY_LABELS[category.id])[lang]}<a className="report-source-ref" href={category.metrics[0]?.sourceUrl}>{category.id === 'hazards' || category.id === 'site' ? 'GSI' : category.id === 'regulation' ? 'MLIT A29' : 'OSM'}</a></th><td className="mono">{category.score}/{category.weight}</td><td>{reportMetrics(category).map(m => <span key={m.id} className={`report-metric ${m.verdict}`} data-metric-id={m.id}><b>{m.label[lang]}</b>: {(m.reportValue ?? m.value)[lang]}{m.id !== 'lots' && <> · {METRIC_VERDICTS[m.verdict][lang]}</>}{m.id === 'fiber' && <> · {m.formula[lang]} <FiberReply record={inquiries.fiber} lang={lang} /></>}{m.id === 'terrain' && <span> · {m.detail[lang]}</span>}<br /></span>)}</td></tr>)}</tbody></table>
         <p className="report-small scoring-note">{tr('reportScoring', lang)} {!result.ocean && routeScoring[lang]} {lang === 'ja' ? '公開空容量は発電側で、受電余力を証明しません。容量・受電時期・工事費負担金は電力会社回答で確認。' : 'Published spare capacity is generation-side, not proof of receiving capacity. Capacity, date and contribution charge require the utility reply.'}</p>
       </article>
       <article className="report-page">
