@@ -160,6 +160,8 @@ export type ExistingFeatures = {
   reason?: Text
 }
 export type Evaluation = {
+  siteLots?: import('./engine/lots').LotResult
+  routeLots?: import('./engine/lots').LotResult[]
   candidates?: import('./engine/roadRoute').GridEstimate[]
   gridEstimate?: import('./engine/roadRoute').GridEstimate
   residentialOverlap?: boolean

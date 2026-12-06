@@ -289,6 +289,7 @@ export const UI = {
   mapError: text('地図を表示できません。WebGLを有効にして再読込してください。', 'Map unavailable. Enable WebGL and reload.'),
   dismiss: text('通知を閉じる', 'Dismiss notification'),
   liveArea: text('描画面積', 'Drawn area'),
+  lots: text('筆（登記所備付地図）', 'Lots (registry map)'),
   dataSources: text('データと出典', 'Data & provenance'),
   unknowns: text('未確認事項', 'Open questions'),
   reportMap: text('敷地と概念配置の地図', 'Site and concept layout map'),

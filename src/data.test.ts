@@ -313,3 +313,19 @@ describe('shared transport with independent consumers', () => {
     expect((await loadPower(rectangle([140, 35], 200, 200))).state).toBe('bundled')
   })
 })
+
+describe('registry lot cells', () => {
+  it('loads only intersecting geometry bounds and shares a cell between requests', async () => {
+    const { loadLotCells, dataUrl } = await import('./data')
+    const fetch = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ cells: [
+      { file: 'lots/edge.geojson', bbox: [140.13,35.79,140.16,35.81] },
+      { file: 'lots/other.geojson', bbox: [140.23,35.79,140.26,35.81] },
+    ] }))).mockResolvedValueOnce(new Response(JSON.stringify({ type: 'FeatureCollection', features: [] })))
+    vi.stubGlobal('fetch', fetch)
+    expect(await loadLotCells([135,35,135.01,35.01])).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+    const bounds = [140.15,35.80,140.151,35.801]
+    await Promise.all([loadLotCells(bounds), loadLotCells(bounds)])
+    expect(fetch.mock.calls.map(call => call[0])).toEqual([dataUrl('lots/manifest.json'), dataUrl('lots/edge.geojson')])
+  })
+})

@@ -1,3 +1,4 @@
+import { lotNote } from './lots'
 import { phoneInquiry, type PhoneOffice } from './phoneInquiry'
 import { lotsLabel, registryCheck } from './checklist'
 import type { Assumptions, Evaluation, InquiryRecord, Lang, MunicipalData, MunicipalOffice, MunicipalRule, SavedSite, Site, Text } from '../types'
@@ -94,7 +95,7 @@ export function generateInquiries(site: Site, result: Evaluation, a: Assumptions
     for (const item of items) if (related[item.id]) item.relatedOffices = local.offices.filter(o => related[item.id]?.includes(o.id) && o.id !== item.official?.id)
   }
   if (!result.ocean) items.push({ id: 'lots', topic: lotsLabel, office: text('管轄の法務局', 'Competent Legal Affairs Bureau'),
-    why: text('筆数・地権者数は用地取得の交渉先の数を左右します。地籍データ未収録のため不明。', 'Lot and owner counts determine how many parties must agree to land assembly. Cadastral data is unavailable.'),
+    why: lotNote,
     questions: [registryCheck], law: text('不動産登記', 'Real property registration'), documents: [drawing], rules: [] })
   return items
 }

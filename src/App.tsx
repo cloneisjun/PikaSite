@@ -1,3 +1,5 @@
+import { useLotEvaluation } from './components/useLotEvaluation'
+import { lotCaption, LotSource } from './components/LotSource'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { area, centroid } from '@turf/turf'
 import type { Position } from 'geojson'
@@ -68,7 +70,7 @@ export default function App() {
   const [stages, setStages] = useState<string[]>([])
   const [notice, setNotice] = useState<UiKey | null>(null)
   const [basemap, setBasemap] = useState<'pale' | 'std' | 'seamlessphoto'>('pale')
-  const [layers, setLayers] = useState<Layers>({ slope: false, flood: false, surge: false, tsunami: false, landslide: false, lines: true, gsiLines: false, substations: true, dc: true })
+  const [layers, setLayers] = useState<Layers>({ lots: false, slope: false, flood: false, surge: false, tsunami: false, landslide: false, lines: true, gsiLines: false, substations: true, dc: true })
   const [discipline, setDiscipline] = useState<Discipline>('all')
   const [modal, setModal] = useState<'assumptions' | 'compare' | 'report' | 'sources' | 'answers' | 'seabed' | null>(null)
   const [snapshot, setSnapshot] = useState<string | null>(null)
@@ -95,7 +97,8 @@ export default function App() {
   const [roadExtras, setRoadExtras] = useState<{ parcel: Site['polygon']; roads: Assets }>()
   const parcel = site?.polygon
   const routeAssets = external && parcel === roadExtras?.parcel ? roadExtras?.roads : undefined
-  const result = useMemo(() => site && evidence ? site.ocean ? evaluateOcean(site.polygon, assumptions, evidence) : evaluate(site.polygon, assumptions, evidence, layout, routeAssets) : null, [site, assumptions, evidence, layout, routeAssets])
+  const baseEvaluation = useMemo(() => site && evidence ? site.ocean ? evaluateOcean(site.polygon, assumptions, evidence) : evaluate(site.polygon, assumptions, evidence, layout, routeAssets) : null, [site, assumptions, evidence, layout, routeAssets])
+  const result = useLotEvaluation(site, baseEvaluation)
   const needsRoads = external && !loading && !evidence?.power.roadsPending && evidence?.power.state === 'bundled'
     && result?.candidates?.some(route => route.roadKm == null)
   const bundledAssets = evidence?.power.assets
@@ -197,7 +200,7 @@ export default function App() {
       const collected = await collectEvidence(next.polygon, stage => complete.add(stage), signal, allowLive, publish)
       // A drawn parcel whose official DEM is (almost) all no-data / sea level is evaluated as an ocean site.
       const t = collected.terrain
-      if (!next.ocean && next.id.startsWith('parcel-') && t.requested && (t.points ?? []).filter(p => p.elevation === null || p.elevation <= 1).length / t.requested >= .9) {
+      if (!next.ocean && next.id.startsWith('parcel-') && t.requested && ((t.noData ?? 0) + (t.points ?? []).filter(p => p.elevation !== null && p.elevation <= 1).length) / t.requested >= .9) {
         next = { ...next, ocean: true }
         if (id === request.current) setSite(next)
       }
@@ -227,7 +230,7 @@ export default function App() {
     const ocean = sample.kind === 'ocean'
     const next: Site = { id: sample.id, name: text(sample.ja, sample.en), location: text(sample.locationJa, sample.locationEn), polygon: samplePolygon(sample),
       ...(ocean ? { ocean: true } : {}),
-      boundaryBasis: ocean ? text('国土地理院の航空写真（z16）で響灘の防波堤の西側の開けた海面をなぞった例示区画。許可・測量・漁業権の調整済みの区域ではありません。', sample.boundaryBasis ?? '')
+      boundaryBasis: sample.id === 'inzai-kaguro' ? text('登記所備付地図を加工した例示区画です。現況と出入りは現地で確認します。', sample.boundaryBasis ?? '') : ocean ? text('国土地理院の航空写真（z16）で響灘の防波堤の西側の開けた海面をなぞった例示区画。許可・測量・漁業権の調整済みの区域ではありません。', sample.boundaryBasis ?? '')
         : text(`GSI航空写真とOSMの道路・地物に沿った例示ブロック。地籍・空き地の証明ではありません。${currentUse.ja}`, `${sample.boundaryBasis ?? 'Illustrative GSI aerial / OSM block, not cadastral.'} ${currentUse.en}`) }
     void runEvaluation(next, nextAssumptions)
   }
@@ -309,7 +312,7 @@ export default function App() {
         const proposed = data.state === 'unavailable' || data.featuresUnknown
           ? { polygon: null, reason: data.featureReason ?? data.reason ?? text('現況データ不明。敷地を描画してください。', 'Existing-feature data unknown. Draw the parcel instead.') }
           : pickBlock(position, data.assets)
-        if (proposed.polygon) { invalidate({ ...makeCustom(proposed.polygon), boundaryBasis: text('OSM道路・水路・鉄道で囲まれたブロック。地籍ではありません。公式の地番境界は公開されていません。', 'Road / waterway / railway-bounded OSM block, not cadastral. Official lot boundaries are not open data here.') }); setMode('edit'); setBlockMessage(text('OSM道路ブロック。地籍ではありません。頂点を調整して評価してください。', 'OSM road-bounded block, not cadastral. Adjust vertices and evaluate.')) }
+        if (proposed.polygon) { invalidate({ ...makeCustom(proposed.polygon), boundaryBasis: text('OSM道路・水路・鉄道で囲まれたブロック。地籍ではありません。筆界は登記所で確認します。', 'Road / waterway / railway-bounded OSM block, not cadastral. Check lot boundaries in the registry.') }); setMode('edit'); setBlockMessage(text('OSM道路ブロック。地籍ではありません。頂点を調整して評価してください。', 'OSM road-bounded block, not cadastral. Adjust vertices and evaluate.')) }
         else { setBlockMessage(proposed.reason ?? null); setMode('polygon'); setVertices([]) }
       }).finally(() => setBlockLoading(false))
     }
@@ -412,6 +415,7 @@ export default function App() {
           </> : <>
             <div className="section-label"><h3>{tr('basemap', lang)}</h3><Tip label={tr('aboutBasemap', lang)} placement="end" className="basemap-note">{tr('aerialFallback', lang)}</Tip></div><div className="basemap-options">{(['pale', 'std', 'seamlessphoto'] as const).map(key => <button className={basemap === key ? 'selected' : ''} key={key} aria-pressed={basemap === key} onClick={() => setBasemap(key)}><span className={`basemap-preview ${key}`} /><span>{tr(key, lang)}</span></button>)}</div>
             <div className="layer-list">{(Object.keys(layers) as (keyof Layers)[]).map(key => <div key={key}><label className="layer-row"><span className={`layer-swatch ${key}`} /><span>{tr(key === 'landslide' ? 'landslide' : key === 'substations' ? 'substations' : key, lang)}</span><input type="checkbox" disabled={key === 'gsiLines' && !external} checked={layers[key] && (key !== 'gsiLines' || external)} onChange={event => setLayers(previous => ({ ...previous, [key]: event.target.checked }))} /><span className="switch" /></label>
+              {key === 'lots' && <p className="small">{lotCaption[lang]}</p>}
               {key === 'gsiLines' && <p className="small">{!external ? text('外部サービスをオンにすると表示できます。', 'Enable external services to show this layer.')[lang] : text('拡大すると表示されます。電圧の情報はありません。線の折れ点は鉄塔の位置とは限りません。', 'Zoom in to see the lines. Voltage is unknown. A bend in a line may not mark a tower.')[lang]}</p>}
               {key === 'lines' && layers.lines && <div className="line-legend"><span><i style={{ background: '#9b5b98' }} />≥154kV</span><span><i style={{ background: '#ac7121' }} />≥66kV</span><span><i style={{ background: '#718a8d' }} />&lt;66kV</span><span><i style={{ background: '#9ca5ac' }} />{tr('voltageUnknown', lang)}</span></div>}
               {(['flood', 'surge', 'tsunami'].includes(key) && layers[key]) && <div className="depth-legends"><div className="legend-caption"><span>{tr('depthPalette', lang)}</span><Tip label={tr('aboutHazards', lang)} placement="end"><p>{tr('coastalThresholds', lang)}</p><p>{tr('hazardLegend', lang)}</p></Tip></div><div className="flood-legend">{FLOOD_LEGEND.filter((_, index) => ![0, 2].includes(index)).map(bin => <span key={bin.rgb.join(',')} className={bin.lower >= 3 ? 'severe-bin' : ''}><i style={{ background: `rgb(${bin.rgb.join(',')})` }} /><b className="mono">{bin.upper === null ? '≥20' : `${bin.lower}–${bin.upper}`} m</b></span>)}</div><details><summary>{tr('alternatePalette', lang)}</summary><div className="flood-legend">{FLOOD_LEGEND.filter((_, index) => [0, 2].includes(index)).map(bin => <span key={bin.rgb.join(',')}><i style={{ background: `rgb(${bin.rgb.join(',')})` }} /><b className="mono">{bin.lower}–{bin.upper} m</b></span>)}</div></details></div>}
@@ -471,7 +475,7 @@ export default function App() {
         {capturing && <div className="capture-status" role="status">{tr('snapshotLoading', lang)}</div>}
         </div>
       </div>
-{site && <EvaluationPanel external={external} needsLotCounts={ids.includes('lots') && !(inquiryRecords.lots?.lots && inquiryRecords.lots?.owners)} pending={pending} inquiryProgress={progress} inquiries={target => site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries onMapUpdate={setLiveMapUpdate} target={target} key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceService={voice.service} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={site?.ocean ? undefined : <><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setDrawerOpen(true); setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />}
+{site && <EvaluationPanel external={external} needsLotCounts={ids.includes('lots') && !inquiryRecords.lots?.lots} pending={pending} inquiryProgress={progress} inquiries={target => site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries onMapUpdate={setLiveMapUpdate} target={target} key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceService={voice.service} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={site?.ocean ? undefined : <><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setDrawerOpen(true); setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />}
     </div>
     <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
     {modal === 'assumptions' && <AssumptionsEditor values={assumptions} result={result} onChange={setAssumptions} onClose={() => setModal(null)} lang={lang} />}
@@ -480,7 +484,7 @@ export default function App() {
     {modal === 'report' && site && result && <Report inquiries={inquiryRecords} municipal={municipal.data} site={site} result={result} evidence={evidence} assumptions={assumptions} onChange={setAssumptions} snapshot={snapshot} lang={lang} initialTab={reportTab} external={external} onClose={() => setModal(null)} />}
     {modal === 'answers' && <AnswerLog saved={saved} lang={lang} onClose={() => setModal(null)} />}
     </Suspense>
-    {modal === 'sources' && <Modal title={tr('dataSources', lang)} lang={lang} onClose={() => setModal(null)} className="sources-dialog"><div className="dialog-content"><p>{tr('evidenceLed', lang)}</p><div className="source-links">{dataLinks.map(link => <a key={link.href} href={link.href} target="_blank" rel="noreferrer"><Icon name="report" />{tr(link.label, lang)}<Icon name="arrow" size={15} /></a>)}</div>
+    {modal === 'sources' && <Modal title={tr('dataSources', lang)} lang={lang} onClose={() => setModal(null)} className="sources-dialog"><div className="dialog-content"><p>{tr('evidenceLed', lang)}</p><LotSource lang={lang} /><div className="source-links">{dataLinks.map(link => <a key={link.href} href={link.href} target="_blank" rel="noreferrer"><Icon name="report" />{tr(link.label, lang)}<Icon name="arrow" size={15} /></a>)}</div>
       {evidence && <div className="evidence-ledger">{Object.entries(evidence.hazards).map(([key, stats]) => <details key={key}><summary>{tr(key as 'flood' | 'surge' | 'tsunami' | 'debris' | 'steep' | 'landslip', lang)} · <span className="mono">{stats.known}/{stats.total}</span> · {tr(stats.state === 'ok' ? 'available' : stats.state === 'partial' ? 'partialData' : stats.state === 'outside' ? 'unpublished' : 'dataFailed', lang)}</summary>{stats.urls.map(url => <a key={url} href={url} target="_blank" rel="noreferrer">{url}</a>)}<p className="mono small">{jstDate(stats.retrievedAt, lang)} JST</p></details>)}</div>}
       <p className="small muted">{tr('disclaimer', lang)}</p><details className="local-data-controls"><summary>{tr('localData', lang)}</summary><p>{tr('clearDataWarning', lang)}</p>{confirmClear ? <button className="button secondary" onClick={() => {
         try { clearLocalSiteData(); setSaved([]); setConfirmClear(false); setNotice('dataCleared') }

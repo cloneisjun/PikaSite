@@ -1,6 +1,8 @@
+import { boundsOverlap, type Lot } from './engine/lots'
+import { bbox as publicLotBounds } from '../public/data/lots/manifest.json'
 import type { LineLayerSpecification } from 'maplibre-gl'
 import { bbox, booleanPointInPolygon, centroid, polygon } from '@turf/turf'
-import type { Feature, Polygon, Position } from 'geojson'
+import type { Feature, FeatureCollection, Polygon, Position } from 'geojson'
 import sampleData from '../public/data/samples.json'
 import tileLayers from '../shared/tile-layers.json'
 import type { Assets, Evidence, HazardKey, PixelSample, PowerData, RasterStats, Region, Sample, TerrainPoint, TileManifest, TileRecord, ZoningData } from './types'
@@ -412,3 +414,26 @@ export async function reverseAddress(position: Position, signal: AbortSignal): P
 }
 
 export const bundledDataUrl = dataUrl
+
+type LotManifest = { cells: { file: string; bbox: number[] }[] }
+let lotManifest: Promise<LotManifest> | undefined
+const lotCells = new Map<string, Promise<Lot[]>>()
+
+export async function loadLotCells(bounds: number[], knownInzai = false): Promise<Lot[] | null> {
+  // Only known Inzai sites need the manifest outside the public sheets' extent.
+  if (!knownInzai && !boundsOverlap(bounds, publicLotBounds)) return null
+  lotManifest ??= json<LotManifest>(dataUrl('lots/manifest.json')).catch(error => { lotManifest = undefined; throw error })
+  const { cells } = await lotManifest
+  const selected = cells.filter(cell => boundsOverlap(bounds, cell.bbox))
+  const parts = await Promise.all(selected.map(({ file }) => {
+    let request = lotCells.get(file)
+    if (!request) {
+      request = json<FeatureCollection<Polygon, Lot['properties']>>(dataUrl(file)).then(data =>
+        data.features.map(lot => ({ ...lot, bbox: bbox(lot) }))
+      ).catch(error => { lotCells.delete(file); throw error })
+      lotCells.set(file, request)
+    }
+    return request
+  }))
+  return parts.flat()
+}

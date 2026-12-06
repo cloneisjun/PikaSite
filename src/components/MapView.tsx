@@ -1,3 +1,6 @@
+import { boundsOverlap, lotCredit, lotSourceUrl } from '../engine/lots'
+import { loadLotCells } from '../data'
+import { lotCaption } from './LotSource'
 import { candidateLines, straightLabel, routeNote, routeSummary } from '../engine/roadRoute'
 import { lazy, Suspense, forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
@@ -27,7 +30,7 @@ function overviewPoints(evaluation?: Evaluation | null) {
 }
 
 export type DrawMode = 'none' | 'polygon' | 'rectangle' | 'edit' | 'block'
-export type Layers = { slope: boolean; flood: boolean; surge: boolean; tsunami: boolean; landslide: boolean; lines: boolean; gsiLines: boolean; substations: boolean; dc: boolean }
+export type Layers = { lots: boolean; slope: boolean; flood: boolean; surge: boolean; tsunami: boolean; landslide: boolean; lines: boolean; gsiLines: boolean; substations: boolean; dc: boolean }
 export type MapHandle = { capture: () => Promise<string | null>; center: () => Position; focus: (site?: Site) => void; flyTo: (location: Position) => void; retryTiles: () => void; resetJapan: () => void }
 type Props = {
   inquiryUpdate: InquiryMapUpdate | null
@@ -300,7 +303,10 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
         map.addSource(layer, { type: 'raster', tiles: [`sitecheck://${layer}/{z}/{x}/{y}`], tileSize: 256, minzoom: layer === 'slope' ? TILE_LAYERS.dem.z : basemap ? 4 : 10, maxzoom: layer === 'slope' ? TILE_LAYERS.dem.z : basemap ? BASEMAP_MAX_ZOOM[layer as keyof typeof BASEMAP_MAX_ZOOM] : TILE_LAYERS[layer as HazardKey].z })
         map.addLayer({ id: layer, type: 'raster', source: layer, layout: { visibility: layer === 'pale' ? 'visible' : 'none' }, paint: { 'raster-opacity': basemap ? 1 : .6, 'raster-fade-duration': 0 } })
       }
-      for (const id of ['assets', 'asset-points', 'site', 'setback', 'draft', 'along-road', 'connection', 'connection-endpoints', 'layout', 'separation', 'water', 'water-edge', 'samples', 'discipline-objects', 'discipline-lines', 'context-assets', 'unused']) map.addSource(id, { type: 'geojson', data: EMPTY })
+      for (const id of ['lots', 'assets', 'asset-points', 'site', 'setback', 'draft', 'along-road', 'connection', 'connection-endpoints', 'layout', 'separation', 'water', 'water-edge', 'samples', 'discipline-objects', 'discipline-lines', 'context-assets', 'unused']) map.addSource(id, { type: 'geojson', data: EMPTY })
+      map.addLayer({ id: 'lot-fill', type: 'fill', source: 'lots', paint: { 'fill-color': '#e6a638', 'fill-opacity': .10 } })
+      map.addLayer({ id: 'lot-outline', type: 'line', source: 'lots', paint: { 'line-color': '#916015', 'line-width': 1 } })
+      map.addLayer({ id: 'lot-label', type: 'symbol', source: 'lots', minzoom: 16, layout: { 'text-field': ['get', 'b'], 'text-font': ['sans-serif'], 'text-size': 11 }, paint: { 'text-color': '#523500', 'text-halo-color': '#ffffff', 'text-halo-width': 1 } })
       map.addLayer({ id: 'sample-fill', type: 'fill', source: 'samples', paint: { 'fill-color': '#246f64', 'fill-opacity': .3 } })
       map.addLayer({ id: 'sample-outline', type: 'line', source: 'samples', paint: { 'line-color': '#19584f', 'line-width': 2 } })
       map.addLayer({ id: 'substation-area', type: 'fill', source: 'assets', filter: ['all', ['==', ['get', 'power'], 'substation'], ['==', ['geometry-type'], 'Polygon']], paint: { 'fill-color': '#c08e3c', 'fill-opacity': .23 } })
@@ -400,9 +406,9 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     }
     map.getCanvas().setAttribute('aria-label', tr('mapLabel', props.lang))
     if (attribution.current) map.removeControl(attribution.current)
-    attribution.current = new maplibregl.AttributionControl({ compact: false, customAttribution: `<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noreferrer">${tr('gsiAttribution', props.lang)}</a> · <a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noreferrer">${tr('hazardAttribution', props.lang)}</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>${props.layers.gsiLines && props.external ? ` · ${tr('gsiVectorCredit', props.lang)}` : ''}` })
+    attribution.current = new maplibregl.AttributionControl({ compact: false, customAttribution: `<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noreferrer">${tr('gsiAttribution', props.lang)}</a> · <a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noreferrer">${tr('hazardAttribution', props.lang)}</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>${props.layers.lots ? ` · <a href="${lotSourceUrl}" target="_blank" rel="noreferrer">${lotCredit[props.lang]}</a>` : ''}${props.layers.gsiLines && props.external ? ` · ${tr('gsiVectorCredit', props.lang)}` : ''}` })
     map.addControl(attribution.current, 'bottom-right')
-  }, [ready, props.lang, props.basemap, props.layers.gsiLines, props.external])
+  }, [ready, props.lang, props.basemap, props.layers.gsiLines, props.layers.lots, props.external])
   useEffect(() => {
     const map = mapRef.current
     if (!ready || !map || props.basemap === 'seamlessphoto') return
@@ -756,6 +762,36 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     observer.observe(bottom); update()
     return () => observer.disconnect()
   }, [ready, props.discipline, hasEvaluation, props.lang, props.editingLayout])
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready || !props.layers.lots) return
+    let sequence = 0
+    const update = () => {
+      const id = ++sequence
+      const view = map.getBounds()
+      const bounds = [view.getWest(), view.getSouth(), view.getEast(), view.getNorth()]
+      if (map.getZoom() < 9) {
+        setData(map, 'lots', EMPTY)
+        return
+      }
+      void loadLotCells(bounds).then(lots => {
+        if (sequence !== id) return
+        const features = (lots ?? []).filter(lot => boundsOverlap(lot.bbox!, bounds))
+        setData(map, 'lots', { type: 'FeatureCollection', features })
+      }).catch(() => {
+        if (sequence !== id) return
+        setData(map, 'lots', EMPTY)
+        latest.current.onError('tileError')
+      })
+    }
+    update()
+    map.on('moveend', update)
+    return () => {
+      sequence++
+      map.off('moveend', update)
+      if (mapRef.current === map) setData(map, 'lots', EMPTY)
+    }
+  }, [ready, props.layers.lots])
   const editingSummary = props.editingLayout && props.discipline === 'all'
   const disciplineCard = props.mode === 'none' && props.evaluation && !props.evaluation.ocean && <div className={`discipline-card ${editingSummary ? 'layout-editing-card' : ''}`} data-testid={`discipline-card-${props.discipline}`}><strong>{DISCIPLINES[props.discipline][props.lang]}</strong>{disciplineFigures(props.discipline, props.evaluation, props.assumptions, props.terrain, props.lang).map(([label, value]) => <div key={label}><span>{label}</span><b>{value}</b></div>)}</div>
   return <section className={`map-stage ${showInquiry ? 'has-inquiry-update' : ''}`} aria-label={tr('mapLabel', props.lang)}>
@@ -770,6 +806,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref)
     <div className="map-bottom-stack">
     {editingSummary && disciplineCard}
     <div className="map-layer-notes">
+      {props.layers.lots && <div className="overlay-coverage-note">{lotCaption[props.lang]}</div>}
       {ready && props.layers.slope && mapRef.current && <Suspense fallback={null}><SlopeLegend map={mapRef.current} lang={props.lang} terrain={props.terrain} /></Suspense>}
       {(overview || props.discipline === 'power') && !props.evaluation?.ocean && <RouteLegend lang={props.lang} />}
       {props.basemap !== 'seamlessphoto' && props.site && <button className="cartographic-note" aria-label={tr(detailLimit ? 'maxDetailReached' : 'cartographicZoom', props.lang)} onClick={props.onAerial}><Icon name="layers" size={14} />{tr(detailLimit ? 'maxDetailShort' : 'cartographicShort', props.lang)}<span className="tip-bubble" aria-hidden="true">{tr(detailLimit ? 'maxDetailReached' : 'cartographicZoom', props.lang)}</span></button>}

@@ -1,4 +1,5 @@
-import { lotCounts, lotsLabel } from '../engine/checklist'
+import { lotText } from '../engine/lots'
+import { lotsLabel } from '../engine/checklist'
 import { useState } from 'react'
 import type { Lang, SavedSite } from '../types'
 import { CATEGORY_LABELS, tr, VERDICTS } from '../i18n'
@@ -16,7 +17,7 @@ export function Comparison({ saved, onOpen, onRemove, onClose, lang }: { saved: 
     || ASSUMPTION_FIELDS.some(field => s.assumptions[field.key] !== saved[0].assumptions[field.key]))
   const rows = [
     { label: priorityLabel[lang], render: (s: SavedSite) => PRIORITIES[s.assumptions.scoringPriority ?? 'standard'][lang] },
-    { label: lotsLabel[lang], render: (s: SavedSite) => lotCounts(s.inquiries?.lots, lang) },
+    { label: lotsLabel[lang], render: (s: SavedSite) => lotText(s.evaluation.siteLots)[lang] },
     { label: lang === 'ja' ? '照会進捗' : 'Inquiry progress', render: (s: SavedSite) => inquiryProgress(generateInquiries(s.site, s.evaluation, s.assumptions), s.inquiries, lang) },
     { label: lang === 'ja' ? '施設タイプ' : 'Facility type', render: (s: SavedSite) => `${FACILITY_LABELS[s.assumptions.facilityType][lang]}${s.evaluation.fit.moduleCount !== undefined ? ` · ${s.evaluation.fit.moduleCount}` : ''}` },
     { label: lang === 'ja' ? '電力会社回答：容量/受電時期/負担金' : 'Utility reply: capacity / energization / charge', render: (s: SavedSite) => {

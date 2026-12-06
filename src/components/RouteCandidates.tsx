@@ -1,3 +1,4 @@
+import { lotText } from '../engine/lots'
 import { useEffect, useState } from 'react'
 import { text, type Evaluation, type Lang } from '../types'
 import { roadLabel, roadMissing, roadReasons, routeNote, straightLabel, utilityNote } from '../engine/roadRoute'
@@ -5,7 +6,7 @@ import { sampleProfile, type Profile } from '../engine/routeTerrain'
 
 const headers = [
   text('候補', 'Candidate'), straightLabel, roadLabel,
-  text('水路横断', 'Waterway crossings'), text('上り / 下り / 最大傾斜', 'Gain / loss / max slope'),
+  text('通る筆数', 'Lots crossed'), text('水路横断', 'Waterway crossings'), text('上り / 下り / 最大傾斜', 'Gain / loss / max slope'),
 ]
 const noElevation = text('標高データなし', 'No elevation data')
 
@@ -41,18 +42,20 @@ export function RouteCandidates({ result, lang, external }: { result: Evaluation
   const hasYard = result.fit.features.features.some(f => f.properties.role === 'substation')
   return <section className="route-candidates">
     <h4>{text('接続ルートの候補', 'Connection route candidates')[lang]}</h4>
-    {routes?.length ? <div className="route-scroll"><table>
+    <div className="route-scroll"><table>
       <thead><tr>{headers.map(h => <th scope="col" key={h.en}>{h[lang]}</th>)}</tr></thead>
-      <tbody>{routes.map((r, i) => <tr key={r.kind}>
+      <tbody><tr><th scope="row">{text('敷地', 'Site')[lang]}</th><td colSpan={2}>—</td><td>{lotText(result.siteLots)[lang]}</td><td colSpan={2}>—</td></tr>{routes?.map((r, i) => <tr key={r.kind}>
         <th scope="row">{r.label?.[lang]}</th>
         <td>{r.km.toFixed(2)} km</td>
         <td>{r.roadKm == null
           ? <>{roadMissing[lang]} · {roadReasons[r.reason ?? 'disconnected'][lang]}</>
           : `${r.roadKm.toFixed(2)} km`}</td>
+        <td>{lotText(result.routeLots?.[i], true)[lang]}</td>
         <td>{r.crossings ?? (r.road ? text('水路データなし', 'No waterway data')[lang] : '—')}</td>
         <td>{r.road ? <RouteProfile profile={values[i]} lang={lang} /> : '—'}</td>
       </tr>)}</tbody>
-    </table></div> : <p>{hasYard ? text('接続候補なし', 'No eligible grid asset mapped')[lang]
+    </table></div>
+    {!routes?.length && <p>{hasYard ? text('接続候補なし', 'No eligible grid asset mapped')[lang]
       : text('受電設備を配置できません', 'No receiving yard in this layout')[lang]}</p>}
     {routes?.length === 1 && <p>{routes[0].kind === 'tap'
       ? text('66 kV以上の変電所なし', 'No mapped substation at or above 66 kV')[lang]
@@ -61,6 +64,10 @@ export function RouteCandidates({ result, lang, external }: { result: Evaluation
     {measured.length === 2 && <p>{measured[0].roadKm === measured[1].roadKm
       ? text('道路沿いは同じ距離です。', 'Both road routes have the same length.')[lang]
       : <>{text('道路沿いで短い候補', 'Shorter along roads')[lang]} · {result.gridEstimate?.label?.[lang]}</>}</p>}
+    {routes?.length === 2 && result.routeLots?.length === 2 && result.routeLots.every(r => r.state === 'counted') && <p>{result.routeLots[0].lots === result.routeLots[1].lots
+      ? text('両ルートが通る筆数は同じです。', 'Both routes cross the same number of lots.')[lang]
+      : <>{text('通る筆数が少ない候補', 'Fewer lots crossed')[lang]} · {routes[result.routeLots[0].lots < result.routeLots[1].lots ? 0 : 1].label?.[lang]}</>}</p>}
+    <p>{text('道路沿いのルートは、道路そのものの筆（管理者は国・県・市など）も数に含みます。', 'Road routes also count road lots, which may be managed by national, prefectural or city offices.')[lang]}</p>
     <p>{routeNote[lang]}</p>
     <p>{utilityNote[lang]}</p>
   </section>

@@ -1,3 +1,5 @@
+import { lotText, lotNote } from '../engine/lots'
+import { isInzai } from '../engine/inquiryState'
 import { RouteCandidates } from './RouteCandidates'
 import { text } from '../types'
 import { useState } from 'react'
@@ -126,6 +128,7 @@ export function EvaluationPanel({ external, pending, needsLotCounts, inquiries, 
             if (action === 'parcel') return <li key={action}>
               <span className="action-number">{index + 1}</span><div>
                 <strong>{text('地番から場所を特定する', 'Locate the parcel from its lot number')[lang]}</strong>
+                {(isInzai(site) || (result.siteLots && result.siteLots.state !== 'no-data')) && <p>{lotText(result.siteLots)[lang]}</p>}
                 <p>{text('地籍調査（土地の境界を確かめる調査）が終わっていない地域では、公図（登記所の地図）と現地がずれることがあります。まず対象の土地を確認します。', 'Where the survey of land boundaries is unfinished, the registry map and the actual location can differ. Confirm which land the lot number refers to first.')[lang]}</p>
                 <a href="https://www.moj.go.jp/MINJI/minji05_00494.html" target="_blank" rel="noopener noreferrer">{text('登記所備付地図データ', 'Registry map data')[lang]}</a> · <a href="https://www1.touki.or.jp/service/" target="_blank" rel="noopener noreferrer">{text('登記情報提供サービス（有料）', 'View registry maps (paid service)')[lang]}</a> · <a href="https://www.chiseki.go.jp/map/" target="_blank" rel="noopener noreferrer">{text('地籍調査の進み具合', 'Land survey progress')[lang]}</a>
               </div>
@@ -155,7 +158,7 @@ export function EvaluationPanel({ external, pending, needsLotCounts, inquiries, 
             <div className="category-heading"><Icon name={category.id} size={17} /><h2>{(category.label ?? CATEGORY_LABELS[category.id])[lang]}</h2><span className="category-score mono">{category.score}<small>/{category.weight}</small></span></div>
             {result.evidenceWarnings.filter(warning => category.id === warning.category).map((warning, i) => <p className="evidence-warning" key={i}>{warning[lang]}</p>)}
             {category.id === 'hazards' && floodBlocker && <button className="text-button flood-evidence-link" onClick={onFlood}>{tr('showFlood', lang)} →</button>}
-            {category.metrics.map(metric => <MetricRow key={metric.id} metric={metric} lang={lang} />)}
+            {category.metrics.map(metric => metric.id === 'lots' ? <div key={metric.id} className="lot-summary" data-testid="metric-lots"><strong>{metric.label[lang]}</strong><p>{lotText(result.siteLots)[lang]}</p><p>{lotNote[lang]}</p></div> : <MetricRow key={metric.id} metric={metric} lang={lang} />)}
             {category.id === 'power' && !result.ocean && <RouteCandidates result={result} lang={lang} external={external} />}
             {category.id === 'power' && <button className="text-button" onClick={onAssumptions}>{tr('supplyDate', lang)} / {tr('phasing', lang)} →</button>}
           </section>)}

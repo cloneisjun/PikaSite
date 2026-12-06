@@ -1,16 +1,12 @@
+import { lotText, lotNote } from './lots'
 import { SCREENING } from '../config'
-import { text, type Assumptions, type Evaluation, type Evidence, type HazardKey, type InquiryRecord, type Lang } from '../types'
+import { text, type Assumptions, type Evaluation, type Evidence, type HazardKey, type Lang } from '../types'
 
 export const lotsLabel = text('筆数・地権者', 'Lots and landowners')
 export const registryCheck = text('法務局の登記所備付地図で筆界を確認し、登記情報提供サービス（有料）で所有者を確認。', 'Check lot boundaries on the Legal Affairs Bureau registry map and obtain ownership from the paid registry information service.')
-export function lotCounts(record: InquiryRecord | undefined, lang: Lang) {
-  const missing = lang === 'ja' ? '不明' : 'unknown'
-  return lang === 'ja' ? `筆数 ${record?.lots || missing}・地権者数 ${record?.owners || missing}` : `Lots ${record?.lots || missing} · owners ${record?.owners || missing}`
-}
-
 type Mark = 'yes' | 'no' | 'unknown'
 export const marks = { yes: text('該当', 'Applies'), no: text('非該当', 'Does not apply'), unknown: text('不明', 'Unknown') }
-export function checklist(r: Evaluation, e: Evidence | null, a: Assumptions, lang: Lang, lots?: InquiryRecord) {
+export function checklist(r: Evaluation, e: Evidence | null, a: Assumptions, lang: Lang) {
   const metrics = r.categories.flatMap(c => c.metrics)
   const rows: { label: string; mark: Mark; remarks: string }[] = []
   const add = (ja: string, en: string, mark: Mark, remarks: string) => rows.push({ label: text(ja, en)[lang], mark, remarks: mark === 'no' ? '' : remarks })
@@ -36,6 +32,6 @@ export function checklist(r: Evaluation, e: Evidence | null, a: Assumptions, lan
   add('農地', 'Farmland', r.farmland?.state === 'detected' ? 'yes' : 'unknown', `${r.farmland?.areaM2 ? `OSM ${Math.round(r.farmland.areaM2)} m² · ` : ''}${text('農業委員会で確認','Confirm with agricultural committee')[lang]}`)
   const terrain = e?.terrain
   add('高低差・造成', 'Large relief / earthwork', r.earthworkLikely ? 'yes' : terrain && terrain.count === terrain.requested && terrain.relief !== null && terrain.maxSlope !== null ? 'no' : 'unknown', `GSI DEM · ${terrain?.relief?.toFixed(1) ?? '—'} m / ${terrain?.maxSlope?.toFixed(1) ?? '—'}° · ${text('造成計画確認','Check grading plan')[lang]}`)
-  add(lotsLabel.ja, lotsLabel.en, 'unknown', `${text('登記確認の記録','Registry check record')[lang]} · ${lotCounts(lots, lang)} · ${registryCheck[lang]}`)
+  add(lotsLabel.ja, lotsLabel.en, 'unknown', `${lotText(r.siteLots)[lang]} · ${lotNote[lang]}`)
   return rows
 }

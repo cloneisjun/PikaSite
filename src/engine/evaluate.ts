@@ -1,3 +1,4 @@
+import { lotNote } from './lots'
 import { lotsLabel, registryCheck } from './checklist'
 import { gridEstimate, routeNote, routeSummary, straightLabel } from './roadRoute'
 import { area, bbox, booleanIntersects, centroid, distance, featureCollection, intersect, nearestPointOnLine, pointOnFeature, union } from '@turf/turf'
@@ -388,7 +389,7 @@ export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evide
     text(`スクリーニング仮定：傾斜>${SCREENING.terrainCautionSlope}°または高低差>${SCREENING.terrainCautionReliefM}m。法定閾値ではない。採点対象外。`, `Screening assumption: slope >${SCREENING.terrainCautionSlope}° or relief >${SCREENING.terrainCautionReliefM}m, not a statutory threshold; unscored.`),
     { source: text('GSI地形 / スクリーニング仮定', 'GSI terrain / screening assumptions'), sourceUrl: GSI_DEM_DOC, retrievedAt: terrain.retrievedAt, scored: false }))
   categories.find(c => c.id === 'regulation')!.metrics.push(metric('lots', lotsLabel, UNKNOWN, 'unknown',
-    registryCheck, text('筆数・所有者数は用地取得の交渉先の把握に必要。地籍データ未収録。', 'Lot and owner counts determine the scope of land acquisition negotiations. No cadastral data loaded.'),
+    lotNote, registryCheck,
     { source: text('登記未確認', 'Registry unverified'), sourceUrl: '', retrievedAt: '', scored: false }))
   const score = Math.round(categories.reduce((sum, c) => sum + c.score, 0))
   const metrics = categories.flatMap(c => c.metrics)
