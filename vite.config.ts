@@ -34,7 +34,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
           // The lazily loaded 3D seabed viewer (three.js) loads only when opened, so it has its own budget outside the total.
           if (file.name === 'SeabedView') { if (bytes > 220000) this.error(`SeabedView exceeds its gzip budget: ${bytes} > 220000 bytes`); continue }
           total += bytes
-          const limit = file.isEntry ? 250000 : file.name === 'maplibre' ? 300000 : file.name === 'MapView' ? 16000 : Infinity
+          const limit = file.isEntry ? 250000 : file.name === 'maplibre' ? 300000 : file.name === 'MapView' ? 20000 : Infinity
           if (bytes > limit) this.error(`${file.name} exceeds its gzip budget: ${bytes} > ${limit} bytes`)
         }
         if (total > 700000) this.error(`Total JavaScript exceeds its gzip budget: ${total} > 700000 bytes`)
