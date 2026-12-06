@@ -1,5 +1,5 @@
 import { checklist } from './checklist'
-import { gridEstimate } from './roadRoute'
+import { gridEstimate, routeSummary } from './roadRoute'
 import { describe, expect, it } from 'vitest'
 import { area, booleanIntersects, booleanWithin, buffer, featureCollection, intersect, lineString, point, polygon, transformRotate } from '@turf/turf'
 import type { Feature, Polygon } from 'geojson'
@@ -10,7 +10,7 @@ import { consultationDraft } from './draft'
 import { coordinates, jstDate, planSummary } from '../format'
 import { localProjection, polygonFromVertices, rectangle } from './geometry'
 import { createTestFit, equipmentEnvelopes, indicativeVoltage, receivingVoltages } from './layout'
-import { decodeDem, decodeFlood, FLOOD_LEGEND, summarizeRaster, summarizeTerrain } from './raster'
+import { decodeDem, decodeFlood, slopeBin, FLOOD_LEGEND, summarizeRaster, summarizeTerrain } from './raster'
 
 const site = rectangle([140.138, 35.801], 280, 220)
 const raster = (rgba: number[], count = 10) => summarizeRaster(Array.from({ length: count }, () => ({ status: 'ok', rgba })), true)
@@ -776,6 +776,52 @@ describe('practitioner screening', () => {
     expect(checklist(result, data, DEFAULTS, 'ja')[0].mark).toBe('unknown')
   })
 
+  it('projects the yard onto a line segment and prefers a mapped high voltage', () => {
+    const data = evidence()
+    const unknown = lineString([[140.138,35.78],[140.138,35.83]], {power:'line'})
+    data.power.assets.features.push(unknown)
+    const result = evaluate(site, DEFAULTS, data)
+    const tap = result.candidates!.find(r => r.kind === 'tap')!
+    expect(tap.straight[1][0]).toBeCloseTo(140.14, 5)
+    expect(tap.straight[1][1]).toBeCloseTo(tap.straight[0][1], 4)
+    expect(tap.roadKm).toBeNull()
+    expect(tap.crossings).toBeNull()
+    expect(tap.reason).toBe('noRoads')
+    expect(routeSummary(tap,'en')).toContain('Along-road route not computed')
+    data.power.assets.features[1].properties.voltage = '22000'
+    const fallback = evaluate(site, DEFAULTS, data).candidates!.find(r => r.kind === 'tap')!
+    expect(fallback.label?.en).toContain('voltage unknown')
+    expect(fallback.straight[1][0]).toBeCloseTo(140.138, 5)
+  })
+
+  it('scores the shorter road route and keeps the old distance rule without roads', () => {
+    const data = evidence()
+    data.power.featuresUnknown = true // Hold the receiving yard fixed while changing road evidence.
+    const before = evaluate(site, DEFAULTS, data)
+    const routeMetric = (r: typeof before) => r.categories[0].metrics.find(m => m.id === 'route')!
+    expect(routeMetric(before).verdict).toBe('pass')
+    const [station, tap] = before.candidates!
+    const [yard, end] = station.straight
+    const bend = [yard[0] - .06, yard[1] + .03]
+    const road = (coords: number[][]) => lineString(coords, {highway:'residential'})
+    const runtimeRoads = featureCollection([road([yard,bend,end]), road([bend,tap.straight[1]])])
+    const after = evaluate(site, DEFAULTS, data, undefined, runtimeRoads)
+    const shortest = Math.min(...after.candidates!.map(r => r.roadKm!))
+    expect(shortest).toBeGreaterThan(5)
+    expect(after.gridEstimate?.roadKm).toBe(shortest)
+    expect(routeMetric(after).verdict).toBe('caution')
+    expect(after.categories[0].score).toBeLessThan(before.categories[0].score)
+  })
+
+  it('bins sampled plane slopes at the display edges', () => {
+    const dz = 10 * Math.tan(12 * Math.PI / 180)
+    const plane = [0,1,2].flatMap(x => [0,1,2].map(y => ({ x,y,elevation: x * dz })))
+    const stats = summarizeTerrain(plane,10)
+    expect(stats.meanSlope).toBeCloseTo(12, 6)
+    expect(slopeBin(stats.maxSlope!)).toBe(2)
+    expect([0,3,8,15,30,89].map(slopeBin)).toEqual([0,1,2,3,4,4])
+  })
+
   it('follows the shortest connected road segments and counts distinct crossing locations', () => {
     const road = (points: number[][]) => lineString(points, { highway: 'residential' })
     const start = [140,35], junction = [140,35.01], end = [140.01,35.01]
@@ -788,6 +834,9 @@ describe('practitioner screening', () => {
     expect(route.road).not.toContainEqual([140.005,35.03])
     expect(route.roadKm).toBeGreaterThan(route.km)
     expect(route.crossings).toBe(1)
+    // The river meets the chord only. The road passes north of its tip.
+    const shortRiver = lineString([[140.004,35],[140.004,35.006]], { waterway: 'river' })
+    expect(gridEstimate(start, end, { type: 'FeatureCollection', features: [road([start,junction,end]), shortRiver] }).crossings).toBe(0)
     expect(gridEstimate(start,end,featureCollection([road([start,junction]),road([end,[140.02,35.02]])])).road).toBeNull()
     const mid = gridEstimate([140,35.002], [140,35.008],featureCollection([road([start,junction])]))
     expect(mid.roadKm).toBeCloseTo(mid.km, 5)

@@ -81,6 +81,7 @@ export type RasterStats = {
 }
 export type TerrainPoint = { x: number; y: number; elevation: number | null }
 export type TerrainStats = {
+  slopeShares?: number[]
   points?: (TerrainPoint & { location: Position })[]
   noData?: number
   mean: number | null
@@ -159,6 +160,7 @@ export type ExistingFeatures = {
   reason?: Text
 }
 export type Evaluation = {
+  candidates?: import('./engine/roadRoute').GridEstimate[]
   gridEstimate?: import('./engine/roadRoute').GridEstimate
   residentialOverlap?: boolean
   farmland?: { state: 'detected' | 'unknown'; areaM2: number }

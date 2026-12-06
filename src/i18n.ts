@@ -150,6 +150,7 @@ export const UI = {
   tsunami: text('津波', 'Tsunami'),
   landslide: text('土砂災害', 'Landslide'),
   debris: text('土石流', 'Debris flow'),
+  slope: text('傾斜', 'Slope'),
   steep: text('急傾斜地の崩壊', 'Steep-slope failure'),
   landslip: text('地すべり', 'Land slip'),
   overlayCoverageShort: text('確認済みタイルのみ表示', 'Verified hazard tiles only'),

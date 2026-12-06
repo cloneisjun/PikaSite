@@ -964,3 +964,14 @@ select { padding: 9px 28px 9px 9px; border: 1px solid #d1ddd6; border-radius: 4p
 .region-marker.ocean-marker:hover { background: #dcedf2 }
 .ocean-marker-anchor .region-marker-dot { background: #0f6f8a }
 .ocean-marker-anchor .region-marker-leader { background: #0f6f8a }
+.route-scroll { overflow-x: auto }
+.route-candidates table { border-collapse: collapse; font-size: .8rem; width: 100% }
+.route-candidates th, .route-candidates td { padding: .35rem; border-bottom: 1px solid #ccd5d5; text-align: start }
+.route-candidates p { font-size: .8rem }
+.slope-key i { display: inline-block; width: .8em; height: .8em; margin-left: .4em }
+.layer-swatch.slope { background: #6baed6; border-color: #3182bd }
+@media print {
+  .route-scroll { overflow: visible }
+  .route-candidates { break-inside: avoid }
+  .route-candidates :is(p, td, th) { font-size: 8pt; line-height: 1.25 }
+}

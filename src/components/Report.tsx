@@ -1,4 +1,5 @@
-import { routeNote } from '../engine/roadRoute'
+import { routeScoring } from '../engine/evaluate'
+import { RouteCandidates } from './RouteCandidates'
 import { checklist, marks } from '../engine/checklist'
 import { useEffect, useState } from 'react'
 import { centroid } from '@turf/turf'
@@ -67,7 +68,7 @@ export function Report({ inquiries, municipal, site, result, evidence, assumptio
         {snapshot ? <figure className="report-map" data-site-id={site.id}><img src={snapshot} alt={tr('reportMap', lang)} /><figcaption>{tr('gsiSource', lang)} · {tr('hazardSource', lang)} · © OpenStreetMap contributors</figcaption></figure> : <div className="notice warning">{tr('mapSnapshotError', lang)}</div>}
         <h2>{tr('results', lang)}</h2>
         <table className="report-table"><thead><tr><th>{tr('results', lang)}</th><th>{tr('score', lang)}</th><th>{tr('details', lang)}</th></tr></thead><tbody>{result.categories.map(category => <tr key={category.id}><th>{(category.label ?? CATEGORY_LABELS[category.id])[lang]}<a className="report-source-ref" href={category.metrics[0]?.sourceUrl}>{category.id === 'hazards' || category.id === 'site' ? 'GSI' : category.id === 'regulation' ? 'MLIT A29' : 'OSM'}</a></th><td className="mono">{category.score}/{category.weight}</td><td>{reportMetrics(category).map(m => <span key={m.id} className={`report-metric ${m.verdict}`} data-metric-id={m.id}><b>{m.label[lang]}</b>: {(m.reportValue ?? m.value)[lang]} · {METRIC_VERDICTS[m.verdict][lang]}{m.id === 'fiber' && <> · {m.formula[lang]}</>}{m.id === 'terrain' && <span> · {m.detail[lang]}</span>}<br /></span>)}</td></tr>)}</tbody></table>
-        <p className="report-small scoring-note">{tr('reportScoring', lang)} {lang === 'ja' ? '公開空容量は発電側で、受電余力を証明しません。容量・受電時期・工事費負担金は電力会社回答で確認。' : 'Published spare capacity is generation-side, not proof of receiving capacity. Capacity, date and contribution charge require the utility reply.'}</p>
+        <p className="report-small scoring-note">{tr('reportScoring', lang)} {!result.ocean && routeScoring[lang]} {lang === 'ja' ? '公開空容量は発電側で、受電余力を証明しません。容量・受電時期・工事費負担金は電力会社回答で確認。' : 'Published spare capacity is generation-side, not proof of receiving capacity. Capacity, date and contribution charge require the utility reply.'}</p>
       </article>
       <article className="report-page">
         <div className="report-brand"><strong>PikaSite<span> / {tr('method', lang)}</span></strong><span className="mono">02 / 02</span></div>
@@ -89,7 +90,7 @@ export function Report({ inquiries, municipal, site, result, evidence, assumptio
           const module = assumptions.modules.find(m => m.id === assumptions.moduleId)!
           return lang === 'ja' ? `汎用モジュール${fit.moduleCount ?? 0}台 × ${module.itKw}kW = ${fit.itMw.toFixed(2)}MW（設備一式の収容で制限）。外形${module.lengthM}×${module.widthM}m、周囲離隔${module.clearanceM}m、${module.cooling === 'water' ? '水冷' : '空冷'}。1階・高さ3mの概念仮定。ラック/階数の標準値でモジュール容量は計算しません。` : `${fit.moduleCount ?? 0} generic modules × ${module.itKw}kW = ${fit.itMw.toFixed(2)}MW, limited by full-plant accommodation. Footprint ${module.lengthM}×${module.widthM}m, clearance ${module.clearanceM}m, ${module.cooling} cooling. One storey / 3m concept height assumed; rack / floor defaults do not size modules.`
         })() : tr('reportFitMethod', lang)}</p>
-        {!result.ocean && <p className="report-small">{routeNote[lang]}</p>}
+        {!result.ocean && <RouteCandidates result={result} lang={lang} external={external} />}
         <p className="report-small">{tr('emergencyUnknown', lang)}</p>
         <p className="report-small">{tr('coolingUnknown', lang)}</p>
         <p className="report-small">{fit.accessWarning?.[lang] ?? tr('accessHint', lang)}</p>

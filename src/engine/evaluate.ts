@@ -10,6 +10,7 @@ import { orientedBounds } from './geometry'
 import { zoningProperties } from '../validation'
 import { checkExistingFeatures, FEATURE_LIMITATION } from './features'
 
+export const routeScoring = text('接続距離は道路沿いの最短候補を使用。未算定なら重心から最寄り変電所までの直線距離を使用。5 km以内で受電電圧の目安に合えば良好。', 'Score the shortest available road route. If none is available, use the straight distance from the site centre to the nearest substation. Pass within 5 km when the voltage matches the receiving guide.')
 export function parseVoltages(value: unknown): number[] {
   if (typeof value !== 'string' && typeof value !== 'number') return []
   const parsed = String(value).split(';').map(part => {
@@ -115,7 +116,7 @@ export function capCategoryScore(id: CategoryKey, score: number, metrics: Metric
   return Math.round(Math.min(score, weight * cap) * 10) / 10
 }
 
-export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evidence: Evidence, layout?: LayoutInput): Evaluation {
+export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evidence: Evidence, layout?: LayoutInput, routeAssets?: Assets): Evaluation {
   const a = assumptions
   const areaM2 = area(site)
   const origin = centroid(site)
@@ -145,10 +146,22 @@ export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evide
   const nearestSupply = nearestAsset(origin, substations, receiving)
   const yard = fit.features.features.find(f => f.properties.role === 'substation')
   const yardPoint = yard && centroid(yard)
-  const candidate = yardPoint && nearestAsset(yardPoint, [...substations, ...lines], receiving)
-  const connection = candidate && yardPoint ? {
-    ...gridEstimate(candidate.coordinates, yardPoint.geometry.coordinates, power.assets), candidateName: candidate.name || candidate.id,
-  } : undefined
+  const tapLines = lines.filter(f => f.geometry.type === 'LineString' || f.geometry.type === 'MultiLineString')
+  const knownLines = tapLines.filter(f => (parseVoltage(f.properties.voltage) ?? 0) >= 66000)
+  const endpoints = yardPoint ? [
+    { kind: 'substation' as const, asset: nearestAsset(yardPoint, substations66, receiving) },
+    { kind: 'tap' as const, asset: nearestAsset(yardPoint, knownLines.length ? knownLines : tapLines.filter(f => parseVoltage(f.properties.voltage) === null), receiving) },
+  ] : []
+  const candidates = endpoints.flatMap(({ kind, asset }) => {
+    if (!asset || !yardPoint) return []
+    const voltage = asset.maxVoltage ? `${asset.maxVoltage / 1000} kV` : null
+    const label = kind === 'tap' ? text(`送電線への引き込み候補（${voltage ?? '電圧不明'}）`, `Line tap (${voltage ?? 'voltage unknown'})`)
+      : text(asset.name || '変電所', asset.name || 'Substation')
+    return [{ ...gridEstimate(yardPoint.geometry.coordinates, asset.coordinates, routeAssets ?? power.assets), kind, label, candidateName: asset.name || asset.id, outsideGuide: asset.outsideGuide }]
+  })
+  const connection = candidates.slice().sort((a,b) => (a.roadKm ?? Infinity) - (b.roadKm ?? Infinity) || a.km - b.km)[0]
+  const roadDistance = connection?.roadKm
+  const routeDistance = roadDistance ?? nearestSupply?.km
   fit.voltage = nearestSupply?.voltage && !nearestSupply.outsideGuide ? `${nearestSupply.voltage / 1000} kV` : receiving.length ? `${receiving.map(v => v / 1000).join(' / ')} kV` : '—'
   const nearestSpecialHv = nearestAsset(origin, [...substations, ...lines].filter(f => (parseVoltage(f.properties.voltage) ?? 0) > 7000))
   const knockouts: Finding[] = []
@@ -215,13 +228,15 @@ export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evide
     metric('substationCount', text('半径5km内の変電所', 'Substations within 5km'), power.state === 'unavailable' ? UNKNOWN : text(`${count5km} 件`, `${count5km} mapped`), power.state === 'unavailable' ? 'unknown' : count5km > 0 ? 'pass' : 'caution',
       text('電圧タグ不明の設備も含みます。収録範囲内のみの件数。', 'Includes unknown-voltage assets; counts only the available extract.'),
       text('重心から設備代表点までの距離≤5kmを集計。', 'Count representative points within 5km of site centroid.'), { confidence: power.state === 'unavailable' ? 'unknown' : 'measured' }),
-    metric('route', text('敷地重心→最寄り変電所：' + straightLabel.ja, 'Centroid to nearest substation: ' + straightLabel.en),
-      nearestSupply ? text(`${fmt(nearestSupply.km, 2)} km`, `${fmt(nearestSupply.km, 2)} km`) : UNKNOWN, !nearestSupply ? 'unknown' : nearestSupply.km <= 5 && !nearestSupply.outsideGuide ? 'pass' : 'caution',
-      text(`経路・用地・接続点は未検討。候補：${nearestSupply?.name || nearestSupply?.id || '不明'} · ${nearestSupply?.voltage ? `${nearestSupply.voltage / 1000}kV` : '電圧不明'}。${nearestSupply?.outsideGuide ? '需要電圧目安外の候補も保持。電圧・接続条件を電力会社に確認。' : ''}`, `Route, land rights and connection point are unverified. Candidate: ${nearestSupply?.name || nearestSupply?.id || 'Unknown'} · ${nearestSupply?.voltage ? `${nearestSupply.voltage / 1000}kV` : 'voltage unknown'}.${nearestSupply?.outsideGuide ? ' Candidate outside the indicative demand-voltage guide retained; confirm voltage and connection conditions with the utility.' : ''}`),
-      text('重心から最寄り変電所まで5 km以内、需要電圧目安内で良好。', 'Pass if the nearest substation is within 5 km of the centroid and matches the indicative receiving voltage.')),
+    metric('route', roadDistance != null ? text('道路沿いの接続距離', 'Along-road connection distance') : text('最寄り変電所までの下限（直線）', 'Nearest substation lower bound (straight line)'),
+      routeDistance == null ? UNKNOWN : text(`${fmt(routeDistance, 2)} km`, `${fmt(routeDistance, 2)} km`),
+      routeDistance == null ? 'unknown' : routeDistance <= 5 && !(roadDistance != null ? connection.outsideGuide : nearestSupply?.outsideGuide) ? 'pass' : 'caution',
+      (roadDistance != null ? connection.outsideGuide : nearestSupply?.outsideGuide)
+        ? text('受電電圧の目安外です。接続条件を電力会社に確認。', 'Candidate outside the indicative receiving voltage. Check connection terms with the utility.')
+        : routeScoring, routeScoring),
     metric('yardConnection', text('候補設備→受電設備：' + straightLabel.ja, 'Candidate to receiving yard: ' + straightLabel.en),
       text(routeSummary(connection, 'ja'), routeSummary(connection, 'en')), 'unknown', routeNote,
-      text('OSM道路グラフの最短距離。両端の道路までの直線接続（各250 m以内）を含む。正式経路は未確定・採点対象外。', 'Shortest path on the mapped OSM road graph, including endpoint links of up to 250 m each. The utility route is unconfirmed and unscored.'),
+      text('OSM道路グラフの最短距離。両端の道路までの直線接続（各250 m以内）を含む。正式経路は電力会社に確認。', 'Shortest path on the mapped OSM road graph, including endpoint links of up to 250 m each. Confirm the route with the utility.'),
       { scored: false }),
     metric('gridCapacity', text('需要側の空き容量・受電時期', 'Available grid capacity / timing'), UNKNOWN, 'unknown',
       text('公開されていません。電力会社への事前相談が必要です。近い設備があっても受電を保証しません。', 'Not publicly available. Utility pre-consultation is required; proximity does not guarantee supply.'),
@@ -387,12 +402,12 @@ export function evaluate(site: Feature<Polygon>, assumptions: Assumptions, evide
     `Insufficient hazard evidence: any of the six layers is unassessed or ≥${SCREENING.criticalHazardUnknownFraction * 100}% unknown. This could hide material overlap; Conditional, never offset by averaging other layers.`,
   ), summary: text(`災害の根拠不足：各層の未評価・不明≥${SCREENING.criticalHazardUnknownFraction * 100}%は条件つき。他層の平均で相殺しません。`, `Insufficient hazard evidence: any layer unassessed / ≥${SCREENING.criticalHazardUnknownFraction * 100}% unknown is Conditional; no cross-layer offset.`), code: 'hazards-insufficient', category: 'hazards', metricId: 'flood' })
   const verdict: Verdict = knockouts.length || score < 50 ? 'fail' : score >= 70 && adverseCount < 3 && !categories.some(c => c.verdict === 'fail') && completeness >= 50 && !insufficientHazards && !gridUnconfirmed && !landUnverified && !platformAdverse && !inundationConstraint && !residentialReview && fit.itMw > 0 && !evidence.pending?.length ? 'pass' : 'caution'
-  return { gridEstimate: connection, residentialOverlap: zoning.codes.some(code => code <= 7 || code === 13), score, verdict, completeness, hazardCompleteness, evidenceWarnings, knockouts, categories, fit, nearest66, nearest154, nearestLine, nearestSupply, nearestDc, nearestRoad: power.roadsUnknown ? null : nearestRoad, existing, areaM2, evaluatedAt: evidence.sampledAt, farmland, earthworkLikely: platformAdverse, mountainous }
+  return { candidates, gridEstimate: connection, residentialOverlap: zoning.codes.some(code => code <= 7 || code === 13), score, verdict, completeness, hazardCompleteness, evidenceWarnings, knockouts, categories, fit, nearest66, nearest154, nearestLine, nearestSupply, nearestDc, nearestRoad: power.roadsUnknown ? null : nearestRoad, existing, areaM2, evaluatedAt: evidence.sampledAt, farmland, earthworkLikely: platformAdverse, mountainous }
 }
 
 export const SCORING_EXPLANATION = text(
-  `良好=1／要確認=0.6／懸念=0／不明=0.5、分野内平均×重み。${SCORE_CAP_EXPLANATION.ja} 部分取得は根拠割合×観測評価＋不明割合×0.5。${ZONING_POLICY.ja} 洪水・高潮・津波の深さ${SCREENING.severeDepthM}m以上が過半で足切り、重複${SCREENING.materialHazardFraction * 100}%以上は重要設備の防護・回避配置確認まで条件つき。災害各層の不明${SCREENING.criticalHazardUnknownFraction * 100}%以上も条件つき（他層平均で相殺しない）。傾斜>${SCREENING.terrainCautionSlope}°または高低差>${SCREENING.terrainCautionReliefM}mは造成計画確認まで条件つき、>${SCREENING.terrainFailSlope}°または>${SCREENING.terrainFailReliefM}mは懸念。70点以上、懸念なし、注意分野3未満、充足度50%以上、近傍設備・地形根拠・概念配置あり、取得待ちなしで「建つ見込み」。電圧帯は候補除外条件ではありません。土砂は各層20%超で足切り。配置探索の失敗自体は物理的な足切りではありません。`,
-  `Mean metric score (pass 1 / review .6 / concern 0 / unknown .5) × weight. ${SCORE_CAP_EXPLANATION.en} Partial evidence = known share × observed score + unknown share × .5. ${ZONING_POLICY.en} Majority flood / surge / tsunami depths ≥${SCREENING.severeDepthM}m reject; overlap ≥${SCREENING.materialHazardFraction * 100}% is Conditional pending protection / avoidance. Any hazard layer ≥${SCREENING.criticalHazardUnknownFraction * 100}% unknown is Conditional. Slope >${SCREENING.terrainCautionSlope}° or relief >${SCREENING.terrainCautionReliefM}m needs a grading plan; >${SCREENING.terrainFailSlope}° or >${SCREENING.terrainFailReliefM}m is Concern. Promising requires ≥70, no failed category, <3 adverse categories, ≥50% completeness, nearby asset / terrain evidence, a concept fit and no pending requests. Voltage bands never exclude candidates. Each landslide layer >20% rejects. Packer failure alone is not a physical knockout.`,
+  `${routeScoring.ja} 良好=1／要確認=0.6／懸念=0／不明=0.5、分野内平均×重み。${SCORE_CAP_EXPLANATION.ja} 部分取得は根拠割合×観測評価＋不明割合×0.5。${ZONING_POLICY.ja} 洪水・高潮・津波の深さ${SCREENING.severeDepthM}m以上が過半で足切り、重複${SCREENING.materialHazardFraction * 100}%以上は重要設備の防護・回避配置確認まで条件つき。災害各層の不明${SCREENING.criticalHazardUnknownFraction * 100}%以上も条件つき（他層平均で相殺しない）。傾斜>${SCREENING.terrainCautionSlope}°または高低差>${SCREENING.terrainCautionReliefM}mは造成計画確認まで条件つき、>${SCREENING.terrainFailSlope}°または>${SCREENING.terrainFailReliefM}mは懸念。70点以上、懸念なし、注意分野3未満、充足度50%以上、近傍設備・地形根拠・概念配置あり、取得待ちなしで「建つ見込み」。電圧帯は候補除外条件ではありません。土砂は各層20%超で足切り。配置探索の失敗自体は物理的な足切りではありません。`,
+  `${routeScoring.en} Mean metric score (pass 1 / review .6 / concern 0 / unknown .5) × weight. ${SCORE_CAP_EXPLANATION.en} Partial evidence = known share × observed score + unknown share × .5. ${ZONING_POLICY.en} Majority flood / surge / tsunami depths ≥${SCREENING.severeDepthM}m reject; overlap ≥${SCREENING.materialHazardFraction * 100}% is Conditional pending protection / avoidance. Any hazard layer ≥${SCREENING.criticalHazardUnknownFraction * 100}% unknown is Conditional. Slope >${SCREENING.terrainCautionSlope}° or relief >${SCREENING.terrainCautionReliefM}m needs a grading plan; >${SCREENING.terrainFailSlope}° or >${SCREENING.terrainFailReliefM}m is Concern. Promising requires ≥70, no failed category, <3 adverse categories, ≥50% completeness, nearby asset / terrain evidence, a concept fit and no pending requests. Voltage bands never exclude candidates. Each landslide layer >20% rejects. Packer failure alone is not a physical knockout.`,
 )
 
 export function reportMetrics(category: Category): Metric[] {

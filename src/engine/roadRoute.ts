@@ -1,29 +1,48 @@
 import { distance, lineIntersect, lineString } from '@turf/turf'
 import TinyQueue from 'tinyqueue'
-import type { Position } from 'geojson'
+import type { FeatureCollection, Position } from 'geojson'
 import { text, type Assets, type Lang } from '../types'
 
-export const straightLabel = text('直線距離（経路ではありません）', 'Straight-line distance (not a route)')
+export const straightLabel = text('下限（直線）', 'Lower bound (straight line)')
 export const roadLabel = text('道路沿いの概算', 'Along-road estimate')
 export const routeNote = text('経路は電力会社と協議。小規模は道路沿いの配電線増強が一般的。大規模は新設鉄塔を要し、海・河川の横断を避けます。特別高圧の地中化はまれです。鉄塔数は未算定（経路・電力会社の設計による）。', 'Agree the route with the utility. Small sites usually follow roads with reinforced distribution lines. Large sites need new towers and avoid sea and river crossings. Underground lines are rare at extra-high voltage. Number of towers: not estimated — depends on route and utility design.')
+export const utilityNote = text('申込み時の電力会社の回答は最短の理想ルートです。実際のルートは途中の地権者との交渉で変わり、迂回することがあります。', 'At application, the utility gives an ideal shortest route. Talks with landowners may lead to a detour.')
+export const roadMissing = text('道路沿いの経路は未算定', 'Along-road route not computed')
+export const roadReasons = {
+  noRoads: text('道路データなし', 'No mapped roads'),
+  snap: text('端点から道路まで250 m超', 'An endpoint is over 250 m from a mapped road'),
+  disconnected: text('道路がつながっていません', 'Mapped roads do not connect'),
+}
 const maxEndpointKm = 0.25
 
 type Segment = { start: Position; end: Position; cuts: Position[] }
-export type GridEstimate = { candidateName?: string; straight: Position[]; km: number; road: Position[] | null; roadKm: number | null; crossings: number | null }
+export type GridEstimate = {
+  kind?: 'substation' | 'tap'
+  label?: ReturnType<typeof text>
+  reason?: keyof typeof roadReasons
+  candidateName?: string
+  straight: Position[]
+  km: number
+  road: Position[] | null
+  roadKm: number | null
+  crossings: number | null
+}
+
+export function candidateLines(candidates: GridEstimate[], alongRoad: boolean): FeatureCollection {
+  return { type: 'FeatureCollection', features: candidates.flatMap(route => {
+    const coordinates = alongRoad ? route.road : route.straight
+    return coordinates ? [{ type: 'Feature', properties: { kind: route.kind }, geometry: { type: 'LineString', coordinates } }] : []
+  }) }
+}
 
 export function gridEstimate(start: Position, end: Position, assets: Assets): GridEstimate {
   const straight = [start, end]
-  const directLine = lineString(straight)
   const segments: Segment[] = []
-  const crossings = new Set<string>()
-  let waterways = false
+  const waterways: Position[][] = []
   for (const f of assets.features) {
     const parts = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []
     for (const coords of parts) {
-      if (f.properties.waterway) {
-        waterways = true
-        for (const p of lineIntersect(directLine, lineString(coords)).features) crossings.add(p.geometry.coordinates.join(','))
-      }
+      if (f.properties.waterway) waterways.push(coords)
       if (!f.properties.highway || ['footway', 'path', 'steps', 'cycleway', 'construction', 'proposed'].includes(String(f.properties.highway))) continue
       for (let i = 1; i < coords.length; i++) {
         const previous = coords[i - 1], current = coords[i]
@@ -33,7 +52,7 @@ export function gridEstimate(start: Position, end: Position, assets: Assets): Gr
       }
     }
   }
-  const result: GridEstimate = { straight, km: distance(start, end), road: null, roadKm: null, crossings: waterways ? crossings.size : null }
+  const result: GridEstimate = { straight, km: distance(start, end), road: null, roadKm: null, crossings: null, reason: segments.length ? 'snap' : 'noRoads' }
   // Local equirectangular projection for snapping. Reject access links longer than 250 m.
   function snap(p: Position) {
     const scale = Math.cos(p[1] * Math.PI / 180)
@@ -87,7 +106,13 @@ export function gridEstimate(start: Position, end: Position, assets: Assets): Gr
         path.push(parent)
         parent = previous.get(parent.join(','))
       }
-      return { ...result, road: [start, ...path.reverse(), end], roadKm: distance(start, first) + node.km + distance(last, end) }
+      const road = [start, ...path.reverse(), end]
+      const route = lineString(road)
+      const crossings = new Set<string>()
+      for (const water of waterways) {
+        for (const p of lineIntersect(route, lineString(water)).features) crossings.add(p.geometry.coordinates.join(','))
+      }
+      return { ...result, road, reason: undefined, crossings: waterways.length ? crossings.size : null, roadKm: distance(start, first) + node.km + distance(last, end) }
     }
     for (const { to, km } of graph.get(key) ?? []) {
       const cost = node.km + km
@@ -97,16 +122,16 @@ export function gridEstimate(start: Position, end: Position, assets: Assets): Gr
       queue.push({ point: to, km: cost })
     }
   }
-  return result
+  return { ...result, reason: 'disconnected' }
 }
 export function routeSummary(route: GridEstimate | undefined, lang: Lang) {
   if (!route) return text('不明・受電設備または系統候補が未確認。道路経路なし。', 'Unknown · receiving yard or grid candidate unavailable. No road path found.')[lang]
   const road = route.roadKm === null
-    ? text('道路経路なし（収録道路・端点接続は250 m以内）', 'No road path found (mapped roads, endpoint links ≤250 m)')[lang]
+    ? `${roadMissing[lang]} · ${roadReasons[route.reason ?? 'disconnected'][lang]}`
     : `${roadLabel[lang]} ${route.roadKm.toFixed(2)} km`
   const parts = [`${route.km.toFixed(2)} km`, road]
   if (route.crossings !== null) {
-    parts.push(`${text('直線上の収録水路横断', 'Mapped waterway crossings on straight line')[lang]} ${route.crossings}`)
+    parts.push(`${text('経路上の水路横断', 'Mapped waterway crossings on route')[lang]} ${route.crossings}`)
   }
   return parts.join(' · ')
 }

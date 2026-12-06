@@ -1,3 +1,4 @@
+import { RouteCandidates } from './RouteCandidates'
 import { text } from '../types'
 import { useState } from 'react'
 import type { Assumptions, Evaluation, Lang, Metric, Site, Verdict } from '../types'
@@ -61,7 +62,7 @@ export function FitDetails({ result, assumptions, lang }: { result: Evaluation; 
   </div>
 }
 
-type Props = {
+type Props = { external: boolean;
   inquiries: (target: { id: string } | null) => React.ReactNode
   needsLotCounts: boolean
   pending: string[]
@@ -72,7 +73,7 @@ type Props = {
   onRename: (name: string) => void
   onEvaluate: () => void; onSample: () => void; onSave: () => void; onReport: () => void; onDraft: () => void; onFlood: () => void; onAssumptions: () => void
 }
-export function EvaluationPanel({ pending, needsLotCounts, inquiries, inquiryProgress, layoutTools, site, result, assumptions, lang, loading, stages, boundaryEdited, capturing, drawing, onRename, onEvaluate, onSample, onSave, onReport, onDraft, onFlood, onAssumptions }: Props) {
+export function EvaluationPanel({ external, pending, needsLotCounts, inquiries, inquiryProgress, layoutTools, site, result, assumptions, lang, loading, stages, boundaryEdited, capturing, drawing, onRename, onEvaluate, onSample, onSave, onReport, onDraft, onFlood, onAssumptions }: Props) {
   const [tab, setTab] = useState<'evidence' | 'fit' | 'inquiries'>('evidence')
   const [target, setTarget] = useState<{ id: string } | null>(null)
   const openInquiry = (id?: string) => {
@@ -155,6 +156,7 @@ export function EvaluationPanel({ pending, needsLotCounts, inquiries, inquiryPro
             {result.evidenceWarnings.filter(warning => category.id === warning.category).map((warning, i) => <p className="evidence-warning" key={i}>{warning[lang]}</p>)}
             {category.id === 'hazards' && floodBlocker && <button className="text-button flood-evidence-link" onClick={onFlood}>{tr('showFlood', lang)} →</button>}
             {category.metrics.map(metric => <MetricRow key={metric.id} metric={metric} lang={lang} />)}
+            {category.id === 'power' && !result.ocean && <RouteCandidates result={result} lang={lang} external={external} />}
             {category.id === 'power' && <button className="text-button" onClick={onAssumptions}>{tr('supplyDate', lang)} / {tr('phasing', lang)} →</button>}
           </section>)}
           <details className="method-details"><summary>{tr('scoring', lang)}<Icon name="chevron" size={14} /></summary><p>{result.ocean ? (lang === 'ja' ? '各指標の平均（良好1 / 要確認0.6 / 懸念0 / 不明0.5）× 配点。海域版の配点は 水深・海底25、海象・災害20、漁業権・海域利用20、電力・陸揚げ15、航行・保守15、通信5（初期案）。不明は中立0.5で、安全の根拠ではありません。' : 'Mean metric score (pass 1 / review .6 / concern 0 / unknown .5) × weight. Ocean weights: depth & seabed 25, sea state 20, fisheries & sea use 20, power & landing 15, navigation & O&M 15, connectivity 5 (draft). Unknown is neutral .5, not evidence of safety.') : SCORING_EXPLANATION[lang]}</p><div className="weight-list">{result.categories.map(c => <span key={c.id}>{(c.label ?? CATEGORY_LABELS[c.id])[lang]} <b className="mono">{c.weight}</b></span>)}</div></details>

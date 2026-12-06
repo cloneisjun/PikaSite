@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { area, centroid } from '@turf/turf'
 import type { Position } from 'geojson'
 import { DEFAULTS, HAZARD_CATALOG } from './config'
-import { collectEvidence, dataUrl, loadPower, REGIONS, reverseAddress, samplePolygon, searchAddress, setExternalServices, SAMPLES } from './data'
+import { collectEvidence, dataUrl, loadPower, mergeAssets, REGIONS, reverseAddress, samplePolygon, searchAddress, setExternalServices, SAMPLES } from './data'
 import { jstDate } from './format'
 import { evaluate, intersectZoning } from './engine/evaluate'
 import { evaluateOcean } from './engine/ocean'
@@ -13,7 +13,7 @@ import { polygonFromVertices, rectangle } from './engine/geometry'
 import { sampleShortName, tr } from './i18n'
 import type { UiKey } from './i18n'
 import { clearLocalSiteData, readExternalServices, readLanguage, readSaved, writeExternalServices, writeLanguage, writeSaved } from './storage'
-import type { Assumptions, Discipline, Evidence, InquiryRecord, LayoutInput, PowerData, Sample, SavedSite, Site, Text } from './types'
+import type { Assets, Assumptions, Discipline, Evidence, InquiryRecord, LayoutInput, PowerData, Sample, SavedSite, Site, Text } from './types'
 import { text } from './types'
 import { FLOOD_LEGEND } from './engine/raster'
 import type { DrawMode, Layers, MapHandle } from './components/MapView'
@@ -68,7 +68,7 @@ export default function App() {
   const [stages, setStages] = useState<string[]>([])
   const [notice, setNotice] = useState<UiKey | null>(null)
   const [basemap, setBasemap] = useState<'pale' | 'std' | 'seamlessphoto'>('pale')
-  const [layers, setLayers] = useState<Layers>({ flood: false, surge: false, tsunami: false, landslide: false, lines: true, gsiLines: false, substations: true, dc: true })
+  const [layers, setLayers] = useState<Layers>({ slope: false, flood: false, surge: false, tsunami: false, landslide: false, lines: true, gsiLines: false, substations: true, dc: true })
   const [discipline, setDiscipline] = useState<Discipline>('all')
   const [modal, setModal] = useState<'assumptions' | 'compare' | 'report' | 'sources' | 'answers' | 'seabed' | null>(null)
   const [snapshot, setSnapshot] = useState<string | null>(null)
@@ -92,7 +92,24 @@ export default function App() {
   const request = useRef(0)
   const controller = useRef<AbortController | null>(null)
   const searchController = useRef<AbortController | null>(null)
-  const result = useMemo(() => site && evidence ? site.ocean ? evaluateOcean(site.polygon, assumptions, evidence) : evaluate(site.polygon, assumptions, evidence, layout) : null, [site, assumptions, evidence, layout])
+  const [roadExtras, setRoadExtras] = useState<{ parcel: Site['polygon']; roads: Assets }>()
+  const parcel = site?.polygon
+  const routeAssets = external && parcel === roadExtras?.parcel ? roadExtras?.roads : undefined
+  const result = useMemo(() => site && evidence ? site.ocean ? evaluateOcean(site.polygon, assumptions, evidence) : evaluate(site.polygon, assumptions, evidence, layout, routeAssets) : null, [site, assumptions, evidence, layout, routeAssets])
+  const needsRoads = external && !loading && !evidence?.power.roadsPending && evidence?.power.state === 'bundled'
+    && result?.candidates?.some(route => route.roadKm == null)
+  const bundledAssets = evidence?.power.assets
+  useEffect(() => {
+    if (!needsRoads || !parcel || !bundledAssets) return
+    const controller = new AbortController()
+    // The same local OSM query includes minor streets omitted by regional road shards.
+    void loadPower(parcel, controller.signal, true, undefined, true).then(live => {
+      if (controller.signal.aborted || live.state !== 'live') return
+      const extra = live.assets.features.filter(f => f.properties.highway || f.properties.waterway)
+      setRoadExtras({ parcel, roads: mergeAssets([bundledAssets, { type: 'FeatureCollection', features: extra }]) })
+    })
+    return () => controller.abort()
+  }, [parcel, needsRoads, bundledAssets])
   const municipal = useMunicipalData(site)
   const voice = useVoiceAvailability()
   const inquiryRecords = saved.find(s => s.site.id === site?.id)?.inquiries ?? {}
@@ -420,7 +437,7 @@ export default function App() {
         {addresses.length > 0 && <div className="address-results">{addresses.map((address, i) => <button key={i} onClick={() => { map.current?.flyTo(address.geometry.coordinates); setAddresses([]); setVertices([]); setParcelToolsOpen(false); setMode('rectangle') }}><Icon name="pin" size={14} />{address.properties.title}</button>)}</div>}
         </div>
         <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
-        {!agent && <MapView onSeabed={() => setModal('seabed')} inquiryUpdate={mapUpdate} initialFocus={initialFocus} ref={map} view={view} onRegion={chooseRegion} onSample={chooseSample} editingLayout={editingLayout} onMoveModule={(id, to, preview) => layoutAction({ type: 'move', id, to, snapToGrid: true }, preview)} terrain={evidence?.terrain} site={site} vertices={vertices} mode={mode} power={power} evaluation={result} lang={lang} layers={layers} basemap={basemap} discipline={discipline} setDiscipline={setDiscipline} assumptions={assumptions} flood={evidence?.hazards.flood} external={external} onAerial={() => setBasemap('seamlessphoto')} onClick={mapClick} onMoveVertex={editVertex} onCancel={() => { setMode('none'); setVertices([]); setNotice(null) }} onError={key => setNotice(previous => previous === key ? previous : key)} />}
+        {!agent && <MapView onSeabed={() => setModal('seabed')} inquiryUpdate={mapUpdate} initialFocus={initialFocus} ref={map} view={view} onRegion={chooseRegion} onSample={chooseSample} editingLayout={editingLayout} onMoveModule={(id, to, preview) => layoutAction({ type: 'move', id, to, snapToGrid: true }, preview)} terrain={evidence?.terrain} site={site} vertices={vertices} mode={mode} power={power} evaluation={result} lang={lang} layers={layers} basemap={basemap} discipline={discipline} setDiscipline={value => { setDiscipline(value); if (value === 'civil') setLayers(previous => ({ ...previous, slope: true })) }} assumptions={assumptions} flood={evidence?.hazards.flood} external={external} onAerial={() => setBasemap('seamlessphoto')} onClick={mapClick} onMoveVertex={editVertex} onCancel={() => { setMode('none'); setVertices([]); setNotice(null) }} onError={key => setNotice(previous => previous === key ? previous : key)} />}
         </Suspense>
         <div className="parcel-tools" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setParcelToolsOpen(false) }}>
           <span className="hover-tip japan-tip"><button className="map-tool" aria-label={tr('japanView', lang)} aria-describedby="national-coverage" onClick={japan}><Icon name="globe" size={16} />{tr('japanShort', lang)}</button><span id="national-coverage" role="tooltip" className="tip-bubble national-coverage">{tr('nationwideCoverage', lang)}</span></span>
@@ -454,7 +471,7 @@ export default function App() {
         {capturing && <div className="capture-status" role="status">{tr('snapshotLoading', lang)}</div>}
         </div>
       </div>
-{site && <EvaluationPanel needsLotCounts={ids.includes('lots') && !(inquiryRecords.lots?.lots && inquiryRecords.lots?.owners)} pending={pending} inquiryProgress={progress} inquiries={target => site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries onMapUpdate={setLiveMapUpdate} target={target} key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceService={voice.service} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={site?.ocean ? undefined : <><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setDrawerOpen(true); setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />}
+{site && <EvaluationPanel external={external} needsLotCounts={ids.includes('lots') && !(inquiryRecords.lots?.lots && inquiryRecords.lots?.owners)} pending={pending} inquiryProgress={progress} inquiries={target => site && result && <Suspense fallback={<p>{tr('loadingView', lang)}</p>}><Inquiries onMapUpdate={setLiveMapUpdate} target={target} key={site.id} site={site} result={result} assumptions={assumptions} records={inquiryRecords} saved={saved} lang={lang} data={municipal.data} sourceError={municipal.error} voiceService={voice.service} probeVoice={voice.probe} onSupplyDate={supplyDate => setAssumptions(current => ({ ...current, supplyDate }))} onChange={updateInquiry} /></Suspense>} layoutTools={site?.ocean ? undefined : <><Suspense fallback={<p>{tr('loadingView', lang)}</p>}><FacilityEditor values={assumptions} onChange={changeFacility} lang={lang} result={result} /></Suspense>{layoutTools}</>} site={site} result={result} assumptions={assumptions} lang={lang} loading={loading} stages={stages} boundaryEdited={boundaryEdited} drawing={mode !== 'none'} capturing={capturing} onRename={name => site && setSite({ ...site, name: text(name, name) })} onEvaluate={() => site && void runEvaluation(site)} onSample={() => chooseSample(SAMPLES[0])} onSave={save} onReport={() => void openReport()} onDraft={() => void openReport('draft')} onFlood={() => { setDrawerOpen(true); setLeftTab('layers'); setLayers(previous => ({ ...previous, flood: true })); map.current?.focus() }} onAssumptions={() => setModal('assumptions')} />}
     </div>
     <Suspense fallback={<div className="capture-status" role="status">{tr('loadingView', lang)}</div>}>
     {modal === 'assumptions' && <AssumptionsEditor values={assumptions} result={result} onChange={setAssumptions} onClose={() => setModal(null)} lang={lang} />}

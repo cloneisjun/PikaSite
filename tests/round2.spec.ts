@@ -66,14 +66,15 @@ test('overview fits both named connection endpoints; flood labels and attributio
   await sample(page, 'inzai-river')
   await page.getByRole('button', { name: 'Overview', exact: true }).click()
   await expect(page.getByTestId('supply-endpoint')).toBeVisible()
-  await expect(page.locator('.connection-caption')).toContainText(/[\d.]+ km · (?:[\d.]+ kV|Voltage unknown) · Candidate · connection unverified/)
+  await expect(page.getByTestId('tap-endpoint')).toBeVisible()
+  await expect(page.locator('.connection-caption')).toContainText('Lower bound (straight line)')
   const frame = await page.getByTestId('map').evaluate(element => {
     const map = element as HTMLElement
     const points = JSON.parse(map.dataset.connectionScreen ?? '[]') as number[][]
     return { points, width: map.clientWidth, height: map.clientHeight, pitch: Number(map.dataset.cameraPitch) }
   })
   expect(frame.pitch).toBe(0)
-  expect(frame.points).toHaveLength(2)
+  expect(frame.points).toHaveLength(4)
   for (const [x, y] of frame.points) {
     expect(x).toBeGreaterThan(50); expect(x).toBeLessThan(frame.width - 50)
     expect(y).toBeGreaterThan(160); expect(y).toBeLessThan(frame.height - 210)

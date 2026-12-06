@@ -71,14 +71,25 @@ export function summarizeTerrain(points: TerrainPoint[], spacing: number): Terra
     if (east?.elevation != null && north?.elevation != null) {
       const dx = (east.elevation - p.elevation) / spacing
       const dy = (north.elevation - p.elevation) / spacing
-      slopes.push(Math.atan(Math.hypot(dx, dy)) * 180 / Math.PI)
+      slopes.push(slopeDegrees(dx, dy))
     }
   }
   return {
+    slopeShares: slopes.length ? slopeColors.map((_, i) => slopes.filter(slope => slopeBin(slope) === i).length / slopes.length) : undefined,
     mean: valid.length ? valid.reduce((sum, p) => sum + p.elevation, 0) / valid.length : null,
     relief: valid.length ? Math.max(...valid.map(p => p.elevation)) - Math.min(...valid.map(p => p.elevation)) : null,
     meanSlope: slopes.length ? slopes.reduce((sum, slope) => sum + slope, 0) / slopes.length : null,
     maxSlope: slopes.length ? Math.max(...slopes) : null,
     count: valid.length, requested: points.length, urls: [], retrievedAt: '',
   }
+}
+
+export const slopeColors = ['#eff3ff', '#bdd7e7', '#6baed6', '#3182bd', '#08519c']
+export const slopeEdges = [3, 8, 15, 30]
+export function slopeBin(degrees: number) {
+  const index = slopeEdges.findIndex(edge => degrees < edge)
+  return index < 0 ? slopeEdges.length : index
+}
+export function slopeDegrees(dx: number, dy: number) {
+  return Math.atan(Math.hypot(dx, dy)) * 180 / Math.PI
 }

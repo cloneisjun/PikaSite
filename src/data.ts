@@ -237,6 +237,12 @@ async function sampleTerrain(site: Feature<Polygon>, signal: AbortSignal) {
   return { ...summarizeTerrain(points, spacing), points, noData, urls: [...records.keys()], retrievedAt: [...records.values()].map(r => r.retrievedAt).sort()[0] ?? new Date().toISOString() }
 }
 
+export function mergeAssets(collections: Assets[]): Assets {
+  const byId = new Map(collections.flatMap(collection => collection.features)
+    .map(feature => [feature.id ?? feature.properties.id ?? feature, feature]))
+  return { type: 'FeatureCollection', features: [...byId.values()] }
+}
+
 const powerCache = new Map<string, Promise<Assets>>()
 let regionsPromise: Promise<{ regions: Region[] }> | undefined
 export async function loadPower(site: Feature<Polygon>, signal?: AbortSignal, allowLive = externalServices, onPrimary?: (value: PowerData) => void, runtimeOnly = false): Promise<PowerData> {
@@ -281,8 +287,8 @@ export async function loadPower(site: Feature<Polygon>, signal?: AbortSignal, al
       const collections = [primary, ...[...roadResults, ...featureResults].flatMap(result => result.status === 'fulfilled' ? [result.value] : [])]
       const failures = roadResults.flatMap(result => result.status === 'rejected' ? [String(result.reason)] : [])
       const featureFailures = featureResults.flatMap(result => result.status === 'rejected' ? [String(result.reason)] : [])
-      const features = [...new Map(collections.flatMap(collection => collection.features).map(feature => [feature.id ?? feature.properties.id ?? feature, feature])).values()]
-      const bundled: PowerData = { assets: { type: 'FeatureCollection', features }, region, state: 'bundled', retrievedAt: region.retrievedAt,
+      const assets = mergeAssets(collections)
+      const bundled: PowerData = { assets, region, state: 'bundled', retrievedAt: region.retrievedAt,
         roadsUnknown: failures.length > 0,
         featuresUnknown: featureFiles.length === 0 || featureFailures.length > 0,
         featureReason: featureFiles.length === 0
@@ -290,10 +296,12 @@ export async function loadPower(site: Feature<Polygon>, signal?: AbortSignal, al
           : featureFailures.length ? text(`現況データを取得できません。再評価で再試行：${featureFailures.join('; ')}`, `Existing-feature data unavailable. Evaluate again to retry: ${featureFailures.join('; ')}`) : undefined,
         ...(failures.length ? { roadReason: text(`道路データの一部を取得できません（電力データは保持）。道路距離は不明。再評価して再試行：${failures.join('; ')}`, `Some road shards failed (power data retained). Road distance unknown; evaluate again to retry: ${failures.join('; ')}`) } : {}),
       }
-      if (!featureFiles.length && allowLive && externalServices) {
+      if ((!featureFiles.length || !assets.features.some(f => f.properties.highway) || failures.length) && allowLive && externalServices) {
         onPrimary?.({ ...bundled, roadsPending: true, featuresUnknown: true })
         const live = await loadPower(site, signal, true, undefined, true)
-        return live.state === 'live' ? live : { ...bundled, featuresUnknown: true, featureReason: live.reason }
+        if (live.state !== 'live') return { ...bundled, featureReason: live.reason }
+        // Keep the wider bundled road network when the local query supplies extra roads.
+        return { ...live, region, assets: mergeAssets([bundled.assets, live.assets]) }
       }
       return bundled
     }
